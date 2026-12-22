@@ -95,6 +95,9 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .rtext small em{font-style:normal;color:var(--c)}
 .rexp{margin-top:12px}
 .chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--c3);display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:all .25s cubic-bezier(.3,.7,.4,1.3)}
+.chkp{display:inline-flex;gap:10px;align-items:center}
+.chkx{width:26px;height:26px;border-width:1.5px}
+.chkx[aria-pressed=true]{background:#ff453a!important;border-color:#ff453a!important;color:#000!important;transform:scale(1.04)}
 .chk[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#000;transform:scale(1.04)}
 .stepper{display:flex;align-items:center;background:var(--c2);border-radius:9px;height:32px;flex:none}
 .stepper button{width:44px;height:32px;display:inline-flex;align-items:center;justify-content:center}
@@ -564,7 +567,7 @@ function sub(h, d) {
     case 'time': return v ? `נרשם ${esc(v)}${gt ? ' · ' + gt : ''}${part}${tail}` : (gt ? 'יעד: ' + gt : 'עוד לא נרשם');
     case 'tri': return v === 'y' ? 'בוצע' + tail : v === 'p' ? 'חלקית' + part : 'כן, חלקית או לא';
     case 'text': return v ? 'נכתב' + tail : 'משפט אחד';
-    default: return sc >= 1 ? (st > 1 ? `<em>רצף ${st} ימים</em>` : 'בוצע היום') : v ? 'בוצע' + part : (st ? `רצף ${st} ימים` : 'עוד לא היום');
+    default: if (v === false) return 'סומן: לא עשיתי'; return sc >= 1 ? (st > 1 ? `<em>רצף ${st} ימים</em>` : 'בוצע היום') : v ? 'בוצע' + part : (st ? `רצף ${st} ימים` : 'עוד לא היום');
   }
 }
 function usualTime(h) {
@@ -585,7 +588,7 @@ function nowLabel(h) { const g = goalOf(h), nm = h.name || ''; if (/שינה|ל�
 function trail(h, d) {
   const v = val(d, h.id), A = `data-h="${h.id}" data-d="${d}"`;
   switch (h.type) {
-    case 'check': return `<button class="chk" ${A} data-act="toggle" aria-pressed="${!!v}" aria-label="סימון ${esc(h.name)}">${ICON(CHECK, 16, 3)}</button>`;
+    case 'check': return `<span class="chkp"><button class="chk chkx" ${A} data-act="xmark" aria-pressed="${v === false}" aria-label="לא עשיתי ${esc(h.name)}">${ICON('M7 7l10 10M17 7L7 17', 14, 3)}</button><button class="chk" ${A} data-act="toggle" aria-pressed="${v === true}" aria-label="סימון ${esc(h.name)}">${ICON(CHECK, 16, 3)}</button></span>`;
     case 'counter': return `<div class="stepper"><button ${A} data-act="inc" data-v="-1" aria-label="הפחת">${ICON('M6 12h12', 16, 2.4)}</button><i></i><button ${A} data-act="inc" data-v="1" aria-label="הוסף">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div>`;
     case 'number': case 'duration': case 'money': case 'percent': return `<input class="tin n" type="number" inputmode="decimal" step="any" ${A} data-act="num" value="${v ?? ''}" placeholder="—" aria-label="${esc(h.name)}">`;
     case 'time': return `<div style="display:flex;gap:6px;align-items:center">${v ? '' : `<button class="pill" ${A} data-act="now">${nowLabel(h)}</button>`}<input class="tin n" type="time" style="width:100px" ${A} data-act="text" value="${esc(v || '')}" aria-label="${esc(h.name)}"></div>`;
@@ -1129,7 +1132,8 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
   const a = el.dataset.act, hid = el.dataset.h, d = el.dataset.d, v = el.dataset.v, h = store.habits[hid];
   switch (a) {
-    case 'toggle': return setVal(d, hid, val(d, hid) ? null : true);
+    case 'toggle': return setVal(d, hid, val(d, hid) === true ? null : true);
+    case 'xmark': return setVal(d, hid, val(d, hid) === false ? null : false);
     case 'set': { const F = resolve(hid).f, x = /^\d+$/.test(v) && F && ['rating', 'mood'].includes(F.type) ? +v : v; return setVal(d, hid, val(d, hid) === x ? null : x); }
     case 'inc': return setVal(d, hid, Math.max(0, (+val(d, hid) || 0) + +v) || null);
     case 'multi': { const cur = [...(val(d, hid) || [])], i = cur.indexOf(v); i < 0 ? cur.push(v) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
@@ -1375,7 +1379,7 @@ function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.
 function fval(F, d) {
   const v = val(d, F.id); if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
   if (F.type === 'rating') return v + '/5'; if (F.type === 'mood') return MOODW[v - 1]; if (F.type === 'timer') return clock(v);
-  if (F.type === 'check') return 'כן'; if (F.type === 'tri') return { y: 'כן', p: 'חלקית', n: 'לא' }[v];
+  if (F.type === 'check') return v === false ? 'לא' : 'כן'; if (F.type === 'tri') return { y: 'כן', p: 'חלקית', n: 'לא' }[v];
   if (Array.isArray(v)) return F.type === 'checklist' ? v.length + '/' + F.steps.length : v.join(', ');
   if (F.type === 'text') return ''; return esc(String(v)) + (F.unit ? ' ' + esc(F.unit) : '');
 }
@@ -1700,7 +1704,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 3; /* KAV-WEB-VERSION */
+const WEB_V = 4; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
