@@ -1027,13 +1027,18 @@ const FLY = 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
 const ai = { msgs: [], busy: false, an: null, anBusy: false, anErr: '' };
 try { ai.msgs = JSON.parse(localStorage.getItem('kav-ai-chat') || '[]'); ai.an = JSON.parse(localStorage.getItem('kav-ai-an') || 'null'); } catch (e) {}
 const aiKeep = () => { try { localStorage.setItem('kav-ai-chat', JSON.stringify(ai.msgs.slice(-40))); localStorage.setItem('kav-ai-an', JSON.stringify(ai.an)); } catch (e) {} };
+async function aiHeaders() {
+  const h = { 'Content-Type': 'application/json', 'x-goog-api-key': FB_AI.key, 'x-goog-api-client': 'gl-js/3.2.0 fire/3.2.0', 'X-Firebase-Appid': FB_AI.app };
+  try { if (authUser?.getIdToken) { const t = await authUser.getIdToken(); if (t) h.Authorization = 'Firebase ' + t; } } catch (e) {}
+  return h;
+}
 async function aiCall(system, contents, schemaHint) {
   let last = null, pref = null; try { pref = localStorage.getItem('kav-ai-model'); } catch (e) {}
   const list = pref && aiModels.includes(pref) ? [pref, ...aiModels.filter(m => m !== pref)] : aiModels;
   for (const m of list) {
     let r;
     try {
-      r = await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${FB_AI.project}/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': FB_AI.key, 'x-goog-api-client': 'gl-js/3.2.0 fire/3.2.0', 'X-Firebase-Appid': FB_AI.app },
+      r = await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${FB_AI.project}/models/${m}:generateContent`, { method: 'POST', headers: await aiHeaders(),
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { responseMimeType: 'application/json', temperature: .7, maxOutputTokens: 4096 } }) });
     } catch (e) { throw new Error('net'); }
     if (r.ok) {
@@ -1055,11 +1060,11 @@ function aiDetail(e) { const i = e.info; if (!i) return e.message === 'net' ? ' 
 async function aiDiag() {
   ui.aiDiag = 'בודק…'; render(); const out = [];
   for (const m of aiModels) {
-    try { const r = await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${FB_AI.project}/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': FB_AI.key, 'x-goog-api-client': 'gl-js/3.2.0 fire/3.2.0', 'X-Firebase-Appid': FB_AI.app }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }] }) });
+    try { const r = await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${FB_AI.project}/models/${m}:generateContent`, { method: 'POST', headers: await aiHeaders(), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }] }) });
       let msg = ''; if (!r.ok) { try { msg = (await r.json()).error?.message || ''; } catch (x) {} } out.push(`${m}: ${r.ok ? 'עובד ✓' : r.status + ' ' + msg.slice(0, 160)}`); if (r.ok) { try { localStorage.setItem('kav-ai-model', m); } catch (x) {} break; } }
     catch (e) { out.push(`${m}: אין חיבור לשרת (${e.message || 'network'})`); break; }
   }
-  ui.aiDiag = out.join('\n'); render();
+  out.push(authUser ? 'מחובר לחשבון' : 'בלי חשבון (מצב מקומי)'); ui.aiDiag = out.join('\n'); render();
 }
 const PARTN = { morning: 'בוקר', noon: 'צהריים', evening: 'ערב', any: 'במהלך היום' };
 function aiContext() {
@@ -1948,7 +1953,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 8; /* KAV-WEB-VERSION */
+const WEB_V = 9; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
