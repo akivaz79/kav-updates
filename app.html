@@ -1054,8 +1054,15 @@ const FLY = 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
 const ai = { msgs: [], busy: false, an: null, anBusy: false, anErr: '' };
 try { ai.msgs = JSON.parse(localStorage.getItem('kav-ai-chat') || '[]'); ai.an = JSON.parse(localStorage.getItem('kav-ai-an') || 'null'); } catch (e) {}
 const aiKeep = () => { try { localStorage.setItem('kav-ai-chat', JSON.stringify(ai.msgs.slice(-40))); localStorage.setItem('kav-ai-an', JSON.stringify(ai.an)); } catch (e) {} };
+let acTok = null, acDbg = '';
+async function appCheckToken() {
+  if (!acDbg) return null; if (acTok && acTok.exp > Date.now() + 60e3) return acTok.t;
+  try { const r = await fetch(`https://firebaseappcheck.googleapis.com/v1/projects/${FB_AI.project}/apps/${FB_AI.app}:exchangeDebugToken?key=${FB_AI.key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ debugToken: acDbg }) });
+    if (!r.ok) { acTok = null; return null; } const j = await r.json(); acTok = { t: j.token, exp: Date.now() + (parseFloat(j.ttl) || 3600) * 1000 }; return acTok.t; } catch (e) { return null; }
+}
 async function aiHeaders() {
   const h = { 'Content-Type': 'application/json', 'x-goog-api-key': FB_AI.key, 'x-goog-api-client': 'gl-js/3.2.0 fire/3.2.0', 'X-Firebase-Appid': FB_AI.app };
+  const ac = await appCheckToken(); if (ac) h['X-Firebase-AppCheck'] = ac;
   try { if (authUser?.getIdToken) { const t = await authUser.getIdToken(); if (t) h.Authorization = 'Firebase ' + t; } } catch (e) {}
   return h;
 }
@@ -1091,7 +1098,7 @@ async function aiDiag() {
       let msg = ''; if (!r.ok) { try { msg = (await r.json()).error?.message || ''; } catch (x) {} } out.push(`${m}: ${r.ok ? 'עובד ✓' : r.status + ' ' + msg.slice(0, 160)}`); if (r.ok) { try { localStorage.setItem('kav-ai-model', m); } catch (x) {} break; } }
     catch (e) { out.push(`${m}: אין חיבור לשרת (${e.message || 'network'})`); break; }
   }
-  out.push(authUser ? 'מחובר לחשבון' : 'בלי חשבון (מצב מקומי)'); ui.aiDiag = out.join('\n'); render();
+  out.push(authUser ? 'מחובר לחשבון' : 'בלי חשבון (מצב מקומי)'); out.push(acDbg ? (acTok ? 'מפתח קבוע: פעיל ✓' : 'מפתח קבוע: נמצא, לא אושר') : 'מפתח קבוע: עוד לא הוגדר'); ui.aiDiag = out.join('\n'); render();
 }
 const PARTN = { morning: 'בוקר', noon: 'צהריים', evening: 'ערב', any: 'במהלך היום' };
 function rawTxt(v) { if (v == null || v === '') return null; if (v === true) return '✓'; if (v === false) return '✗'; if (v === 'slip') return 'מעידה'; if (Array.isArray(v)) return v.length ? v.join('+') : null; return String(v).slice(0, 40); }
@@ -2083,7 +2090,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 13; /* KAV-WEB-VERSION */
+const WEB_V = 14; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2194,6 +2201,7 @@ function connect() {
       migrated = true; const hs = {}; docs.forEach(x => { if (x && x.id) hs[x.id] = x; }); store.habits = hs; cache(); setTimeout(migrate11, 1500); softRender();
     }, () => toast('אין חיבור לשרת כרגע. הנתונים נשמרים בטלפון')));
     subs.push(KavFB.watch(base + '/meta', docs => { const st = docs.find(x => x.id === 'settings'); if (st) { store.settings = { ...DEF_SETTINGS, ...st }; applyAccent(); cache(); softRender(); } }, () => {}));
+    subs.push(KavFB.watch('config', docs => { const c = docs.find(x => x && typeof x.t === 'string' && x.t.length > 20); acDbg = c ? c.t.trim() : ''; acTok = null; }, () => {}));
     subs.push(KavFB.watch(base + '/days', docs => { docs.forEach(o => { if (o && o.date && !pendingDays[o.date]) store.days[o.date] = o; }); cache(); softRender(); }, () => {}));
     render();
   });
