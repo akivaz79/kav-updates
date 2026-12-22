@@ -100,6 +100,7 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .mic{display:inline-flex;color:var(--c);flex:none;width:22px;justify-content:center}
 .icpick{flex:none;border:0;cursor:pointer}.icgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px}.icgrid button{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;color:var(--l2);background:var(--c2)}
 .icgrid button[aria-pressed=true]{color:#000;background:var(--c)}.icgrid .icauto{grid-column:span 2;aspect-ratio:auto;font-size:14px}
+.lrow.flash .lcard{animation:rflash 1.6s ease}@keyframes rflash{0%,60%{box-shadow:0 0 0 2px var(--c),0 0 22px color-mix(in srgb,var(--c) 50%,transparent)}100%{box-shadow:none}}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -1688,12 +1689,13 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 36, k: 'widget', c: '#30D158', i: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16l2 2 4-4', t: 'מסמנים ממסך הבית', b: 'ווידג׳ט חדש עם ההרגלים של היום ו־✓ ליד כל אחד. מוסיפים: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז Debi · היום. ולחיצה ארוכה על האייקון של Debi פותחת קיצורים: משימה, הרגל, דבי.', native: 8 },
   { v: 35, k: 'look', c: '#64D2FF', i: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z', t: 'מראה חדש', b: 'מסך ראשי שקט יותר (מחליקים את הכרטיס של דבי), אייקון לכל הרגל, מצב בהיר, טקסט גדול, וסגירת חלונות בהחלקה למטה.', a: 'tabset', l: 'לבחור מראה' },
   { v: 32, k: 'plus', c: '#FF9F0A', i: 'M12 5v14M5 12h14', t: 'הפלוס עושה יותר', b: 'כפתור הפלוס למעלה פותח עכשיו: הרגל, משימה, חופשה או בקשה מדבי.' },
   { v: 32, k: 'guide', c: '#BF5AF2', i: 'M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z', t: 'מה אפשר לעשות ב־Debi', b: 'מדריך קצר לכל היכולות, עם כפתור "לנסות" ליד כל אחת. בהגדרות, למעלה.', a: 'guide', l: 'לפתוח את המדריך' }
 ];
 const NEWS_MAX = Math.max(...NEWS.map(n => n.v));
-const newsFor = () => { const seen = +(lsGet('kav-news') || 0); return NEWS.filter(n => n.v > seen && (!n.ai || S().ai) && (!n.cal || calPlug())); };
+const newsFor = () => { const seen = +(lsGet('kav-news') || 0); return NEWS.filter(n => n.v > seen && (!n.ai || S().ai) && (!n.cal || calPlug()) && (!n.native || nativeCode >= n.native)); };
 function sNews() {
   const L = ui.sheet.items || newsFor();
   return `<div class="snav"><span></span><h2>מה חדש</h2><button class="link e" data-act="newsdone">סגירה</button></div>
@@ -1701,6 +1703,7 @@ function sNews() {
   ${L.map(n => `<div class="group newsc" style="--c:${n.c}"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile${n.i === FLY ? ' tlogo' : ''}">${n.i === FLY ? BUD_SVG : ICON(n.i, 17, 2.1)}</span><span class="grow"><span style="font-weight:600">${n.t}</span><small style="line-height:1.5;margin-top:3px">${n.b}</small>${n.a ? `<button class="link" style="font-size:15px;min-height:34px;align-self:flex-start" data-act="newsgo" data-v="${n.a}">${n.l}</button>` : ''}</span></div></div>`).join('')}
   <button class="btn" style="margin-top:14px" data-act="newsdone">הבנתי, תודה</button>`;
 }
+function newsSeen() { const L = ui.sheet?.items || newsFor(); lsSet('kav-news', String(Math.max(+(lsGet('kav-news') || 0), ...L.map(n => n.v)))); }
 function maybeNews() {
   if (ui.demo || ui.newsShown || ui.sheet || !lsGet('kav-tour') || !habitsList().length) return false;
   const L = newsFor(); if (!L.length) return false; ui.newsShown = true; openSheet('news', { items: L }); return true;
@@ -1717,7 +1720,7 @@ const GUIDE = [
   ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
   ['דבי', [['לבקש ממנה לעשות דברים', 'לסמן, לבנות ולשנות הרגלים, משימות, חופשות, הגדרות, וגם אירועים ביומן. כל שינוי מחכה לאישור.', 'ai', 'לדבר איתה'], ['ניתוח עומק', 'דבי קוראת את כל הנתונים ומסבירה מה עובד, מה תוקע ומה לנסות השבוע.', 'aian', 'לנתח'], ['דבי מלווה', 'הגחלילית הקטנה בפינה. לחיצה פותחת את דבי, לחיצה ארוכה פותחת תפריט.', 'tabset', 'להגדרות']]],
-  ['העץ והתובנות', [['העץ שלך', 'גדל מכל יום טוב ונובל לאט כשמפספסים. לחיצה עליו מראה כמה עוד לשלב הבא.', 'tree', 'לראות את העץ'], ['תובנות ומדד', 'מה משפיע על מה, באיזה יום אתה הכי חזק, והמגמה לאורך זמן.', 'tabins', 'לתובנות'], ['ווידג׳ט על מסך הבית', 'לחיצה ארוכה על מסך הבית של הטלפון, ווידג׳טים, ואז Debi.', null]]],
+  ['העץ והתובנות', [['העץ שלך', 'גדל מכל יום טוב ונובל לאט כשמפספסים. לחיצה עליו מראה כמה עוד לשלב הבא.', 'tree', 'לראות את העץ'], ['תובנות ומדד', 'מה משפיע על מה, באיזה יום אתה הכי חזק, והמגמה לאורך זמן.', 'tabins', 'לתובנות'], ['ווידג׳טים על מסך הבית', 'שניים: "Debi · היום" עם ✓ ליד כל הרגל, ו"העץ של Debi". לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.', null], ['קיצורים מהאייקון', 'לחיצה ארוכה על האייקון של Debi: משימה חדשה, הרגל חדש או דבי.', null]]],
   ['נתונים', [['גיבוי', 'שמירת כל הנתונים לוואטסאפ או למייל, ושחזור בכל טלפון.', 'backup', 'לשמור גיבוי']]]
 ];
 function sGuide() {
@@ -1730,7 +1733,7 @@ function goFeature(a) {
   const C = () => { if (ui.sheet) closeSheet(); };
   switch (a) {
     case 'new': C(); return openEditor();
-    case 'tshow': C(); markUsed('tasks'); if (ui.tab !== 'today') go('today'); ui.tshow = true; render(); return setTimeout(() => { const i = document.getElementById('tnew'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120);
+    case 'tshow': C(); markUsed('tasks'); if (ui.tab !== 'today') go('today'); ui.tshow = true; render(); return setTimeout(() => { let i = document.getElementById('tnew'); if (!i) { openSheet('tasks'); i = document.getElementById('tnew'); } if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120);
     case 'pernew': { C(); const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
     case 'ai': C(); markUsed('ai'); openSheet('ai'); return aiScroll();
     case 'aian': C(); ui.itab = 'ai'; go('insights'); return aiAnalyze();
@@ -1760,7 +1763,7 @@ function tipPick() {
   if (ok('lock') && hs.some(h => h.remind) && age >= 4) C.push({ id: 'lock', t: 'ידעת? בתזכורת במסך הנעילה יש כפתור "עשיתי". מסמנים בלי לפתוח את הטלפון.' });
   if (ok('tree') && !isUsed('tree') && age >= 5) C.push({ id: 'tree', t: 'העץ שלך גדל מכל יום טוב. לחיצה עליו מראה כמה עוד לשלב הבא.', a: 'tree', l: 'לראות את העץ' });
   if (ok('journal') && age >= 7 && ![...Array(14)].some((_, i) => store.days[addDays(t, -i)]?.journal)) C.push({ id: 'journal', t: 'משפט אחד ביומן בערב עוזר לראות מה באמת משפיע על הימים שלך.', a: 'journal', l: 'לכתוב עכשיו' });
-  if (ok('widget') && age >= 6) C.push({ id: 'widget', t: 'אפשר לשים את העץ על מסך הבית: לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.' });
+  if (ok('widget') && age >= 6) C.push({ id: 'widget', t: nativeCode >= 8 ? 'אפשר לסמן הרגלים ישר ממסך הבית: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז "Debi · היום".' : 'אפשר לשים את העץ על מסך הבית: לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.' });
   if (ok('backup') && !authUser && age >= 14) C.push({ id: 'backup', t: 'הנתונים שלך שמורים רק בטלפון הזה. כדאי לשמור גיבוי מדי פעם.', a: 'backup', l: 'לשמור גיבוי' });
   if (ok('guide') && !isUsed('nb-guide') && age >= 8) C.push({ id: 'guide', t: 'יש מדריך קצר לכל מה שאפשר לעשות באפליקציה, עם כפתור "לנסות" ליד כל דבר.', a: 'guide', l: 'לפתוח' });
   return C[0] || null;
@@ -2458,8 +2461,8 @@ document.addEventListener('click', e => {
     case 'plusgo': return goFeature(v);
     case 'guide': markUsed('nb-guide'); return openSheet('guide');
     case 'guidego': return goFeature(v);
-    case 'newsgo': lsSet('kav-news', String(NEWS_MAX)); return goFeature(v);
-    case 'newsdone': lsSet('kav-news', String(NEWS_MAX)); return closeSheet();
+    case 'newsgo': newsSeen(); return goFeature(v);
+    case 'newsdone': newsSeen(); return closeSheet();
     case 'newsall': return openSheet('news', { items: NEWS.filter(n => (!n.ai || S().ai) && (!n.cal || calPlug())).slice().reverse() });
     case 'tipx': tipGone(); return render();
     case 'tipgo': { tipGone(); if (v === 'tiprem') { const [id, tt] = (d || '').split('|'), h2 = store.habits[id]; if (h2) { saveHabit({ ...h2, remind: tt }); scheduleReminders(); toast(`תזכורת ל${h2.name} ב־${tt}`); } return render(); } return goFeature(v); }
@@ -3086,7 +3089,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 35; /* KAV-WEB-VERSION */
+const WEB_V = 36; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -3142,8 +3145,14 @@ async function doSchedule() {
 }
 let wT = 0;
 function scheduleWidget() { clearTimeout(wT); wT = setTimeout(pushWidget, 1500); }
+function widgetList() {
+  const wl = d => sortDay(dayHabits(d)).filter(h => !isWeekly(h) || SUCC(h, d) || weekCount(h, d) < (h.perWeek || 3)).map(h => { const v = val(d, h.id), sc = score(h, v, d), k = h.type === 'check' ? 'check' : h.type === 'counter' ? 'count' : 'open', T = +effH(h, d).target || 1;
+    return { hid: h.id, name: h.name, color: colorOf(h), kind: k, done: sc >= 1, ...(k === 'count' ? { n: +v || 0, target: T, unit: h.unit || '' } : {}), sub: k === 'count' ? `${+v || 0}/${T}${h.unit ? ' ' + h.unit : ''}` : k === 'open' ? (sc > 0 && sc < 1 ? Math.round(sc * 100) + '%' : '') : (d === todayS() && streak(h) > 1 ? `רצף ${streak(h)}` : '') }; });
+  const t = todayS(); return { dayStart: S().dayStart ?? 4, days: { [t]: wl(t), [addDays(t, 1)]: wl(addDays(t, 1)) } };
+}
 async function pushWidget() {
   const P = CP().Preferences; if (!P || !habitsList().length) return;
+  try { await P.set({ key: 'kav_w_list', value: JSON.stringify(widgetList()) }); CP().KavReminders?.refreshWidgets?.().catch?.(() => {}); } catch (e) {}
   try {
     const g = growth(), st = stageOf(g.pts), t = todayS(), hs = dayHabits(t), dn = hs.filter(h => score(h, val(t, h.id), t) >= 1).length;
     let svg = treeSvg(g.pts, g.recent, { h: 360 }).replace(/style="width:100%;height:360px;display:block;overflow:visible"/, '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" ');
@@ -3153,6 +3162,7 @@ async function pushWidget() {
     await P.set({ key: 'kav_w_img', value: c.toDataURL('image/png').split(',')[1] });
     await P.set({ key: 'kav_w_stage', value: st.name });
     await P.set({ key: 'kav_w_info', value: (hs.length ? `${dn}/${hs.length} היום · ` : '') + `${g.streak} ימים ברצף` });
+    CP().KavReminders?.refreshWidgets?.().catch?.(() => {});
   } catch (e) {}
 }
 async function doBackup() {
@@ -3177,9 +3187,16 @@ async function takeLockMarks() {
     let tch = 0; items.forEach(m => { if (String(m.hid).startsWith('task:')) { const k = TK().find(x => x.id === m.hid.slice(5)); if (k && !k.done) { k.done = m.at || Date.now(); tch = 1; names.push(k.t); } return; } const h = store.habits[m.hid]; if (!h || !m.date) return; const v = val(m.date, h.id);
       if (m.kind === 'tstart') { if (!ui.timer) { ui.timer = { h: h.id, d: m.date, start: m.at || Date.now(), lock: 1 }; try { localStorage.setItem(KEY + '-timer', JSON.stringify(ui.timer)); } catch (x) {} } return; }
       if (m.kind === 'tstop') { const st = m.start || (ui.timer && ui.timer.h === h.id ? ui.timer.start : 0); if (ui.timer && ui.timer.h === h.id && ui.timer.d === m.date) { ui.timer = null; try { localStorage.removeItem(KEY + '-timer'); } catch (x) {} } if (st) setVal(m.date, h.id, Math.round((+val(m.date, h.id) || 0) + Math.max(0, (m.at - st) / 1000)), true); if (!names.includes(h.name)) names.push(h.name); return; }
+      if (m.kind === 'uncheck') { if (v === true) setVal(m.date, h.id, null, true); return; }
       if (m.kind === 'count') setVal(m.date, h.id, (+v || 0) + 1, true); else if (m.kind === 'checkin') { const t0 = new Date(m.at || Date.now()); setVal(m.date, h.id, [...(v || []), pad(t0.getHours()) + ':' + pad(t0.getMinutes())], true); } else if (v !== true) setVal(m.date, h.id, true, true);
       if (!names.includes(h.name)) names.push(h.name); });
     if (tch) saveTasks(); refresh(); if (names.length) { toast('נרשם ממסך הנעילה: ' + names.join(', ')); } } catch (e) {}
+}
+function deepLink(u) {
+  const m = String(u || '').match(/^debi:\/\/([^/?#]+)\/?([^?#]*)/); if (!m) return; const [, a, b] = m;
+  if (a === 'habit' && b) { if (ui.sheet) closeSheet(); if (ui.tab !== 'today') go('today'); setTimeout(() => { const r = document.querySelector(`[data-row="${CSS.escape(b)}"]`); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } }, 300); return; }
+  if (a === 'today') { if (ui.sheet) closeSheet(); return go('today'); }
+  if (a === 'new') return goFeature('new'); if (a === 'task') return goFeature('tshow'); if (a === 'ai') return S().ai ? goFeature('ai') : goFeature('new');
 }
 function initNative() {
   if (Object.keys(store.habits).length) migrate11();
@@ -3187,6 +3204,7 @@ function initNative() {
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.setPage) { ui.setPage = null; render(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
   if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(true); refresh(); checkUpdates(false); } else pushWidget(); });
   setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200);
+  if (A) { try { A.addListener('appUrlOpen', d => setTimeout(() => deepLink(d.url), 350)); A.getLaunchUrl?.().then(r => { if (r?.url) setTimeout(() => deepLink(r.url), 900); }).catch(() => {}); } catch (e) {} }
   scheduleReminders(); scheduleWidget();
   try { localStorage.removeItem('kav_boot_pending'); } catch (e) {}
   setTimeout(() => checkUpdates(false), 2500);
