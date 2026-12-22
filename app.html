@@ -112,15 +112,15 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 #bud{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;touch-action:none;animation:bfloat 4.5s ease-in-out infinite}
 #bud .bbody{width:62px;height:62px;display:block;filter:drop-shadow(0 0 12px rgba(255,214,10,.45))}
 .bsvg{width:62px;height:62px;overflow:visible}
-.bwings{transform-origin:32px 24px;animation:bwing .18s ease-in-out infinite alternate}
-@keyframes bwing{to{transform:scaleY(.55)}}
+.bwings{transform-origin:128px 104px;animation:bwing .22s ease-in-out infinite alternate}
+@keyframes bwing{to{transform:scaleY(.7)}}
 .bhalo{animation:bglow 2.6s ease-in-out infinite}@keyframes bglow{50%{opacity:.55}}
-.beyes{transform-origin:32px 27px;animation:bblink 4.2s infinite}@keyframes bblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.beyes{transform-origin:128px 110px;animation:bblink 4.2s infinite}@keyframes bblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes bfloat{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,-7px)}50%{transform:translate(2px,-3px)}75%{transform:translate(4px,-8px)}}
-#bud[data-m=happy] .bsvg{animation:bhop .5s ease 2}#bud[data-m=party] .bsvg{animation:bspin .9s cubic-bezier(.3,.7,.4,1.4)}#bud[data-m=party] .bhalo,#bud[data-m=happy] .bhalo{animation:none;opacity:1;transform:scale(1.25);transform-origin:32px 40px}
-#bud[data-m=soft] .bmouth{d:path("M29 33 Q32 32 35 33")}#bud[data-m=soft] .bsvg{animation:bsad 1.2s ease}
+#bud[data-m=happy] .bsvg{animation:bhop .5s ease 2}#bud[data-m=party] .bsvg{animation:bspin .9s cubic-bezier(.3,.7,.4,1.4)}#bud[data-m=party] .bhalo,#bud[data-m=happy] .bhalo{animation:none;opacity:1;transform:scale(1.25);transform-origin:128px 178px}
+#bud[data-m=soft] .bmouth{d:path("M123 123 Q128 120 133 123")}#bud[data-m=soft] .bsvg{animation:bsad 1.2s ease}
 #bud[data-m=talk] .bmouth{animation:btalk .25s infinite alternate}
-@keyframes bhop{50%{transform:translateY(-10px) scale(1.06)}}@keyframes bspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}@keyframes bsad{50%{transform:translateY(4px) rotate(-6deg)}}@keyframes btalk{to{transform:scaleY(1.8);transform-origin:32px 33px}}
+@keyframes bhop{50%{transform:translateY(-10px) scale(1.06)}}@keyframes bspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}@keyframes bsad{50%{transform:translateY(4px) rotate(-6deg)}}@keyframes btalk{to{transform:scaleY(1.8);transform-origin:128px 122px}}
 .bsay{position:absolute;bottom:70px;right:0;width:max-content;max-width:min(270px,calc(100vw - 40px));padding:10px 14px;border-radius:18px 18px 4px 18px;background:#1c1c1e;border:.5px solid rgba(255,214,10,.35);color:var(--l1);font-size:15px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(6px) scale(.96);transform-origin:bottom right;pointer-events:none;transition:all .25s cubic-bezier(.2,.9,.25,1.2)}
 #bud.l .bsay{right:auto;left:0;border-radius:18px 18px 18px 4px;transform-origin:bottom left}
 .bsay.on{opacity:1;transform:none;pointer-events:auto}
@@ -309,6 +309,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .aihello{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:18px 10px;color:var(--l2);line-height:1.6;font-size:15px}
 .aihello .btn{max-width:260px}
 .flyglow{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#FFD60A;background:radial-gradient(circle,rgba(255,214,10,.22),rgba(255,214,10,0) 70%);filter:drop-shadow(0 0 10px rgba(255,214,10,.6))}
+.flyglow .bsvg{width:76px;height:76px}.flybtn .bsvg{width:34px;height:34px}
 .flyglow.pulse{animation:flyp 1.4s ease-in-out infinite}
 @keyframes flyp{50%{transform:scale(1.12);filter:drop-shadow(0 0 18px rgba(255,214,10,.9))}}
 .bub{max-width:86%;padding:10px 14px;border-radius:18px;font-size:16px;line-height:1.5;white-space:normal;word-break:break-word}
@@ -753,7 +754,7 @@ function vToday() {
   const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
-  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${ICON(FLY, 18, 2)}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
+  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button><button class="btn2" data-act="sample">טעינת נתוני דוגמה</button></div></section>`;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 ? 'הקו מחכה לתחנה הראשונה' : `עוד ${hc.length - done} תחנות להיום`;
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done}<span> מתוך ${hc.length}</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
@@ -1211,7 +1212,7 @@ function sAI() {
   const intro = !ai.msgs.length;
   const start = ['תציע לי הרגל שיעזור לי לישון טוב יותר', 'מה הכי משפיע עליי לטובה?', 'במה אני נתקע ולמה?', 'אני רוצה להתחיל ללמוד כל יום'];
   return `<div class="snav"><button class="link s" data-act="aiclear">${ai.msgs.length ? 'שיחה חדשה' : ''}</button><h2>דבי</h2><button class="link e" data-act="close">סיום</button></div>
-  <div class="aichat">${intro ? `<div class="aihello"><span class="flyglow">${ICON(FLY, 30, 1.8)}</span><p>היי, אני דבי. אני מכירה את ההרגלים שלך ומבינה מה כל אחד מהם אומר. אפשר לשאול אותי על הנתונים, להתייעץ, או לתאר במילים הרגל שאתה רוצה להוסיף.</p></div>` : ''}
+  <div class="aichat">${intro ? `<div class="aihello"><span class="flyglow">${BUD_SVG}</span><p>היי, אני דבי. אני מכירה את ההרגלים שלך ומבינה מה כל אחד מהם אומר. אפשר לשאול אותי על הנתונים, להתייעץ, או לתאר במילים הרגל שאתה רוצה להוסיף.</p></div>` : ''}
   ${ai.msgs.map((m, i) => m.r === 'u' ? `<div class="bub me">${esc(m.t)}</div>` : `<div class="bub fly">${esc(m.t).replace(/\n/g, '<br>')}${m.mem ? `<small class="aimem">${ICON('M5 4h14v16l-7-4-7 4z', 12, 2.2)} דבי זוכרת את זה מעכשיו</small>` : ''}${(m.habits || []).map((s, j) => aiHabitCard(s, i, j)).join('')}</div>`).join('')}
   ${ai.busy ? `<div class="bub fly typing"><i></i><i></i><i></i></div>` : ''}
   ${ai.err ? `<div class="bub err">${esc(ai.err)}${ai.retry ? `<button class="link" style="font-size:15px;min-height:32px;display:block" data-act="airetry">לנסות שוב</button>` : ''}</div>` : ''}
@@ -1230,10 +1231,10 @@ async function aiAnalyze() {
 }
 function iAI() {
   const K = { win: ['#30D158', 'M5 12l4 4L19 7'], link: ['#64D2FF', IC.link], warn: ['#FF9F0A', 'M12 4l9 16H3zM12 10v4M12 17h.01'], tip: ['#FFD60A', FLY] };
-  if (ai.anBusy) return `<div class="aihello" style="margin-top:20px"><span class="flyglow pulse">${ICON(FLY, 30, 1.8)}</span><p>דבי עוברת על ההרגלים שלך ומחפשת מה באמת קורה…</p></div>`;
+  if (ai.anBusy) return `<div class="aihello" style="margin-top:20px"><span class="flyglow pulse">${BUD_SVG}</span><p>דבי עוברת על ההרגלים שלך ומחפשת מה באמת קורה…</p></div>`;
   const r = ai.an?.res;
   let out = `${ai.anErr ? `<div class="bub err" style="margin-top:14px">${esc(ai.anErr)}</div>` : ''}`;
-  if (!r) return out + `<div class="aihello" style="margin-top:20px"><span class="flyglow">${ICON(FLY, 30, 1.8)}</span><p>דבי קוראת את ההרגלים שלך כמו בן אדם: מבינה מה כל אחד אומר, איך הם משפיעים זה על זה ומה אתה מנסה להשיג, ונותנת ניתוח אישי.</p><button class="btn" data-act="aian">לנתח עכשיו</button></div>`;
+  if (!r) return out + `<div class="aihello" style="margin-top:20px"><span class="flyglow">${BUD_SVG}</span><p>דבי קוראת את ההרגלים שלך כמו בן אדם: מבינה מה כל אחד אומר, איך הם משפיעים זה על זה ומה אתה מנסה להשיג, ונותנת ניתוח אישי.</p><button class="btn" data-act="aian">לנתח עכשיו</button></div>`;
   out += `<div class="aian"><p class="aihead">${esc(r.headline || '')}</p>${r.goal ? `<p class="small" style="margin:6px 0 0">${esc(r.goal)}</p>` : ''}</div>`;
   out += `<div class="group">${(r.cards || []).map(c => { const k = K[c.kind] || K.tip; return `<div class="cell" style="align-items:flex-start"><span class="tile" style="--c:${k[0]}">${ICON(k[1], 16, 2.2)}</span><span class="grow"><span style="font-weight:600">${esc(c.title || '')}</span><small style="line-height:1.55;margin-top:3px">${esc(c.body || '')}</small>${(c.habits || []).length ? `<small style="color:var(--l3);margin-top:4px">${c.habits.map(esc).join(' · ')}</small>` : ''}</span></div>`; }).join('')}</div>`;
   if (r.experiment) out += `<p class="gh">ניסוי לשבוע</p><div class="group"><div class="cell" style="align-items:flex-start"><span class="tile" style="--c:#BF5AF2">${ICON('M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3', 16, 2.2)}</span><span class="grow"><span style="font-weight:600">${esc(r.experiment.title || '')}</span><small style="line-height:1.55;margin-top:3px">${esc(r.experiment.body || '')}</small></span></div></div>`;
@@ -1270,7 +1271,7 @@ function tourSlide(i) {
   if (i === 2) { const F = ['בימים שהלכת לישון עד 23:00, קמת בזמן פי 2 יותר.', 'אימון בערב מעלה את מצב הרוח למחרת.', 'הקריאה שלך במגמת עלייה כבר שלושה שבועות.'];
     return `<div class="tcard">${dots}<h2>תובנות שמבינות אותך</h2><p>האפליקציה מוצאת קשרים בין ההרגלים, מודדת מגמות כמו בבורסה ומסכמת לך מה עובד.</p>
     <div class="tdemo"><svg viewBox="0 0 300 90" class="tspark"><path d="M0 70 L30 62 L60 66 L90 50 L120 54 L150 40 L180 44 L210 30 L240 34 L270 18 L300 12" /></svg><button class="tfind" data-tour="find" data-v="0"><span class="tile" style="--c:#64D2FF">${ICON(IC.link, 15, 2.2)}</span><span id="tfind">${F[0]}</span></button><small class="small" style="display:block;text-align:center;margin-top:8px">לחיצה מראה עוד דוגמה</small></div>${nav('הבא')}</div>`; }
-  return `<div class="tcard fly">${'<div class="tdots"></div>'}<span class="flyglow pulse" style="margin:4px auto 6px">${ICON(FLY, 32, 1.8)}</span><h2>הכירו את דבי</h2><p>עוזרת AI שמבינה מה כל הרגל שלך אומר באמת. אפשר לשאול אותה על הנתונים, לקבל ניתוח אישי, ולבנות איתה הרגל חדש רק בתיאור במילים.</p>
+  return `<div class="tcard fly">${'<div class="tdots"></div>'}<span class="flyglow pulse" style="margin:4px auto 6px">${BUD_SVG}</span><h2>הכירו את דבי</h2><p>עוזרת AI שמבינה מה כל הרגל שלך אומר באמת. אפשר לשאול אותה על הנתונים, לקבל ניתוח אישי, ולבנות איתה הרגל חדש רק בתיאור במילים.</p>
     <p class="small" style="margin-top:-4px">כשמשתמשים בה, ההרגלים נשלחים ל־Gemini של Google. היומן לא נשלח אלא אם תבחר. אפשר להדליק ולכבות בהגדרות.</p>
     <div class="tnav"><button class="btn" style="background:#FFD60A" data-tour="flyon">להדליק את דבי</button><button class="link" data-tour="flylater">אולי אחר כך</button></div></div>`;
 }
@@ -1424,7 +1425,7 @@ function openEditor(h, step) { draft = newDraft(h); PV.v = {}; if (editMode() ==
 const bud = { el: null, said: {}, last: 0, hideUntil: 0, t: null, pos: null };
 try { bud.pos = JSON.parse(localStorage.getItem('kav-bud-pos') || 'null'); bud.said = JSON.parse(sessionStorage.getItem('kav-bud-said') || '{}'); } catch (e) {}
 const budOn = () => S().buddy && Date.now() > bud.hideUntil && (authUser || ui.localMode);
-const BUD_SVG = `<svg viewBox="0 0 64 64" class="bsvg" aria-hidden="true"><defs><radialGradient id="bglow"><stop offset="0" stop-color="#FFE45C" stop-opacity=".95"/><stop offset=".45" stop-color="#FFD60A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD60A" stop-opacity="0"/></radialGradient></defs><circle class="bhalo" cx="32" cy="40" r="26" fill="url(#bglow)"/><g class="bwings"><ellipse cx="20" cy="22" rx="11" ry="6" transform="rotate(-25 20 22)" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><ellipse cx="44" cy="22" rx="11" ry="6" transform="rotate(25 44 22)" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="1"/></g><ellipse cx="32" cy="28" rx="11" ry="10" fill="#1c1c1e" stroke="#fff" stroke-width="1.6"/><ellipse class="btail" cx="32" cy="43" rx="9" ry="10" fill="#FFD60A"/><g class="beyes"><ellipse cx="28" cy="27" rx="2.2" ry="2.8" fill="#fff"/><ellipse cx="36" cy="27" rx="2.2" ry="2.8" fill="#fff"/></g><path class="bmouth" d="M29 32 Q32 34.5 35 32" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M28 18 Q25 11 21 10 M36 18 Q39 11 43 10" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+const BUD_SVG = `<svg viewBox="40 40 176 176" class="bsvg" aria-hidden="true"><defs><radialGradient id="bglow"><stop offset="0" stop-color="#FFF2A0" stop-opacity=".9"/><stop offset=".35" stop-color="#FFD60A" stop-opacity=".4"/><stop offset="1" stop-color="#FFD60A" stop-opacity="0"/></radialGradient></defs><circle class="bhalo" cx="128" cy="178" r="74" fill="url(#bglow)"/><circle class="btail" cx="128" cy="178" r="22" fill="#FFD60A"/><g class="bwings" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M102 100 C74 80 56 96 70 110 C80 118 94 114 100 108"/><path d="M154 100 C182 80 200 96 186 110 C176 118 162 114 156 108"/></g><circle cx="128" cy="112" r="30" fill="#000" stroke="#fff" stroke-width="3.4"/><path d="M120 84 L112 62 M136 84 L144 62" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="112" cy="58" r="4.5" fill="#fff"/><circle cx="144" cy="58" r="4.5" fill="#fff"/><g class="beyes"><circle cx="119" cy="110" r="3.4" fill="#fff"/><circle cx="137" cy="110" r="3.4" fill="#fff"/></g><path class="bmouth" d="M123 121 Q128 125 133 121" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>`;
 function budMount() {
   if (!budOn() || ui.sheet) { if (bud.el) bud.el.style.display = 'none'; return; }
   if (!bud.el) {
@@ -2259,7 +2260,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 18; /* KAV-WEB-VERSION */
+const WEB_V = 19; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2323,7 +2324,7 @@ async function pushWidget() {
 }
 async function doBackup() {
   const data = 'KAV-BACKUP-1\n' + JSON.stringify({ habits: store.habits, days: store.days, settings: store.settings });
-  try { const SH = CP().Share; if (SH) { await SH.share({ title: 'גיבוי קו ' + todayS(), text: data, dialogTitle: 'שמירת גיבוי' }); return; } } catch (e) {}
+  try { const SH = CP().Share; if (SH) { await SH.share({ title: 'גיבוי Debi ' + todayS(), text: data, dialogTitle: 'שמירת גיבוי' }); return; } } catch (e) {}
   try { await navigator.clipboard.writeText(data); toast('הגיבוי הועתק. הדבק אותו בצ׳אט עם עצמך'); } catch (e) { toast('לא הצלחתי לשמור גיבוי'); }
 }
 function doRestore() {
