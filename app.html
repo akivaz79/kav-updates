@@ -1203,6 +1203,7 @@ function vSettings() {
   <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת ${newB('per')}</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   ${calSettings(sw)}
+  ${hcSettings()}
   <p class="gh">חוויה</p><div class="group"><button class="cell" data-act="setpage" data-v="home"><span class="tile" style="--c:#64D2FF">${ICON('M4 5h16v14H4zM4 10h16M10 10v9', 17, 2)}</span><span class="grow"><span>מסך היום</span><small>מה מופיע במסך הראשי</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="debi"><span class="tile tlogo" style="--c:#FFD60A">${BUD_SVG}</span><span class="grow"><span>דבי</span><small>חכמה, מלווה, ביומן ומה היא זוכרת</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="lock"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>פרטיות ונעילה</span><small>${lockCfg().on ? 'נעולה בקוד · ' : ''}לאן המידע הולך, נעילה והרגלים פרטיים</small></span>${CHEV}</button>${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   <div class="group" style="margin-top:22px"><button class="cell" data-act="setpage" data-v="data"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>נתונים וגיבוי</span><small>גיבוי, שחזור, ייצוא ומחיקה</small></span>${CHEV}</button></div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
@@ -1718,6 +1719,7 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 41, k: 'hc', c: '#FF375F', i: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10zM8 12h2l1.5-2.5L13 14l1.5-2H16', t: 'צעדים ושינה נכנסים לבד', b: 'חיבור ל־Health Connect: הצעדים, שעת הקימה, שעת השינה וכמה ישנת נכנסים לבד להרגלים שבחרת. בהגדרות, תחת בריאות.', a: 'tabset', l: 'לחבר', native: 10 },
   { v: 38, k: 'priv', c: '#0A84FF', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'פרטיות, נעילה והרגלי הימנעות', b: 'נעילת האפליקציה בקוד או בטביעת אצבע. הרגל פרטי עם שם אחר, או מוסתר בכספת. ובהרגלים של להפסיק משהו: זמן נקי, יעדים, כפתור "קשה לי עכשיו" ותיעוד עדין של מעידות.', a: 'tabset', l: 'להגדרות' },
   { v: 37, k: 'pair', c: '#BF5AF2', i: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.3 2.4 3.5 5.2', t: 'עושים הרגל ביחד', b: 'חברותא או חבר: בעריכת הרגל לוחצים "לעשות את זה עם חבר" ושולחים לו קוד. רואים מי סימן היום, רצף משותף, ושולחים עידוד. החבר רואה רק את ההרגל הזה.', a: 'tabset', l: 'הבנתי' },
   { v: 36, k: 'widget', c: '#30D158', i: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16l2 2 4-4', t: 'מסמנים ממסך הבית', b: 'ווידג׳ט חדש עם ההרגלים של היום ו־✓ ליד כל אחד. מוסיפים: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז Debi · היום. ולחיצה ארוכה על האייקון של Debi פותחת קיצורים: משימה, הרגל, דבי.', native: 8 },
@@ -1751,6 +1753,7 @@ const GUIDE = [
   ['פרטיות', [['נעילת האפליקציה', 'קוד של 4 עד 6 ספרות, או טביעת אצבע. אפשר גם להסתיר את התוכן ממסך האפליקציות האחרונות.', 'tabset', 'להגדרות'], ['הרגל פרטי', 'בעריכת הרגל: "הרגל פרטי". מופיע בשם אחר, או רק בכספת. השם האמיתי לא יוצא מהטלפון.', 'manage', 'לבחור הרגל'], ['להפסיק משהו', 'זמן נקי בימים ושעות, היעד הבא, "קשה לי עכשיו" עם נשימה ותזכורת למה זה חשוב לך, ותיעוד של מעידות שעוזר להבין מה מוביל אליהן.', null]]],
   ['ביחד', [['הרגל משותף עם חבר', 'בעריכת הרגל: "לעשות את זה עם חבר". שולחים קוד, ורואים מי סימן היום, רצף משותף ועידודים. צריך חשבון.', 'new', 'לבחור הרגל'], ['להצטרף לחבר', 'קיבלת קוד? בפלוס שבמסך הראשי: "להצטרף לחבר".', 'join', 'להצטרף']]],
   ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
+  ['בריאות', [['צעדים ושינה מ־Health Connect', 'הצעדים, שעת הקימה, שעת השינה ומשך השינה נכנסים לבד להרגלים שבחרת. מה שסימנת בעצמך לא משתנה.', 'tabset', 'להגדרות']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
   ['דבי', [['לבקש ממנה לעשות דברים', 'לסמן, לבנות ולשנות הרגלים, משימות, חופשות, הגדרות, וגם אירועים ביומן. כל שינוי מחכה לאישור.', 'ai', 'לדבר איתה'], ['ניתוח עומק', 'דבי קוראת את כל הנתונים ומסבירה מה עובד, מה תוקע ומה לנסות השבוע.', 'aian', 'לנתח'], ['דבי מלווה', 'הגחלילית הקטנה בפינה. לחיצה פותחת את דבי, לחיצה ארוכה פותחת תפריט.', 'tabset', 'להגדרות']]],
   ['העץ והתובנות', [['העץ שלך', 'גדל מכל יום טוב ונובל לאט כשמפספסים. לחיצה עליו מראה כמה עוד לשלב הבא.', 'tree', 'לראות את העץ'], ['תובנות ומדד', 'מה משפיע על מה, באיזה יום אתה הכי חזק, והמגמה לאורך זמן.', 'tabins', 'לתובנות'], ['ווידג׳טים על מסך הבית', 'שניים: "Debi · היום" עם ✓ ליד כל הרגל, ו"העץ של Debi". לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.', null], ['קיצורים מהאייקון', 'לחיצה ארוכה על האייקון של Debi: משימה חדשה, הרגל חדש או דבי.', null]]],
@@ -2146,8 +2149,8 @@ document.addEventListener('keydown', e => { if (!document.getElementById('lock')
 function dataMap() {
   const box = (c, ic, t, items) => `<div class="group dmap" style="--c:${c}"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile">${ICON(ic, 17, 2)}</span><span class="grow"><span style="font-weight:600">${t}</span><small style="line-height:1.6;margin-top:3px">${items}</small></span></div></div>`;
   return `<p class="gh">לאן המידע שלך הולך</p>
-  ${box('#30D158', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 'נשאר רק בטלפון', 'השמות האמיתיים של הרגלים פרטיים ו"למה זה חשוב" שלהם · קוד הנעילה · האירועים מהיומן של הטלפון · הגיבויים האוטומטיים')}
-  ${box('#0A84FF', 'M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.4 1.6A4 4 0 0 1 17 18z', authUser ? 'נשמר בחשבון שלך (Firebase)' : 'נשמר בחשבון, רק אם תתחבר', `${authUser ? '' : 'כרגע אתה בלי חשבון, אז שום דבר לא יוצא מהטלפון. אם תתחבר: '}ההרגלים, הסימונים, מצב הרוח, היומן האישי, המשימות, החופשות וההגדרות. כך זה לא הולך לאיבוד ועובד בכל טלפון. הרגל פרטי נשמר שם רק בשם האחר. מי שמנהל את Firebase של האפליקציה יכול טכנית לראות את המידע הזה.`)}
+  ${box('#30D158', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 'נשאר רק בטלפון', 'השמות האמיתיים של הרגלים פרטיים ו"למה זה חשוב" שלהם · קוד הנעילה · האירועים מהיומן של הטלפון · נתוני Health Connect (חוץ מהערכים שנכנסו להרגלים) · הגיבויים האוטומטיים')}
+  ${box('#0A84FF', 'M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.4 1.6A4 4 0 0 1 17 18z', authUser ? 'נשמר בחשבון שלך (Firebase)' : 'נשמר בחשבון, רק אם תתחבר', `${authUser ? '' : 'כרגע אתה בלי חשבון, אז שום דבר לא יוצא מהטלפון. אם תתחבר: '}ההרגלים, הסימונים (גם אלה שהגיעו מ־Health Connect), מצב הרוח, היומן האישי, המשימות, החופשות וההגדרות. כך זה לא הולך לאיבוד ועובד בכל טלפון. הרגל פרטי נשמר שם רק בשם האחר. מי שמנהל את Firebase של האפליקציה יכול טכנית לראות את המידע הזה.`)}
   ${S().ai ? box('#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'נשלח לדבי (Gemini של Google)', `רק כשאתה כותב לה או לוחץ על ניתוח: מה שכתבת, ההרגלים הרגילים ו־30 הימים האחרונים שלהם, מצב רוח, משימות וחופשות${S().cal && S().calAI !== false ? ', האירועים של השבוע מהיומן' : ''}${S().aiJournal ? ', היומן האישי' : ''}. ${S().aiJournal ? '' : 'היומן האישי לא נשלח. '}הרגלים פרטיים לא נשלחים${S().aiPriv ? ', חוץ מהשם האחר והמספרים' : ''}. Google יכולה לשמור את השיחות ולהשתמש בהן לשיפור המוצרים שלה.`) : ''}
   ${box('#BF5AF2', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5', 'החברים רואים', 'רק בהרגל שעשית איתם ביחד: השם שלך, שם ההרגל, אם סימנת ב־3 השבועות האחרונים, והעידודים. שום דבר אחר.')}`;
 }
@@ -2164,6 +2167,52 @@ function sLock() {
   ${S().ai ? `<div class="cell"><span class="grow"><span>לשתף הרגלים פרטיים עם דבי</span><small>רק בשם האחר, לא בשם האמיתי</small></span><button class="sw" role="switch" aria-checked="${!!S().aiPriv}" data-act="sw" data-v="aiPriv" aria-label="לשתף עם דבי"></button></div>` : ''}</div>`;
 }
 async function lockSetup() { const ok = await new Promise(res => { LK.res = res; LK.first = ''; lockShow('קוד חדש', 'בוחרים קוד של 4 עד 6 ספרות', 'set'); }); return ok; }
+
+/* ===== Health Connect: steps and sleep fill habits by themselves ===== */
+const hcPlug = () => CP().KavHealth;
+const HC = { at: 0, busy: false, st: null, gr: null };
+const hcOn = () => lsGet('kav-hc') === '1';
+const HCK = [['steps', 'צעדים', ['counter', 'number'], /צעד|steps|הליכה/], ['wake', 'שעת קימה', ['time'], /קימה|קם |להתעורר|השכמה|wake/], ['bed', 'שעת שינה', ['time'], /שינה|לישון|bed|sleep/], ['sleep', 'כמה שעות שינה', ['duration', 'number', 'counter'], /שינה|sleep/]];
+function hcMap() { const m = { ...(S().hc || {}) }; HCK.forEach(([k, , types, re]) => { if (m[k] === undefined) { const g = habitsList().find(h => types.includes(h.type) && re.test(h.name) && !(k === 'bed' && /קימה/.test(h.name))); m[k] = g ? g.id : ''; } }); return m; }
+async function hcConnect() {
+  const P = hcPlug(); if (!P) return toast('צריך את הגרסה החדשה של האפליקציה');
+  let a; try { a = await P.available(); } catch (e) { a = { status: 'none' }; }
+  if (a.status !== 'ok') { HC.st = a.status; render(); return toast(a.status === 'update' ? 'צריך לעדכן את Health Connect' : 'Health Connect לא נמצא בטלפון הזה'); }
+  try { const g = await P.request(); HC.gr = g; if (!g.steps && !g.sleep) return toast('בלי הרשאה אי אפשר לקרוא צעדים ושינה'); } catch (e) { return toast('לא הצלחתי להתחבר'); }
+  lsSet('kav-hc', '1'); if (!S().hc) { S().hc = hcMap(); saveSettings(); } await hcSync(true); render(); toast('Health Connect מחובר');
+}
+function hcOff() { try { localStorage.removeItem('kav-hc'); } catch (e) {} render(); }
+async function hcSync(force) {
+  const P = hcPlug(); if (!P || !hcOn() || HC.busy || ui.demo) return; if (!force && Date.now() - HC.at < 5 * 60e3) return;
+  HC.busy = true;
+  try {
+    const r = await P.read({ days: 7 }); HC.at = Date.now(); HC.last = r; const m = hcMap(), got = [], t = todayS();
+    const put = (d, hid, v) => { const h = store.habits[hid]; if (!h || v == null) return false; const day = dayOf(d), cur = day.v[hid], auto = day.auto?.[hid]; if (cur !== undefined && !auto) return false; if (JSON.stringify(cur) === JSON.stringify(v)) return false; day.v[hid] = v; day.auto = { ...(day.auto || {}), [hid]: 1 }; saveDay(d); return true; };
+    (r.steps || []).forEach(x => { if (m.steps && put(x.date, m.steps, Math.round(+x.n)) && x.date === t) got.push(Math.round(+x.n).toLocaleString('he-IL') + ' צעדים'); });
+    const byWake = {}; (r.sleep || []).forEach(x => { const d = ymd(new Date(+x.end)), len = (+x.end - +x.start); if (len < 2 * 36e5) return; if (!byWake[d] || len > byWake[d].len) byWake[d] = { ...x, len }; });
+    Object.entries(byWake).forEach(([d, x]) => {
+      if (m.wake && put(d, m.wake, hm(+x.end)) && d === t) got.push('קימה ' + hm(+x.end));
+      const bd = ymd(new Date(+x.start - 12 * 36e5)); if (m.bed) put(bd, m.bed, hm(+x.start));
+      if (m.sleep) { const h = store.habits[m.sleep], hrs = Math.round(x.len / 36e5 * 10) / 10; if (put(d, m.sleep, h?.type === 'counter' ? Math.round(hrs) : hrs) && d === t) got.push(hrs + ' שעות שינה'); }
+    });
+    if (got.length) { refresh(); toast('עודכן מ־Health Connect: ' + got.join(' · ')); }
+  } catch (e) {}
+  HC.busy = false;
+}
+function hcNew(k) {
+  const d = newDraft(), tpl = { steps: { name: 'צעדים', type: 'counter', target: 8000, unit: 'צעדים', icon: 'walk' }, wake: { name: 'שעת קימה', type: 'time', goal: { dir: 'before', t: '07:00', grace: 60, partial: true }, part: 'morning' }, bed: { name: 'שעת שינה', type: 'time', goal: { dir: 'before', t: '23:30', grace: 60, partial: true }, part: 'evening' }, sleep: { name: 'כמה שעות שינה', type: 'duration', target: 7, part: 'morning' } }[k];
+  setType(tpl.type, d); Object.assign(d, tpl); d.days = [true, true, true, true, true, true, true]; const h = draftClean(d); saveHabit(h); S().hc = { ...hcMap(), [k]: h.id }; saveSettings(); hcSync(true); render(); toast(`נוסף "${h.name}", והוא מתמלא לבד`);
+}
+function hcSettings() {
+  const P = hcPlug(), ic = 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10zM8 12h2l1.5-2.5L13 14l1.5-2H16';
+  if (!P) return `<p class="gh">בריאות</p><div class="group"><div class="cell"><span class="tile" style="--c:#FF375F">${ICON(ic, 17, 2)}</span><span class="grow"><span>צעדים ושינה מ־Health Connect</span><small>זמין בגרסה החדשה של האפליקציה</small></span></div></div>`;
+  if (!hcOn()) return `<p class="gh">בריאות</p><div class="group"><button class="cell" data-act="hcconn"><span class="tile" style="--c:#FF375F">${ICON(ic, 17, 2)}</span><span class="grow"><span>צעדים ושינה מ־Health Connect ${newB('hc')}</span><small>${HC.st === 'none' ? 'Health Connect לא נמצא בטלפון. באנדרואיד 14 ומעלה הוא מובנה, בגרסאות קודמות צריך להתקין אותו' : HC.st === 'update' ? 'צריך לעדכן את Health Connect' : 'שעות שינה, קימה וצעדים נכנסים לבד להרגלים'}</small></span>${CHEV}</button>${HC.st ? `<button class="cell small" data-act="hcopen" style="color:var(--acc)">${HC.st === 'update' ? 'לעדכן' : 'לפתוח את Health Connect'}</button>` : ''}</div>`;
+  const m = hcMap(), opt = (k, types) => { const L = habitsList().filter(h => types.includes(h.type) && !h.priv); return `<select class="sel" data-act="hcmap" data-v="${k}" aria-label="לאיזה הרגל">${`<option value="">לא לחבר</option>`}${L.map(h => `<option value="${h.id}" ${m[k] === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="__new">+ הרגל חדש</option></select>`; };
+  const last = HC.last, lastT = HC.at ? `עודכן ב־${hm(HC.at)}` : '', today = todayS(), st = (last?.steps || []).find(x => x.date === today);
+  return `<p class="gh">בריאות</p><div class="group"><div class="cell"><span class="tile" style="--c:#FF375F">${ICON(ic, 17, 2)}</span><span class="grow"><span>Health Connect מחובר</span><small>${[st ? Math.round(st.n).toLocaleString('he-IL') + ' צעדים היום' : '', (last?.sleep || []).length ? (last.sleep.length + ' לילות שינה בשבוע') : (last ? 'לא נמצאו נתוני שינה' : ''), lastT].filter(Boolean).join(' · ') || 'עוד לא נקרא'}</small></span><button class="link" style="font-size:15px;min-height:32px" data-act="hcsync">רענון</button><button class="link red" style="font-size:15px;min-height:32px" data-act="hcoff">ניתוק</button></div>
+  ${HCK.map(([k, l, types]) => `<div class="cell"><span class="grow">${l}</span>${opt(k, types)}</div>`).join('')}
+  <div class="cell small" style="line-height:1.5;color:var(--l2)">הערכים נכנסים לבד לימים שעוד לא סימנת. מה שסימנת בעצמך לא משתנה. צעדים מגיעים מהטלפון או מאפליקציה כמו Samsung Health, ושינה בדרך כלל רק משעון חכם או מאפליקציית שינה.</div></div>`;
+}
 
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
 function specToDraft(s) {
@@ -2843,6 +2892,10 @@ document.addEventListener('click', async e => {
     case 'tclean': { const keep = TK().filter(k => !k.done); const gone = TK().length - keep.length; store.tasks = keep; saveTasks(); renderSheet(); return toast(`נוקו ${gone} משימות שבוצעו`); }
     case 'tcal': { const k = TK().find(x => x.id === v); if (!k || k.cal) return; const at = parse(k.due), [hh, mm] = (k.time || '09:00').split(':').map(Number); at.setHours(hh, mm, 0, 0); const o = k.time ? { title: k.t, start: at.getTime(), end: at.getTime() + 30 * 60e3, desc: k.note || '' } : { title: k.t, allDay: true, start: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()), end: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate() + 1), desc: k.note || '' }; calAdd(o).then(id => { k.cal = id; saveTasks(); toast('נוסף ליומן'); if (ui.sheet?.kind === 'task') renderSheet(); }).catch(e => toast(e.message || 'לא הצלחתי להוסיף ליומן')); return; }
     case 'calconn': markUsed('nb-cal'); return calConnect();
+    case 'hcconn': markUsed('nb-hc'); return hcConnect();
+    case 'hcoff': return hcOff();
+    case 'hcsync': await hcSync(true); render(); return toast(HC.at ? 'נקרא מ־Health Connect' : 'לא הצלחתי לקרוא');
+    case 'hcopen': try { await hcPlug()?.openSettings(); } catch (x) {} return;
     case 'evtog': ui.evOpen = !ui.evOpen; return render();
     case 'setpage': ui.setPage = v || null; render(); return scrollTo(0, 0);
     case 'hometog': S()[v] = S()[v] === false; saveSettings(); return render();
@@ -2980,6 +3033,7 @@ document.addEventListener('change', e => {
   if (a === 'text') return setVal(d, hid, el.value.trim() || null);
   if (a === 'mood') { if (!rangeOk(el)) return; dayOf(d).mood = +el.value; saveDay(d); return; }
   if (a === 'calw') { S().calW = el.value; saveSettings(); return; }
+  if (a === 'hcmap') { const k = el.dataset.v; if (el.value === '__new') return hcNew(k); S().hc = { ...hcMap(), [k]: el.value }; saveSettings(); hcSync(true); return render(); }
   if (a === 'city') { S().city = el.value; saveSettings(); return render(); }
   if (a === 'dstart') { S().dayStart = +el.value; saveSettings(); return render(); }
   if (a === 'dremind') { draft.remind = el.value; return; }
@@ -3462,7 +3516,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 40; /* KAV-WEB-VERSION */
+const WEB_V = 41; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -3575,8 +3629,8 @@ function initNative() {
   if (Object.keys(store.habits).length) migrate11();
   const A = CP().App;
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.setPage) { ui.setPage = null; render(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
-  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; lockApp(); takeLockMarks(); calLoad(true); refresh(); setTimeout(snapDaily, 3000); checkUpdates(false); } else { lockBgAt = Date.now(); ui.vaultUntil = 0; pushWidget(); } });
-  setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200);
+  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; lockApp(); takeLockMarks(); calLoad(true); hcSync(); refresh(); setTimeout(snapDaily, 3000); checkUpdates(false); } else { lockBgAt = Date.now(); ui.vaultUntil = 0; pushWidget(); } });
+  setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200); setTimeout(() => hcSync(true), 1600);
   if (A) { try { A.addListener('appUrlOpen', d => setTimeout(() => deepLink(d.url), 350)); A.getLaunchUrl?.().then(r => { if (r?.url) setTimeout(() => deepLink(r.url), 900); }).catch(() => {}); } catch (e) {} }
   scheduleReminders(); scheduleWidget();
   try { localStorage.removeItem('kav_boot_pending'); } catch (e) {}
