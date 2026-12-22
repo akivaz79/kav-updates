@@ -96,7 +96,10 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .rexp{margin-top:12px}
 .chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--c3);display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:all .25s cubic-bezier(.3,.7,.4,1.3)}
 .chkp{display:inline-flex;gap:10px;align-items:center}
-.chkx{width:26px;height:26px;border-width:1.5px}
+.chkp .chk{color:var(--l3)}
+.chkx{border-color:rgba(255,69,58,.45);color:rgba(255,69,58,.8)!important}
+.chkp .chk:not(.chkx)[aria-pressed=false]{border-color:rgba(255,255,255,.28);color:rgba(255,255,255,.55)}
+.chkp .chk[aria-pressed=true]:not(.chkx){color:#000}
 .chkx[aria-pressed=true]{background:#ff453a!important;border-color:#ff453a!important;color:#000!important;transform:scale(1.04)}
 .chk[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#000;transform:scale(1.04)}
 .stepper{display:flex;align-items:center;background:var(--c2);border-radius:9px;height:32px;flex:none}
@@ -622,8 +625,10 @@ function habitRow(h, d, prev, last) {
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
   return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b>${esc(h.name)}</b><small>${sub(h, d)}</small></button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
+const xOff = (h, d) => h.type === 'check' && h.xoff !== false && val(d, h.id) === false;
 function fieldsHtml(h, d) {
   if (!h.fields || !h.fields.length) return '';
+  if (xOff(h, d)) return '';
   return `<div class="flds">${h.fields.map(f => { const F = { ...f, id: h.id + '.' + f.id, name: f.name || TYPES[f.type].n }, tr = trail(F, d), ex = expand(F, d); return `<div class="frow"><div class="fhead"><span class="flbl">${esc(F.name)}</span><span class="fval n">${fval(F, d)}</span>${tr}</div>${ex ? `<div class="fexp">${ex}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 function lineList(hs, d) {
@@ -993,7 +998,7 @@ function fieldsEditor(d) {
   const fs = d.fields || [];
   return `<p class="gh">שדות נוספים</p><div class="group">${fs.map((f, i) => `<button class="cell" data-act="fedit" data-v="${i}"><span class="tile" style="width:26px;height:26px;border-radius:7px;background:var(--c3)">${ICON(TYPES[f.type].i, 14, 2.2)}</span><span class="grow"><span>${esc(f.name || TYPES[f.type].n)}</span><small>${TYPES[f.type].n}${goalText(f) ? ' · ' + esc(goalText(f)) : ''}${d.combo === 'avg' ? ' · משקל ' + (f.w ?? 100) : ''}</small></span>${CHEV}</button>`).join('')}
   <div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span class="small">${fs.length ? 'עוד שדה לאותו הרגל' : 'אפשר לשלב כמה סוגי הזנה בהרגל אחד, למשל וי עם דירוג'}</span><div class="pills">${QUICKF.map(([k, l]) => `<button class="pill" data-act="fadd" data-v="${k}">+ ${l}</button>`).join('')}<button class="pill" data-act="fadd" data-v="">סוג אחר…</button></div></div></div>
-  ${fs.length ? `<p class="gh">איך מחשבים הצלחה של ההרגל</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${[['primary', 'רק הראשי'], ['avg', 'ממוצע משוקלל'], ['all', 'כולם יחד']].map(([k, l]) => `<button data-act="combo" data-v="${k}" aria-pressed="${(d.combo || 'primary') === k}">${l}</button>`).join('')}</div></div><div class="cell"><span class="small" style="line-height:1.5">${(d.combo || 'primary') === 'primary' ? 'ההצלחה נקבעת רק לפי השדה הראשי. השדות הנוספים נשמרים ונכנסים לניתוחים.' : d.combo === 'avg' ? 'כל שדה תורם לפי היעד והמשקל שלו. השדה הראשי שווה 100.' : 'ההרגל מצליח רק כשכל השדות עומדים ביעד. הציון הוא של השדה החלש.'}</span></div></div>` : ''}`;
+  ${fs.length ? `<p class="gh">איך מחשבים הצלחה של ההרגל</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${[['primary', 'רק הראשי'], ['avg', 'ממוצע משוקלל'], ['all', 'כולם יחד']].map(([k, l]) => `<button data-act="combo" data-v="${k}" aria-pressed="${(d.combo || 'primary') === k}">${l}</button>`).join('')}</div></div><div class="cell"><span class="small" style="line-height:1.5">${(d.combo || 'primary') === 'primary' ? 'ההצלחה נקבעת רק לפי השדה הראשי. השדות הנוספים נשמרים ונכנסים לניתוחים.' : d.combo === 'avg' ? 'כל שדה תורם לפי היעד והמשקל שלו. השדה הראשי שווה 100.' : 'ההרגל מצליח רק כשכל השדות עומדים ביעד. הציון הוא של השדה החלש.'}</span></div></div>${d.type === 'check' ? `<div class="group" style="margin-top:10px"><div class="cell"><span class="grow" id="l-xoff">כשמסמנים איקס, לבטל את השדות הנוספים<br><span class="small">הדירוג והשדות האחרים נמחקים ומוסתרים באותו יום</span></span><button class="sw" role="switch" aria-labelledby="l-xoff" aria-checked="${d.xoff !== false}" data-act="dxoff"></button></div></div>` : ''}` : ''}`;
 }
 function sField(f) {
   const showMore = true, all = MAIN.concat(EXTRA).filter(k => k !== 'quit');
@@ -1133,7 +1138,8 @@ document.addEventListener('click', e => {
   const a = el.dataset.act, hid = el.dataset.h, d = el.dataset.d, v = el.dataset.v, h = store.habits[hid];
   switch (a) {
     case 'toggle': return setVal(d, hid, val(d, hid) === true ? null : true);
-    case 'xmark': return setVal(d, hid, val(d, hid) === false ? null : false);
+    case 'xmark': { const h0 = store.habits[hid], nv = val(d, hid) === false ? null : false; if (nv === false && h0 && h0.xoff !== false && (h0.fields || []).length) { const dy = dayOf(d); h0.fields.forEach(f => delete dy.v[hid + '.' + f.id]); } return setVal(d, hid, nv); }
+    case 'dxoff': draft.xoff = draft.xoff === false ? true : false; return renderSheet();
     case 'set': { const F = resolve(hid).f, x = /^\d+$/.test(v) && F && ['rating', 'mood'].includes(F.type) ? +v : v; return setVal(d, hid, val(d, hid) === x ? null : x); }
     case 'inc': return setVal(d, hid, Math.max(0, (+val(d, hid) || 0) + +v) || null);
     case 'multi': { const cur = [...(val(d, hid) || [])], i = cur.indexOf(v); i < 0 ? cur.push(v) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
@@ -1704,7 +1710,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 4; /* KAV-WEB-VERSION */
+const WEB_V = 5; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
