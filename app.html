@@ -2403,7 +2403,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 25; /* KAV-WEB-VERSION */
+const WEB_V = 26; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2447,13 +2447,14 @@ async function askNotify() { try { const LN = CP().LocalNotifications; if (!LN) 
 let remT = 0;
 function scheduleReminders() { clearTimeout(remT); remT = setTimeout(doSchedule, 800); }
 async function doSchedule() {
-  const LN = CP().LocalNotifications; if (!LN) return;
+  const LN = CP().LocalNotifications, KR = CP().KavReminders; if (!LN && !KR) return;
   try {
-    const p = await LN.checkPermissions(); if (p.display !== 'granted') return;
-    const pend = await LN.getPending(); if (pend.notifications?.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+    if (LN) { const p = await LN.checkPermissions(); if (p.display !== 'granted') return; }
+    if (LN) { const pend = await LN.getPending(); if (pend.notifications?.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) }); }
     const list = []; let id = 100; const now = Date.now();
-    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; list.push({ id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true } }); }); }
-    if (list.length) await LN.schedule({ notifications: list.slice(0, 60) });
+    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; list.push({ id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true }, _h: h, _d: d }); }); }
+    if (KR) { const items = list.slice(0, 60).map(n => { const h = n._h, kind = h.type === 'check' || h.type === 'quit' ? 'check' : h.type === 'counter' ? 'count' : h.type === 'checkins' ? 'checkin' : 'open'; return { id: n.id, at: n.schedule.at.getTime(), hid: h.id, date: n._d, title: 'עכשיו: ' + h.name, body: kind === 'open' ? n.body : kind === 'count' ? `לחיצה על +1 מוסיפה ${h.unit || 'פעם'} אחת` : 'אפשר לסמן ישר מכאן, בלי לפתוח את הטלפון', kind, doneLabel: kind === 'count' ? '+1' : kind === 'checkin' ? '✓ עכשיו' : '✓ עשיתי' }; }); await KR.schedule({ items }); }
+    else if (list.length) await LN.schedule({ notifications: list.slice(0, 60).map(({ _h, _d, ...n }) => n) });
   } catch (e) {}
 }
 let wT = 0;
@@ -2487,11 +2488,20 @@ function doRestore() {
     scheduleReminders(); toast('הגיבוי שוחזר'); closeSheet();
   } catch (e) { if (err) err.textContent = 'הטקסט לא נראה כמו גיבוי של קו. ודא שהעתקת את כולו'; }
 }
+async function takeLockMarks() {
+  const KR = CP().KavReminders; if (!KR) return;
+  try { const r = await KR.takePending(); const items = JSON.parse(r?.items || '[]'); if (!items.length) return; const names = [];
+    items.forEach(m => { const h = store.habits[m.hid]; if (!h || !m.date) return; const v = val(m.date, h.id);
+      if (m.kind === 'count') setVal(m.date, h.id, (+v || 0) + 1, true); else if (m.kind === 'checkin') { const t0 = new Date(m.at || Date.now()); setVal(m.date, h.id, [...(v || []), pad(t0.getHours()) + ':' + pad(t0.getMinutes())], true); } else if (v !== true) setVal(m.date, h.id, true, true);
+      if (!names.includes(h.name)) names.push(h.name); });
+    if (names.length) { refresh(); toast('נרשם ממסך הנעילה: ' + names.join(', ')); } } catch (e) {}
+}
 function initNative() {
   if (Object.keys(store.habits).length) migrate11();
   const A = CP().App;
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
-  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; refresh(); checkUpdates(false); } else pushWidget(); });
+  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); refresh(); checkUpdates(false); } else pushWidget(); });
+  setTimeout(takeLockMarks, 800);
   scheduleReminders(); scheduleWidget();
   try { localStorage.removeItem('kav_boot_pending'); } catch (e) {}
   setTimeout(() => checkUpdates(false), 2500);
