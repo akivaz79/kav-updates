@@ -2403,7 +2403,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 26; /* KAV-WEB-VERSION */
+const WEB_V = 27; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2453,7 +2453,7 @@ async function doSchedule() {
     if (LN) { const pend = await LN.getPending(); if (pend.notifications?.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) }); }
     const list = []; let id = 100; const now = Date.now();
     for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; list.push({ id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true }, _h: h, _d: d }); }); }
-    if (KR) { const items = list.slice(0, 60).map(n => { const h = n._h, kind = h.type === 'check' || h.type === 'quit' ? 'check' : h.type === 'counter' ? 'count' : h.type === 'checkins' ? 'checkin' : 'open'; return { id: n.id, at: n.schedule.at.getTime(), hid: h.id, date: n._d, title: 'עכשיו: ' + h.name, body: kind === 'open' ? n.body : kind === 'count' ? `לחיצה על +1 מוסיפה ${h.unit || 'פעם'} אחת` : 'אפשר לסמן ישר מכאן, בלי לפתוח את הטלפון', kind, doneLabel: kind === 'count' ? '+1' : kind === 'checkin' ? '✓ עכשיו' : '✓ עשיתי' }; }); await KR.schedule({ items }); }
+    if (KR) { const items = list.slice(0, 60).map(n => { const h = n._h, kind = h.type === 'check' || h.type === 'quit' ? 'check' : h.type === 'counter' ? 'count' : h.type === 'checkins' ? 'checkin' : h.type === 'timer' ? 'timer' : 'open'; return { id: n.id, at: n.schedule.at.getTime(), hid: h.id, date: n._d, name: h.name, title: 'עכשיו: ' + h.name, body: kind === 'open' ? n.body : kind === 'timer' ? 'אפשר להפעיל את הטיימר ישר ממסך הנעילה' : kind === 'count' ? `לחיצה על +1 מוסיפה ${h.unit || 'פעם'} אחת` : 'אפשר לסמן ישר מכאן, בלי לפתוח את הטלפון', kind, doneLabel: kind === 'count' ? '+1' : kind === 'checkin' ? '✓ עכשיו' : '✓ עשיתי' }; }); await KR.schedule({ items }); }
     else if (list.length) await LN.schedule({ notifications: list.slice(0, 60).map(({ _h, _d, ...n }) => n) });
   } catch (e) {}
 }
@@ -2492,9 +2492,11 @@ async function takeLockMarks() {
   const KR = CP().KavReminders; if (!KR) return;
   try { const r = await KR.takePending(); const items = JSON.parse(r?.items || '[]'); if (!items.length) return; const names = [];
     items.forEach(m => { const h = store.habits[m.hid]; if (!h || !m.date) return; const v = val(m.date, h.id);
+      if (m.kind === 'tstart') { if (!ui.timer) { ui.timer = { h: h.id, d: m.date, start: m.at || Date.now(), lock: 1 }; try { localStorage.setItem(KEY + '-timer', JSON.stringify(ui.timer)); } catch (x) {} } return; }
+      if (m.kind === 'tstop') { const st = m.start || (ui.timer && ui.timer.h === h.id ? ui.timer.start : 0); if (ui.timer && ui.timer.h === h.id && ui.timer.d === m.date) { ui.timer = null; try { localStorage.removeItem(KEY + '-timer'); } catch (x) {} } if (st) setVal(m.date, h.id, Math.round((+val(m.date, h.id) || 0) + Math.max(0, (m.at - st) / 1000)), true); if (!names.includes(h.name)) names.push(h.name); return; }
       if (m.kind === 'count') setVal(m.date, h.id, (+v || 0) + 1, true); else if (m.kind === 'checkin') { const t0 = new Date(m.at || Date.now()); setVal(m.date, h.id, [...(v || []), pad(t0.getHours()) + ':' + pad(t0.getMinutes())], true); } else if (v !== true) setVal(m.date, h.id, true, true);
       if (!names.includes(h.name)) names.push(h.name); });
-    if (names.length) { refresh(); toast('נרשם ממסך הנעילה: ' + names.join(', ')); } } catch (e) {}
+    refresh(); if (names.length) { toast('נרשם ממסך הנעילה: ' + names.join(', ')); } } catch (e) {}
 }
 function initNative() {
   if (Object.keys(store.habits).length) migrate11();
