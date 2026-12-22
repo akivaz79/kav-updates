@@ -101,6 +101,12 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .icpick{flex:none;border:0;cursor:pointer}.icgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px}.icgrid button{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;color:var(--l2);background:var(--c2)}
 .icgrid button[aria-pressed=true]{color:#000;background:var(--c)}.icgrid .icauto{grid-column:span 2;aspect-ratio:auto;font-size:14px}
 .lrow.flash .lcard{animation:rflash 1.6s ease}@keyframes rflash{0%,60%{box-shadow:0 0 0 2px var(--c),0 0 22px color-mix(in srgb,var(--c) 50%,transparent)}100%{box-shadow:none}}
+.pchip{display:inline-flex;align-items:center;gap:3px;margin-top:5px;font-size:12px;color:var(--l2);background:var(--c2);border-radius:10px;padding:2px 8px 2px 4px;max-width:100%}.pchip b{font-weight:500;margin-inline-start:3px}
+.pchip i{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;background:var(--c3);color:var(--l1)}.pchip i.on{background:#30D158;color:#000}.pchip.wait{padding:2px 8px}
+.pav{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--c3);color:var(--l1);flex:none}.pav.on{background:#30D158;color:#000}
+.pdots{display:flex;gap:3px;direction:ltr;justify-content:flex-end}.pdots i{width:14px;height:14px;border-radius:4px;background:var(--c2)}.pdots i.on{background:#30D158}.pdots i.off{background:rgba(255,69,58,.35)}
+.pcheer{display:flex;flex-wrap:wrap;gap:6px}.pcheer button{padding:6px 11px;border-radius:14px;background:rgba(191,90,242,.16);color:#d49bf5;font-size:13px;border:0}html.light .pcheer button{color:#8a3fb5}
+.pcode{letter-spacing:.15em;font-size:18px}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -575,7 +581,8 @@ const TEMPLATES = [
 const KEY = 'kav-v1';
 const DEF_SETTINGS = { id: 'settings', accent: '#FF9F0A', shabbat: true, city: 'jerusalem', hebrew: true, firefly: true, ai: true, buddy: true, buddyTalk: 'mid', aiJournal: false, sound: true, haptics: true, dayStart: 4, grace: true, freeze: [], wkSeen: '', homeDebi: true, homeCal: true, homeTasks: true, homeYday: true, homeMood: true, homeJournal: true, homeTree: true };
 let store = { habits: {}, days: {}, settings: { ...DEF_SETTINGS } };
-try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) }, tasks: o.tasks || [] }; } } catch (e) {}
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (!o || typeof o.habits !== 'object' || typeof o.days !== 'object') throw new Error('bad store'); store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) }, tasks: o.tasks || [] }; } } catch (e) {
+  try { localStorage.setItem('kav-corrupt', localStorage.getItem(KEY) || ''); const L = JSON.parse(localStorage.getItem('kav-snaps') || '[]'); for (const x of L) { const o = JSON.parse(localStorage.getItem('kav-snap-' + x.d) || 'null'); if (o && o.habits && o.days) { store = { habits: o.habits, days: o.days, settings: { ...DEF_SETTINGS, ...(o.settings || {}) }, tasks: o.tasks || [] }; window.__recovered = x.d; break; } } } catch (x) {} }
 const S = () => store.settings;
 let db = null, base = null, synced = false, migrated = false;
 const chains = {};
@@ -598,7 +605,7 @@ function migrate11() {
   saveSettings();
 }
 function saveHabit(h) { runKey++; store.habits[h.id] = h; cache(); if (base) remote(base + '/habits/' + h.id, h); }
-function delHabit(id) { delete store.habits[id]; cache(); if (base) remote(base + '/habits/' + id, null); }
+function delHabit(id) { const ph = store.habits[id]; if (ph?.pair && authUser && window.KavFB) { try { KavFB.del(`pairs/${ph.pair}/members/${authUser.uid}`).catch(() => {}); } catch (e) {} } delete store.habits[id]; cache(); if (base) remote(base + '/habits/' + id, null); }
 function saveSettings() { cache(); applyAccent(); if (base) remote(base + '/meta/settings', store.settings); remote(base + '/meta/tasks', { id: 'tasks', list: TK() }); }
 const dayOf = d => d === '__p' ? PV : store.days[d] || (store.days[d] = { date: d, v: {}, journal: '', mood: null });
 const habitsList = () => Object.values(store.habits).filter(h => !h.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -792,7 +799,7 @@ const sortDay = hs => hs.slice().sort((a, b) => partIdx(a) - partIdx(b) || (a.or
 function habitRow(h, d, prev, last) {
   const sc = score(h, val(d, h.id), d), ex = expand(h, d), done = sc >= 1;
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
-  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(h.name)}</b><small>${sub(h, d)}</small></button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
+  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(h.name)}</b><small>${sub(h, d)}</small>${d === todayS() ? pairChip(h) : ''}</button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
 const mxOf = (d, key) => { const x = (d === '__p' ? PV : store.days[d])?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
 function depIsX(h, dep, d) {
@@ -1160,7 +1167,7 @@ function vSettings() {
   const subHead = t => `<header class="nav"><div><button class="link sback" data-act="setpage" data-v="">${ICON('M9 6l6 6-6 6', 15, 2.6)} הגדרות</button><h1>${t}</h1></div></header>`;
   if (ui.setPage === 'debi') return subHead('דבי') + `<div class="group" style="margin-top:8px">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}</div>`;
   if (ui.setPage === 'data') return subHead('נתונים וגיבוי') + `${ui.demo || lsGet('kav-dev') === '1' ? `<p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'שנתיים של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>` : ''}
-  <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button>${localStorage.getItem('kav-dev') === '1' ? `<button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button>` : ''}</div>
+  ${snapRows()}<p class="gh">נתונים</p><div class="group"><button class="cell" data-act="report"><span class="tile" style="--c:#FF375F">${ICON('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 17, 2)}</span><span class="grow"><span>דיווח על בעיה</span><small>שולח את פרטי הגרסה והשגיאות האחרונות, בוואטסאפ או במייל</small></span></button><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button>${localStorage.getItem('kav-dev') === '1' ? `<button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button>` : ''}</div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>`;
   if (ui.setPage === 'home') { const ht = (k, t, n) => `<div class="cell"><span class="grow"><span>${t}</span>${n ? `<small>${n}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${s[k] !== false}" data-act="hometog" data-v="${k}" aria-label="${t}"></button></div>`;
     return subHead('מסך היום') + `<p class="small" style="margin:6px 6px 12px">בוחרים מה מופיע במסך הראשי. ההרגלים תמיד שם.</p><div class="group">${ht('homeDebi', 'דבי אומרת', 'טיפים, סיכום שבועי, זיכרונות והצעות, בכרטיס אחד שמחליקים')}${ht('homeCal', 'היום ביומן', 'אירועים מהיומן של הטלפון')}${ht('homeTasks', 'משימות')}${ht('homeYday', 'מה נשאר פתוח מאתמול')}${ht('homeMood', 'מצב רוח')}${ht('homeJournal', 'יומן')}${ht('homeTree', 'העץ')}</div>`; }
@@ -1260,6 +1267,7 @@ function aiContext() {
   ctx.הגדרות = Object.fromEntries(Object.keys(SETK).map(k => [k, S()[k] ?? null]));
   { const T = TK(), o = T.filter(k => !k.done); if (T.length) { ctx.משימות_פתוחות = o.slice(0, 40).map(k => k.t + (taskWhen(k) ? ' (' + (k.due || '') + (k.time ? ' ' + k.time : '') + ')' : '') + (k.due && k.due < t ? ' באיחור' : '')); ctx.משימות_שבוצעו_ב7_ימים = T.filter(k => k.done && k.done > Date.now() - 7 * 864e5).map(k => k.t).slice(0, 20); } }
   if (S().cal && S().calAI !== false && CAL.evs.length) { const out = []; for (let d = addDays(t, -1); d <= addDays(t, 7); d = addDays(d, 1)) evsOn(d).forEach(e => { if (!e.allDay || evDays(e)[0] === d || d === addDays(t, -1)) out.push(`${d.slice(5)} ${evTime(e)} ${e.t}`); }); ctx.יומן_הטלפון_השבוע = out.length ? out.slice(0, 60) : 'אין אירועים'; } else ctx.יומן_הטלפון = S().cal ? 'מחובר אבל לא משותף עם דבי' : 'לא מחובר';
+  { const P = habitsList().filter(h => h.pair); if (P.length) ctx.הרגלים_משותפים_עם_חברים = P.map(h => `${h.name}: ${others(h.pair).map(m => `${m.name || 'חבר'} ${(m.days || {})[t] === 1 ? 'סימן היום' : 'עוד לא סימן היום'}`).join(', ') || 'מחכה שחבר יצטרף'}${jointStreak(h) > 1 ? `, רצף משותף ${jointStreak(h)}` : ''}`); }
   if (ui.timer && store.habits[ui.timer.h]) ctx.טיימר_רץ_עכשיו = store.habits[ui.timer.h].name;
   if ((S().aiNotes || []).length) ctx.דברים_שדבי_למדה_עליו = S().aiNotes;
   if (S().aiJournal) ctx.יומן_אישי = N(21).map(d => store.days[d]?.journal ? d.slice(5) + ': ' + store.days[d].journal.slice(0, 400) : '').filter(Boolean);
@@ -1689,6 +1697,7 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 37, k: 'pair', c: '#BF5AF2', i: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.3 2.4 3.5 5.2', t: 'עושים הרגל ביחד', b: 'חברותא או חבר: בעריכת הרגל לוחצים "לעשות את זה עם חבר" ושולחים לו קוד. רואים מי סימן היום, רצף משותף, ושולחים עידוד. החבר רואה רק את ההרגל הזה.', a: 'tabset', l: 'הבנתי' },
   { v: 36, k: 'widget', c: '#30D158', i: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16l2 2 4-4', t: 'מסמנים ממסך הבית', b: 'ווידג׳ט חדש עם ההרגלים של היום ו־✓ ליד כל אחד. מוסיפים: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז Debi · היום. ולחיצה ארוכה על האייקון של Debi פותחת קיצורים: משימה, הרגל, דבי.', native: 8 },
   { v: 35, k: 'look', c: '#64D2FF', i: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z', t: 'מראה חדש', b: 'מסך ראשי שקט יותר (מחליקים את הכרטיס של דבי), אייקון לכל הרגל, מצב בהיר, טקסט גדול, וסגירת חלונות בהחלקה למטה.', a: 'tabset', l: 'לבחור מראה' },
   { v: 32, k: 'plus', c: '#FF9F0A', i: 'M12 5v14M5 12h14', t: 'הפלוס עושה יותר', b: 'כפתור הפלוס למעלה פותח עכשיו: הרגל, משימה, חופשה או בקשה מדבי.' },
@@ -1710,18 +1719,19 @@ function maybeNews() {
 }
 /* + menu */
 function sPlus() {
-  const it = [['new', 'הרגל חדש', 'משהו שחוזר: כל יום או כמה פעמים בשבוע', '#FF9F0A', 'M12 5v14M5 12h14'], ['tshow', 'משימה', 'משהו חד פעמי, עם תאריך ותזכורת אם רוצים', '#30D158', 'M9 11l3 3 8-8M20 12v7H4V5h11'], ['pernew', 'חופשה או תקופה', 'ימים שבהם הסדר משתנה, בלי לשבור רצף', '#64D2FF', 'M3 20h18M5 20l7-14 7 14M12 6V3'], ...(S().ai ? [['ai', 'לבקש מדבי', 'לכתוב מה צריך, והיא תעשה', '#FFD60A', FLY]] : [])];
+  const it = [['new', 'הרגל חדש', 'משהו שחוזר: כל יום או כמה פעמים בשבוע', '#FF9F0A', 'M12 5v14M5 12h14'], ['tshow', 'משימה', 'משהו חד פעמי, עם תאריך ותזכורת אם רוצים', '#30D158', 'M9 11l3 3 8-8M20 12v7H4V5h11'], ['pernew', 'חופשה או תקופה', 'ימים שבהם הסדר משתנה, בלי לשבור רצף', '#64D2FF', 'M3 20h18M5 20l7-14 7 14M12 6V3'], ...(S().ai ? [['ai', 'לבקש מדבי', 'לכתוב מה צריך, והיא תעשה', '#FFD60A', FLY]] : []), ['join', 'להצטרף לחבר', 'יש לך קוד הזמנה? עושים הרגל ביחד', '#BF5AF2', HICONS.people[0]]];
   return `<div class="snav"><span></span><h2>מה להוסיף?</h2><button class="link e" data-act="close">ביטול</button></div><div class="group">${it.map(([a, t, s, c, i]) => `<button class="cell" data-act="plusgo" data-v="${a}" style="--c:${c}"><span class="tile${i === FLY ? ' tlogo' : ''}">${i === FLY ? BUD_SVG : ICON(i, 17, 2.2)}</span><span class="grow"><span>${t}</span><small>${s}</small></span>${CHEV}</button>`).join('')}</div>`;
 }
 /* guide */
 const GUIDE = [
   ['הרגלים', [['סוגים שונים של הרגלים', 'וי או איקס, כמה פעמים, טיימר, שעה, דירוג, בחירה, שלבים ועוד. אפשר להוסיף שדות, כמו "כמה זמן" ו"איך היה".', 'new', 'הרגל חדש'], ['מה נחשב הצלחה', 'בעריכת הרגל קובעים יעד, חובה, בונוס ומה נספר. ככה האחוזים מדויקים.', 'manage', 'לבחור הרגל'], ['סדר, חלקי היום וארכיון', 'גוררים הרגלים בין בוקר, צהריים וערב. הרגל שנגמר עובר לארכיון עם כל ההיסטוריה.', 'manage', 'לסדר'], ['X פעמים בשבוע', 'הרגל שלא חייב כל יום, למשל אימון 3 פעמים בשבוע.', 'new', 'לנסות']]],
   ['ביום יום', [['מסמנים ממסך הנעילה', 'בתזכורת יש "✓ עשיתי", "+1" או "▶ להתחיל" לטיימר. לא צריך לפתוח את הטלפון.', null], ['שכחת לסמן אתמול?', 'בלוח השנה לוחצים על כל יום ומסמנים בדיעבד.', 'tabcal', 'ללוח השנה'], ['יומן ומצב רוח', 'משפט קצר בערב ומצב הרוח של היום. דבי לומדת מזה, אם תרצה.', 'journal', 'לכתוב היום'], ['ימי חסד', 'כל 7 ימי הצלחה נותנים יום חסד שמגן על הרצף.', 'tabset', 'להגדרות']]],
+  ['ביחד', [['הרגל משותף עם חבר', 'בעריכת הרגל: "לעשות את זה עם חבר". שולחים קוד, ורואים מי סימן היום, רצף משותף ועידודים. צריך חשבון.', 'new', 'לבחור הרגל'], ['להצטרף לחבר', 'קיבלת קוד? בפלוס שבמסך הראשי: "להצטרף לחבר".', 'join', 'להצטרף']]],
   ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
   ['דבי', [['לבקש ממנה לעשות דברים', 'לסמן, לבנות ולשנות הרגלים, משימות, חופשות, הגדרות, וגם אירועים ביומן. כל שינוי מחכה לאישור.', 'ai', 'לדבר איתה'], ['ניתוח עומק', 'דבי קוראת את כל הנתונים ומסבירה מה עובד, מה תוקע ומה לנסות השבוע.', 'aian', 'לנתח'], ['דבי מלווה', 'הגחלילית הקטנה בפינה. לחיצה פותחת את דבי, לחיצה ארוכה פותחת תפריט.', 'tabset', 'להגדרות']]],
   ['העץ והתובנות', [['העץ שלך', 'גדל מכל יום טוב ונובל לאט כשמפספסים. לחיצה עליו מראה כמה עוד לשלב הבא.', 'tree', 'לראות את העץ'], ['תובנות ומדד', 'מה משפיע על מה, באיזה יום אתה הכי חזק, והמגמה לאורך זמן.', 'tabins', 'לתובנות'], ['ווידג׳טים על מסך הבית', 'שניים: "Debi · היום" עם ✓ ליד כל הרגל, ו"העץ של Debi". לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.', null], ['קיצורים מהאייקון', 'לחיצה ארוכה על האייקון של Debi: משימה חדשה, הרגל חדש או דבי.', null]]],
-  ['נתונים', [['גיבוי', 'שמירת כל הנתונים לוואטסאפ או למייל, ושחזור בכל טלפון.', 'backup', 'לשמור גיבוי']]]
+  ['נתונים', [['גיבוי', 'שמירת כל הנתונים לוואטסאפ או למייל, ושחזור בכל טלפון. בנוסף, כל יום נשמר עותק אוטומטי בטלפון.', 'backup', 'לשמור גיבוי'], ['משהו לא עובד?', 'בנתונים וגיבוי: "דיווח על בעיה" שולח את פרטי הגרסה והשגיאות.', 'tabset', 'להגדרות']]]
 ];
 function sGuide() {
   return `<div class="snav"><span></span><h2>מה אפשר לעשות</h2><button class="link e" data-act="close">סיום</button></div>
@@ -1743,6 +1753,7 @@ function goFeature(a) {
     case 'journal': C(); return openSheet('day', { date: todayS(), tab: 'journal' });
     case 'backup': C(); return doBackup();
     case 'guide': C(); return openSheet('guide');
+    case 'join': C(); return openSheet('join');
     case 'tour': C(); return openTour(0);
     case 'tabcal': C(); return go('calendar');
     case 'tabins': C(); return go('insights');
@@ -1837,6 +1848,142 @@ const HICON_KEYS = Object.keys(HICONS);
 function guessIcon(name) { const n = String(name || ''); for (const k of HICON_KEYS) { const re = HICONS[k][1]; if (re && re.test(n)) return k; } return null; }
 const iconKey = h => (h.icon && HICONS[h.icon]) ? h.icon : guessIcon(h.name);
 const hIconSvg = (h, s = 16, w = 2.1) => { const k = iconKey(h); return k ? ICON(HICONS[k][0], s, w) : ICON(TYPES[h.type]?.i || HICONS.check[0], s, w); };
+
+/* ===== Together: a habit shared with friends ===== */
+const PAIR = { subs: {}, data: {}, seen: {} };
+const CODEA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => [...Array(6)].map(() => CODEA[Math.floor(Math.random() * CODEA.length)]).join('');
+const myUid = () => authUser?.uid || null;
+const myName = () => (S().myName || '').trim();
+const isPermErr = e => /permission|insufficient/i.test(String(e?.code || '') + String(e?.message || '') + String(e || ''));
+function pairDays(h) { const t = todayS(), o = {}; for (let i = 0; i < 21; i++) { const d = addDays(t, -i); if (d < (h.created || d)) break; if (!scheduled(h, d)) continue; o[d] = score(h, val(d, h.id), d) >= 1 ? 1 : 0; } return o; }
+const pairT = {};
+function pairPush(h, now) {
+  if (!h?.pair || !myUid() || ui.demo || !window.KavFB) return; clearTimeout(pairT[h.id]);
+  const go = () => { try { KavFB.set(`pairs/${h.pair}/members/${myUid()}`, { uid: myUid(), name: myName() || 'חבר', habit: h.name, type: h.type, owner: !!h.pairOwner, days: pairDays(h), streak: streak(h), at: Date.now() }).catch(e => { if (isPermErr(e)) { (PAIR.data[h.pair] = PAIR.data[h.pair] || { members: [], cheers: [] }).err = 'perm'; softRender(); } }); } catch (e) {} };
+  if (now) go(); else pairT[h.id] = setTimeout(go, 700);
+}
+function pairWatch() {
+  const codes = new Set(Object.values(store.habits).filter(h => h.pair && !h.archived).map(h => h.pair)); if (ui.sheet?.kind === 'join' && ui.sheet.code) codes.add(ui.sheet.code);
+  Object.keys(PAIR.subs).forEach(c => { if (!codes.has(c) || !myUid()) { PAIR.subs[c].forEach(f => { try { f(); } catch (e) {} }); delete PAIR.subs[c]; } });
+  if (!myUid() || !window.KavFB || ui.demo) return;
+  codes.forEach(c => {
+    if (PAIR.subs[c]) return; const D = PAIR.data[c] = PAIR.data[c] || { members: [], cheers: [] };
+    PAIR.subs[c] = [
+      KavFB.watch(`pairs/${c}/members`, docs => { const prev = D.members; D.members = docs.filter(x => x && x.uid); D.ok = true; D.err = ''; pairNotify(c, prev, D.members); if (ui.sheet && (ui.sheet.kind === 'pair' || ui.sheet.kind === 'join')) renderSheet(); else softRender(); }, e => { D.err = isPermErr(e) ? 'perm' : 'net'; if (ui.sheet) renderSheet(); }),
+      KavFB.watch(`pairs/${c}/cheers`, docs => { docs.filter(x => x && x.id && x.to === myUid()).forEach(x => { if (PAIR.seen[x.id]) return; PAIR.seen[x.id] = 1; const h = Object.values(store.habits).find(y => y.pair === c); toast(`${x.fromName || 'חבר'}: ${x.text}${h ? ' · ' + h.name : ''}`); buzz(20); try { budSay(`${esc(x.fromName || 'חבר')} שלח לך: ${esc(x.text)}`, { force: true, mood: 'happy' }); } catch (e) {} KavFB.del(`pairs/${c}/cheers/${x.id}`).catch(() => {}); }); }, () => {})
+    ];
+  });
+}
+function pairNotify(c, prev, now) {
+  if (!prev.length) return; const t = todayS();
+  now.forEach(m => { if (m.uid === myUid()) return; const p = prev.find(x => x.uid === m.uid); if (!p) { toast(`${m.name || 'חבר'} הצטרף ל${m.habit || 'הרגל'} שלכם`); return; } if ((m.days || {})[t] === 1 && (p.days || {})[t] !== 1) { toast(`${m.name || 'חבר'} סימן ${m.habit || ''} ✓`); try { budSay(`${esc(m.name || 'חבר')} כבר סימן ${esc(m.habit || '')}. תורך?`, { mood: 'happy' }); } catch (e) {} } });
+}
+const others = code => (PAIR.data[code]?.members || []).filter(m => m.uid !== myUid());
+function jointStreak(h) {
+  const ms = PAIR.data[h.pair]?.members || []; if (ms.length < 2) return 0;
+  const ok = d0 => ms.every(m => (m.uid === myUid() ? (score(h, val(d0, h.id), d0) >= 1 ? 1 : 0) : (m.days || {})[d0]) === 1);
+  let n = 0, d = todayS(); if (!ok(d)) d = addDays(d, -1); for (let i = 0; i < 21 && ok(d); i++) { n++; d = addDays(d, -1); } return n;
+}
+function pairChip(h) {
+  if (!h.pair || !myUid()) return ''; const o = others(h.pair), t = todayS();
+  if (!o.length) return `<span class="pchip wait" data-act="pair" data-v="${h.id}">${ICON(HICONS.people[0], 12, 2.4)} מחכה לחבר</span>`;
+  const js = jointStreak(h);
+  return `<span class="pchip" data-act="pair" data-v="${h.id}">${o.slice(0, 4).map(m => `<i class="${(m.days || {})[t] === 1 ? 'on' : ''}" title="${esc(m.name || '')}">${esc((m.name || '?').slice(0, 1))}</i>`).join('')}<b>${o.length === 1 ? esc(o[0].name || 'חבר') : o.length + ' חברים'}${(o[0].days || {})[t] === 1 && o.length === 1 ? ' ✓' : ''}</b>${js > 1 ? ` · יחד ${js}` : ''}</span>`;
+}
+const RULES_TXT = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /config/{doc} {
+      allow read: if request.auth != null;
+    }
+    match /pairs/{code}/members/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /pairs/{code}/cheers/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
+      allow delete: if request.auth != null && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+  }
+}`;
+const permBox = () => `<div class="group" style="margin-top:12px;border:.5px solid rgba(255,69,58,.4)"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><b style="color:#ff6961">השרת עוד לא מאפשר הרגלים משותפים</b><small style="line-height:1.5">בעל האפליקציה צריך לעדכן פעם אחת את ההרשאות ב־Firebase (Firestore ← Rules). אם זה אתה, הכפתור מעתיק את הטקסט.</small><button class="link" style="align-self:flex-start;font-size:15px" data-act="pairrules">להעתיק את ההרשאות</button></div></div>`;
+const CHEERS = ['כל הכבוד!', 'קדימה, אתה יכול', 'מחכה לך היום', 'ממשיכים יחד'];
+function nameBox() { return myName() ? '' : `<div class="group" style="margin-top:12px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="p-name" class="small">איך לקרוא לך? החברים יראו את השם הזה</label><input id="p-name" class="tin" style="width:100%;text-align:right" type="text" placeholder="למשל: אבי" autocomplete="off"></div></div>`; }
+function takeName() { const i = document.getElementById('p-name'); if (i && i.value.trim()) { S().myName = i.value.trim().slice(0, 24); saveSettings(); } return myName(); }
+function sPair() {
+  const h = store.habits[ui.sheet.hid]; if (!h || !h.pair) return '<div class="snav"><span></span><h2>ביחד</h2><button class="link e" data-act="close">סגירה</button></div>';
+  const D = PAIR.data[h.pair] || { members: [] }, t = todayS(), me = { uid: myUid(), name: myName() || 'אני', days: pairDays(h), me: 1 }, ms = [me, ...others(h.pair)];
+  const dots = m => { let o = ''; for (let i = 13; i >= 0; i--) { const d = addDays(t, -i), x = (m.days || {})[d]; o += `<i class="${x === 1 ? 'on' : x === 0 ? 'off' : ''}"></i>`; } return `<span class="pdots">${o}</span>`; };
+  return `<div class="snav"><span></span><h2>${esc(h.name)} · ביחד</h2><button class="link e" data-act="close">סיום</button></div>
+  ${D.err === 'perm' ? permBox() : ''}${nameBox()}
+  <div class="group" style="margin-top:12px">${ms.map(m => `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;align-items:center;gap:10px"><span class="pav${(m.days || {})[t] === 1 ? ' on' : ''}">${esc((m.name || '?').slice(0, 1))}</span><span class="grow"><span>${esc(m.me ? (myName() || 'אני') + ' (אני)' : m.name || 'חבר')}</span><small>${(m.days || {})[t] === 1 ? 'סימן היום ✓' : 'עוד לא היום'}${m.streak > 1 ? ` · רצף ${m.streak}` : ''}</small></span></div>${dots(m)}${m.me ? '' : `<div class="pcheer">${CHEERS.map(c => `<button data-act="cheer" data-v="${esc(m.uid)}" data-d="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}</div>`).join('')}</div>
+  ${ms.length > 1 ? `<p class="small" style="margin:10px 6px 0;text-align:center">רצף משותף: <b>${jointStreak(h)}</b> ימים שבהם כולכם סימנתם</p>` : ''}
+  <p class="gh">הזמנה</p><div class="group"><div class="cell"><span class="grow"><span>הקוד: <b dir="ltr" class="pcode">${h.pair}</b></span><small>החבר בוחר בפלוס "להצטרף לחבר" ומקליד את הקוד</small></span><button class="link" style="font-size:15px" data-act="pairshare" data-v="${h.id}">לשלוח</button></div></div>
+  <p class="small" style="margin:10px 6px 0;line-height:1.5">החברים רואים רק את השם של ההרגל הזה ואם סימנת אותו. שום דבר אחר מהאפליקציה שלך לא משותף.</p>
+  <div class="group" style="margin-top:18px"><button class="cell red" style="justify-content:center" data-act="pairleave" data-v="${h.id}">לעזוב את ההרגל המשותף</button></div>`;
+}
+function sJoin() {
+  const c = ui.sheet.code, D = c ? PAIR.data[c] : null, ms = D?.members || [], host = ms.find(m => m.owner) || ms[0];
+  const mine = habitsList().filter(h => !h.pair);
+  return `<div class="snav"><span></span><h2>להצטרף לחבר</h2><button class="link e" data-act="close">ביטול</button></div>
+  ${!authUser ? `<p class="small" style="margin:14px 6px;line-height:1.5">כדי לעשות הרגל עם חבר צריך חשבון, כי הסימונים עוברים דרך השרת. אפשר להתחבר בהגדרות, תחת חשבון.</p>` : `
+  <div class="group" style="margin-top:12px"><div class="cell" style="gap:10px"><input id="j-code" class="tin n" dir="ltr" style="flex:1;text-align:center;letter-spacing:.2em;text-transform:uppercase" maxlength="6" placeholder="ABC123" value="${esc(c || '')}" autocomplete="off" aria-label="קוד הזמנה"><button class="link" style="font-size:16px" data-act="joinfind">חיפוש</button></div></div>
+  ${D?.err === 'perm' ? permBox() : ''}
+  ${c && D && D.ok && !ms.length ? `<p class="small" style="margin:12px 6px">לא מצאתי הזמנה עם הקוד הזה. כדאי לבדוק שהוא נכון.</p>` : ''}
+  ${c && !D?.ok && !D?.err ? `<p class="small" style="margin:12px 6px">מחפש…</p>` : ''}
+  ${host ? `${nameBox()}<div class="group" style="margin-top:12px"><div class="cell" style="gap:12px"><span class="pav on">${esc((host.name || '?').slice(0, 1))}</span><span class="grow"><span><b>${esc(host.name || 'חבר')}</b> מזמין אותך ל"${esc(host.habit || '')}"</span><small>${ms.length > 1 ? `כבר ${ms.length} משתתפים` : 'רק הוא בינתיים'}</small></span></div></div>
+    <p class="gh">לחבר ל־</p><div class="group"><button class="cell" data-act="joingo" data-v=""><span class="tile" style="--c:#30D158">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>הרגל חדש: ${esc(host.habit || '')}</span><small>וי או איקס כל יום, אפשר לשנות אחר כך</small></span>${CHEV}</button>${mine.map(h => `<button class="cell" data-act="joingo" data-v="${h.id}" style="--c:${colorOf(h)}"><i class="mic">${hIconSvg(h, 15, 2.2)}</i><span class="grow">${esc(h.name)}</span>${CHEV}</button>`).join('')}</div>` : ''}`}`;
+}
+async function pairShare(h) {
+  const txt = `${myName() || 'חבר'} מזמין אותך לעשות יחד "${h.name}" ב־Debi. באפליקציה לוחצים על הפלוס, בוחרים "להצטרף לחבר" ומקלידים את הקוד: ${h.pair}`;
+  try { const SH = CP().Share; if (SH) { await SH.share({ title: 'הזמנה ל־Debi', text: txt, dialogTitle: 'שליחת הזמנה' }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(txt); toast('ההזמנה הועתקה. אפשר להדביק בוואטסאפ'); } catch (e) { toast('הקוד: ' + h.pair); }
+}
+
+/* ===== Reliability: error log, daily snapshots, problem report ===== */
+const ERRK = 'kav-errs';
+function errLog(msg, src) {
+  try {
+    const m = String(msg || '').slice(0, 300); if (!m || /ResizeObserver|Script error\.?$|Non-Error promise/i.test(m)) return;
+    const L = JSON.parse(localStorage.getItem(ERRK) || '[]'), last = L[L.length - 1];
+    if (last && last.m === m) { last.n = (last.n || 1) + 1; last.t = Date.now(); localStorage.setItem(ERRK, JSON.stringify(L)); return; }
+    L.push({ m, s: String(src || '').slice(0, 120), t: Date.now(), v: WEB_V }); localStorage.setItem(ERRK, JSON.stringify(L.slice(-30)));
+    if (base && window.KavFB && !ui.demo) { const k = 'kav-errs-' + todayS(), c = +(lsGet(k) || 0); if (c < 15) { lsSet(k, String(c + 1)); KavFB.set(base + '/errors/' + Date.now().toString(36), { m, s: String(src || '').slice(0, 120), t: Date.now(), v: WEB_V, n: nativeCode || 0, ua: navigator.userAgent.slice(0, 140) }).catch(() => {}); } }
+  } catch (e) {}
+}
+addEventListener('error', e => errLog(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+addEventListener('unhandledrejection', e => errLog('promise: ' + (e.reason?.message || e.reason || ''), ''));
+function snaps() { try { return JSON.parse(localStorage.getItem('kav-snaps') || '[]'); } catch (e) { return []; } }
+function snapDaily() {
+  if (ui.demo || !habitsList().length) return; const t = todayS(); let L = snaps(); if (L[0]?.d === t) return;
+  const data = JSON.stringify({ habits: store.habits, days: store.days, settings: store.settings, tasks: TK() });
+  L.unshift({ d: t, n: habitsList().length, k: Object.keys(store.days).length }); L = L.slice(0, 3);
+  try { localStorage.setItem('kav-snap-' + t, data); } catch (e) { L = L.slice(0, 1); Object.keys(localStorage).filter(k => k.startsWith('kav-snap-') && k !== 'kav-snap-' + t).forEach(k => localStorage.removeItem(k)); try { localStorage.setItem('kav-snap-' + t, data); } catch (x) { return; } }
+  Object.keys(localStorage).filter(k => k.startsWith('kav-snap-') && !L.some(x => 'kav-snap-' + x.d === k)).forEach(k => localStorage.removeItem(k));
+  lsSet('kav-snaps', JSON.stringify(L));
+}
+function snapRestore(d) {
+  let o = null; try { o = JSON.parse(localStorage.getItem('kav-snap-' + d) || 'null'); } catch (e) {} if (!o || !o.habits || !o.days) return toast('הגיבוי הזה לא נמצא');
+  Object.keys(store.habits).forEach(k => { if (!o.habits[k] && base) remote(base + '/habits/' + k, null); });
+  store.habits = o.habits; store.days = o.days; store.settings = { ...DEF_SETTINGS, ...(o.settings || {}) }; store.tasks = o.tasks || []; cacheNow(); applyAccent();
+  if (base) { Object.values(store.habits).forEach(h => remote(base + '/habits/' + h.id, h)); Object.values(store.days).forEach(x => remote(base + '/days/' + x.date, x)); remote(base + '/meta/settings', store.settings); remote(base + '/meta/tasks', { id: 'tasks', list: TK() }); }
+  scheduleReminders(); render(); toast('שוחזר המצב מ־' + fmtDate(d));
+}
+function snapRows() {
+  const L = snaps(); if (!L.length) return '';
+  return `<p class="gh">גיבוי אוטומטי בטלפון</p><div class="group">${L.map(x => `<div class="cell"><span class="grow"><span>${x.d === todayS() ? 'היום' : fmtDate(x.d)}</span><small>${x.n} הרגלים · ${x.k} ימים</small></span><button class="link" style="font-size:15px;min-height:32px" data-act="snaprest" data-v="${x.d}">שחזור</button></div>`).join('')}</div><p class="small" style="margin:6px 6px 0">כל יום נשמר עותק בטלפון, לשלושת הימים האחרונים. ${authUser ? 'הנתונים שלך שמורים גם בחשבון.' : 'כדי שהנתונים לא ילכו לאיבוד אם הטלפון ילך, כדאי חשבון או גיבוי.'}</p>`;
+}
+async function problemReport() {
+  let L = []; try { L = JSON.parse(localStorage.getItem(ERRK) || '[]'); } catch (e) {}
+  const txt = ['דיווח בעיה ב־Debi', `תוכן ${WEB_V} · בנייה ${nativeCode || '-'} · ${authUser ? 'מחובר' : 'מקומי'} · ${habitsList().length} הרגלים · ${Object.keys(store.days).length} ימים`, navigator.userAgent.slice(0, 120), '', L.length ? 'שגיאות אחרונות:' : 'לא נרשמו שגיאות', ...L.slice(-10).reverse().map(x => `${new Date(x.t).toLocaleString('he-IL')} ${x.n > 1 ? '(x' + x.n + ') ' : ''}${x.m} ${x.s || ''}`), '', 'מה קרה? (לכתוב כאן):'].join('\n');
+  try { const SH = CP().Share; if (SH) { await SH.share({ title: 'דיווח בעיה ב־Debi', text: txt, dialogTitle: 'שליחת דיווח' }); return; } } catch (e) { return; }
+  try { await navigator.clipboard.writeText(txt); toast('הדיווח הועתק. אפשר להדביק בוואטסאפ'); } catch (e) { toast('לא הצלחתי להכין דיווח'); }
+}
 
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
 function specToDraft(s) {
@@ -2208,7 +2355,7 @@ function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none';
 })();
 function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); }
   if (ui.perBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const pid = ui.perBack; ui.perBack = null; draft = null; PVH = null; openSheet('period', { pid }); return; } if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'pair' ? sPair() : s.kind === 'join' ? sJoin() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
   const n = habitsList().length;
@@ -2319,6 +2466,7 @@ function sEdit() {
   ${goalEditor(d)}
   ${fieldsEditor(d)}
   ${whenHtml(d)}
+  ${isNew ? '' : `<div class="group" style="margin-top:22px"><button class="cell" data-act="${d.pair ? 'pair' : 'pairnew'}" data-v="${d.id}"><span class="tile" style="--c:#BF5AF2">${ICON(HICONS.people[0], 17, 2)}</span><span class="grow"><span>${d.pair ? 'ביחד עם חברים' : 'לעשות את זה עם חבר'}</span><small>${d.pair ? (others(d.pair).length ? others(d.pair).map(m => esc(m.name || 'חבר')).join(', ') : 'מחכה שחבר יצטרף · קוד ' + d.pair) : 'חברותא או חבר: רואים מי סימן ומעודדים'}</small></span>${CHEV}</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:28px"><button class="cell" style="justify-content:center;color:var(--l1)" data-act="archive" data-v="${d.id}">העברה לארכיון (שומר את ההיסטוריה)</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:10px">${ui.sheet.confirmDel ? `<div class="confirm"><span>למחוק את "${esc(d.name)}" ואת כל ההיסטוריה שלו?</span><button class="btn" style="background:#ff453a;color:#fff" data-act="ddel2">מחיקה</button><button class="btn2" style="color:var(--l1)" data-act="ddel0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="ddel">מחיקת ההרגל</button>`}</div>`}
   </div>`;
@@ -2379,6 +2527,7 @@ function setVal(d, hid, v, silent) {
   if (after >= 1 && before < 1) checkMilestone(h);
   if (d === todayS()) setTimeout(checkStage, 600);
   if (d === todayS() && after > before && String(hid).indexOf('.') < 0) ui.flowQ.add(h.id);
+  if (h.pair) pairPush(store.habits[h.id] || h);
   refresh(); try { if (!silent) budReact(h, before, after, String(hid).indexOf('.') < 0 ? v : null, d); } catch (e) {} scheduleWidget(); scheduleReminders();
   if (!silent && ((before >= 1) !== (after >= 1) || (v == null && prevV !== undefined))) toast(after >= 1 ? `${h.name}: הושלם` : `${h.name}: עודכן`, () => setVal(d, hid, prevV ?? null, true));
   if (after >= 1 && before < 1) {
@@ -2457,6 +2606,17 @@ document.addEventListener('click', e => {
     case 'ainew': { ui.aiBack = false; openSheet('ai'); if (!ai.msgs.length || ai.msgs[ai.msgs.length - 1].r !== 'a' || !/הרגל/.test(ai.msgs[ai.msgs.length - 1].t)) { ai.msgs.push({ r: 'a', t: 'ספר לי במילים שלך מה אתה רוצה להתחיל לעשות, ולמה. אני אעזור להגדיר את זה כך שיהיה ברור מתי זה נחשב הצלחה.', chips: ['להתחיל לקום מוקדם', 'לשתות יותר מים', 'פחות טלפון לפני השינה'] }); renderSheet(); } setTimeout(() => $('#aiin')?.focus(), 200); return; }
     case 'aidiag': return aiDiag();
     case 'agok': return agApprove(+v);
+    case 'pair': { const h2 = store.habits[v]; if (!h2) return; if (!h2.pair) return; pairWatch(); return openSheet('pair', { hid: v }); }
+    case 'pairnew': { if (!authUser) return toast('צריך חשבון כדי לעשות הרגל עם חבר. אפשר להתחבר בהגדרות'); const h2 = store.habits[v]; if (!h2) return; const code = newCode(), n2 = { ...h2, pair: code, pairOwner: true }; saveHabit(n2); if (draft && draft.id === v) { draft.pair = code; draft.pairOwner = true; } pairWatch(); pairPush(n2, true); markUsed('pair'); return openSheet('pair', { hid: v }); }
+    case 'pairshare': { const h2 = store.habits[v]; if (!h2) return; takeName(); pairPush(h2, true); renderSheet(); return pairShare(h2); }
+    case 'pairleave': { const h2 = store.habits[v]; if (!h2?.pair || !confirm('לעזוב את ההרגל המשותף? ההרגל וההיסטוריה שלך נשארים.')) return; try { KavFB.del(`pairs/${h2.pair}/members/${myUid()}`).catch(() => {}); } catch (e) {} const n2 = { ...h2 }; delete n2.pair; delete n2.pairOwner; saveHabit(n2); pairWatch(); closeSheet(); return toast('יצאת מההרגל המשותף'); }
+    case 'pairrules': { try { navigator.clipboard.writeText(RULES_TXT).then(() => toast('ההרשאות הועתקו. מדביקים ב־Firebase, Firestore, Rules, ולוחצים Publish')).catch(() => CP().Share?.share({ text: RULES_TXT })); } catch (e) { CP().Share?.share({ text: RULES_TXT }); } return; }
+    case 'cheer': { const h2 = store.habits[ui.sheet?.hid]; if (!h2?.pair || !myUid()) return; takeName(); const id = uid(); KavFB.set(`pairs/${h2.pair}/cheers/${id}`, { id, from: myUid(), fromName: myName() || 'חבר', to: v, text: d, at: Date.now() }).then(() => toast('נשלח: ' + d)).catch(e => { if (isPermErr(e)) { (PAIR.data[h2.pair] = PAIR.data[h2.pair] || { members: [] }).err = 'perm'; renderSheet(); } else toast('לא הצלחתי לשלוח'); }); buzz(10); return; }
+    case 'joinfind': { const c = (document.getElementById('j-code')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) return toast('הקוד צריך 6 אותיות ומספרים'); ui.sheet.code = c; PAIR.data[c] = { members: [], cheers: [] }; pairWatch(); return renderSheet(); }
+    case 'joingo': { const c = ui.sheet?.code, ms = PAIR.data[c]?.members || [], host = ms.find(m => m.owner) || ms[0]; if (!c || !host) return; if (!takeName()) { toast('צריך שם, כדי שהחברים יידעו מי זה'); document.getElementById('p-name')?.focus(); return; }
+      let h2; if (v && store.habits[v]) { h2 = { ...store.habits[v], pair: c }; } else { const d0 = newDraft(); d0.name = String(host.habit || 'הרגל משותף').slice(0, 60); d0.pair = c; h2 = draftClean(d0); } saveHabit(h2); scheduleReminders(); pairWatch(); pairPush(h2, true); markUsed('pair'); closeSheet(); setTimeout(() => openSheet('pair', { hid: h2.id }), 350); return toast(`הצטרפת ל${host.name || 'חבר'}!`); }
+    case 'snaprest': { if (!confirm('לחזור למצב הנתונים מ־' + fmtDate(v) + '? מה שסימנת מאז יימחק.')) return; return snapRestore(v); }
+    case 'report': return problemReport();
     case 'plusmenu': return openSheet('plus');
     case 'plusgo': return goFeature(v);
     case 'guide': markUsed('nb-guide'); return openSheet('guide');
@@ -3089,7 +3249,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 36; /* KAV-WEB-VERSION */
+const WEB_V = 37; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -3202,7 +3362,7 @@ function initNative() {
   if (Object.keys(store.habits).length) migrate11();
   const A = CP().App;
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.setPage) { ui.setPage = null; render(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
-  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(true); refresh(); checkUpdates(false); } else pushWidget(); });
+  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(true); refresh(); setTimeout(snapDaily, 3000); checkUpdates(false); } else pushWidget(); });
   setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200);
   if (A) { try { A.addListener('appUrlOpen', d => setTimeout(() => deepLink(d.url), 350)); A.getLaunchUrl?.().then(r => { if (r?.url) setTimeout(() => deepLink(r.url), 900); }).catch(() => {}); } catch (e) {} }
   scheduleReminders(); scheduleWidget();
@@ -3216,7 +3376,7 @@ function start(data) {
   const t = location.hash.slice(1);
   if (['today', 'calendar', 'insights', 'settings'].includes(t)) ui.tab = t; else if (data?.tab) ui.tab = data.tab;
   if (data?.range) ui.range = data.range; ['itab', 'gran', 'metric', 'cmp', 'ma', 'fwd', 'fh', 'hsel', 'stock', 'candles'].forEach(k => { if (data?.[k] !== undefined) ui[k] = data[k]; }); if (data?.calMonth) ui.calMonth = data.calMonth;
-  render(); connect(); initNative();
+  render(); connect(); initNative(); setTimeout(snapDaily, 5000); if (window.__recovered) setTimeout(() => toast('הנתונים בטלפון נפגמו, ושוחזרו מהגיבוי האוטומטי של ' + fmtDate(window.__recovered)), 1500);
 }
 try { if (localStorage.getItem('kav-v1-local')) ui.localMode = true; } catch (e) {}
 try { if (localStorage.getItem('kav-demo') === '1' && localStorage.getItem('kav-dev') !== '1') { localStorage.removeItem('kav-demo'); localStorage.removeItem(KEY + '-demo'); } } catch (e) {}
@@ -3236,6 +3396,7 @@ function connect() {
     }, () => toast('אין חיבור לשרת כרגע. הנתונים נשמרים בטלפון')));
     subs.push(KavFB.watch(base + '/meta', docs => { if (ui.demo) return; const tk = docs.find(x => x.id === 'tasks'); if (tk && Array.isArray(tk.list)) { store.tasks = tk.list; cache(); } const st = docs.find(x => x.id === 'settings'); if (st) { store.settings = { ...DEF_SETTINGS, ...st }; applyAccent(); cache(); softRender(); } }, () => {}));
     subs.push(KavFB.watch('config', docs => { const c = docs.find(x => x && typeof x.t === 'string' && x.t.length > 20); acDbg = c ? c.t.trim() : ''; acTok = null; }, () => {}));
+    setTimeout(() => { pairWatch(); habitsList().filter(h => h.pair).forEach(h => pairPush(h)); }, 1800);
     subs.push(KavFB.watch(base + '/days', docs => { if (ui.demo) return; docs.forEach(o => { if (o && o.date && !pendingDays[o.date]) store.days[o.date] = o; }); cache(); softRender(); }, () => {}));
     render();
   });
@@ -3262,7 +3423,7 @@ async function doAuth() {
   go.disabled = false; go.style.opacity = 1;
 }
 let softT = 0;
-function softRender() { scheduleWidget(); scheduleReminders(); clearTimeout(softT); softT = setTimeout(() => { const f = document.activeElement; if (f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) return softRender(); refresh(); }, 120); }
+function softRender() { scheduleWidget(); scheduleReminders(); try { pairWatch(); } catch (e) {} clearTimeout(softT); softT = setTimeout(() => { const f = document.activeElement; if (f && /INPUT|TEXTAREA|SELECT/.test(f.tagName)) return softRender(); refresh(); }, 120); }
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
 </script>
