@@ -64,6 +64,11 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 </style>
 
 <style>
+.perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
+.perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
+.prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
+.prow .top{display:flex;align-items:center;gap:10px}.prow .seg{width:100%}.prow .lt{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--l2)}
+.prow .lt input{width:76px;text-align:center}
 .strip{background:var(--c1);border-radius:22px;padding:18px 18px 20px;margin-top:6px}
 .strip .st{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .strip .big{font-family:var(--r);font-size:50px;font-weight:700;line-height:1;letter-spacing:-.02em}
@@ -551,7 +556,13 @@ function saveSettings() { cache(); applyAccent(); if (base) remote(base + '/meta
 const dayOf = d => d === '__p' ? PV : store.days[d] || (store.days[d] = { date: d, v: {}, journal: '', mood: null });
 const habitsList = () => Object.values(store.habits).filter(h => !h.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
 const frozen = d => (S().freeze || []).some(f => d >= f.from && d <= f.to);
-const scheduled = (h, d) => d >= (h.created || '2000-01-01') && !frozen(d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : parse(d).getDay()];
+const periods = () => S().freeze || [];
+const periodOf = d => periods().find(f => d >= f.from && d <= f.to);
+const perMode = (p, h) => ((p.rules || {})[h.id] || {}).m || 'pause';
+const inPer = (h, d) => { const p = periodOf(d); if (h.per) return !!p && p.id === h.per; return !p || perMode(p, h) !== 'pause'; };
+const LITE = ['counter', 'number', 'duration', 'percent', 'slider', 'rating', 'timer', 'checkins', 'money'];
+function effH(h, d) { if (!d || h.per) return h; const p = periodOf(d); if (!p) return h; const r = (p.rules || {})[h.id]; return r && r.m === 'lite' && +r.t ? { ...h, target: +r.t } : h; }
+const scheduled = (h, d) => d >= (h.created || '2000-01-01') && inPer(h, d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : parse(d).getDay()];
 const dayHabits = d => habitsList().filter(h => scheduled(h, d));
 const isWeekly = h => h && h.freq === 'week';
 const weekOf = d => addDays(d, -parse(d).getDay());
@@ -660,7 +671,7 @@ function cleanDays(h) { let n = 0, d = todayS(); while (d >= (h.created || d) &&
 const moodWord = m => m <= 2 ? 'כבד' : m <= 4 ? 'נמוך' : m <= 6 ? 'סביר' : m <= 8 ? 'טוב' : 'מואר';
 const dTxt = n => n === 1 ? 'יום אחד' : n + ' ימים', wkTxt = n => n === 1 ? 'שבוע אחד' : n + ' שבועות';
 function sub(h, d) {
-  const v = val(d, h.id), sc = score(h, v, d), st = d === todayS() ? streak(h) : 0, u = esc(h.unit || '');
+  h = effH(h, d); const v = val(d, h.id), sc = score(h, v, d), st = d === todayS() ? streak(h) : 0, u = esc(h.unit || '');
   const bank = h.days ? runOf(h).bank : 0, wk = isWeekly(h), wc = wk ? weekCount(h, d) : 0, tail = (wk ? ` · <em>${wc}/${h.perWeek || 3} השבוע</em>${st > 0 ? ` · רצף ${wkTxt(st)}` : ''}` : sc >= 1 && st > 1 ? ` · <em>רצף ${st}</em>` : '') + (bank && st > 1 ? ` · <span title="ימי חסד">${ICON('M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 11, 2.4)} ${bank}</span>` : ''), part = sc > 0 && sc < 1 ? ` · <em class="n">${Math.round(sc * 100)}%</em>` : '', gt = esc(goalText(h));
   switch (h.type) {
     case 'counter': return `<span class="n">${v || 0}</span> · ${gt}${part}${tail}`;
@@ -782,6 +793,7 @@ function vToday() {
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button>${localStorage.getItem('kav-dev') === '1' ? '<button class="btn2" data-act="sample">טעינת נתוני דוגמה</button>' : ''}</div></section>`;
   const part0 = hc.filter(h => { const x = score(h, val(t, h.id), t); return x > 0 && x < 1; }).length, left = hc.length - done;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 && !part0 ? 'הקו מחכה לתחנה הראשונה' : (left === 1 ? 'עוד הרגל אחד להיום' : `עוד ${left} הרגלים להיום`) + (part0 && done ? ` · ${part0 === 1 ? 'אחד' : part0} בתהליך` : '');
+  { const pp = periodOf(t); if (pp) { const off = habitsList().filter(h => !h.per && perMode(pp, h) === 'pause').length; out += `<button class="perbar" data-act="peropen" data-v="${pp.id || ''}">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 18, 2)}<span class="grow"><b>${esc(pp.name || 'חופשה')}</b> · עד ${fmtDate(pp.to)}<small>${off ? `${off} הרגלים בהפסקה, הם לא נספרים ולא פוגעים ברצף` : 'כל ההרגלים פעילים בתקופה הזו'}</small></span>${CHEV}</button>`; } }
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
   out += updCard();
   out += comebackCard();
@@ -1103,9 +1115,8 @@ function vSettings() {
   ${sw('hebrew', 'תאריכים עבריים', '#FF9F0A', 'M5 5h14v14H5zM5 10h14')}</div>
   <p class="gh">ימים ורצפים</p><div class="group"><div class="cell"><span class="tile" style="--c:#FF9F0A">${ICON('M12 3v3M12 18v3M5 12H3M21 12h-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 17, 2)}</span><span class="grow"><label for="dstart">היום מתחלף בשעה</label><small>סימון אחרי חצות נספר ליום הקודם</small></span><select id="dstart" class="sel" data-act="dstart">${[0, 2, 3, 4, 5, 6].map(x => `<option value="${x}" ${(s.dayStart ?? 4) === x ? 'selected' : ''}>${pad(x)}:00</option>`).join('')}</select></div>
   ${sw('grace', 'ימי חסד', '#30D158', 'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 'כל 7 ימי הצלחה נותנים יום חסד אחד (עד 3) שמגן על הרצף')}
-  <div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;align-items:center;gap:12px"><span class="tile" style="--c:#64D2FF">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 17, 2)}</span><span class="grow"><span>מצב חופשה</span><small>בימים האלה ההרגלים מוקפאים והרצף לא נפגע</small></span></div>
-  ${(s.freeze || []).map((f, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding-right:42px"><span class="small">${fmtDate(f.from)} – ${fmtDate(f.to)}</span><button class="link red" style="font-size:15px;min-height:32px" data-act="unfreeze" data-v="${i}">הסרה</button></div>`).join('')}
-  <div class="dates" style="padding-right:42px;margin-top:0"><input type="date" id="fz-from" aria-label="מתאריך" value="${todayS()}"><input type="date" id="fz-to" aria-label="עד תאריך" value="${addDays(todayS(), 6)}"></div><button class="link" style="align-self:flex-start;padding-right:42px" data-act="freeze">הוספת חופשה</button></div>
+  ${periods().map(f => { const hs = habitsList().filter(h => !h.per), k = m => hs.filter(h => perMode(f, h) === m).length, own = habitsList().filter(h => h.per && h.per === f.id).length; return `<button class="cell" data-act="peropen" data-v="${f.id || ''}"><span class="tile" style="--c:#64D2FF">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 17, 2)}</span><span class="grow"><span>${esc(f.name || 'חופשה')} · <span dir="ltr">${fmtDate(f.from)} – ${fmtDate(f.to)}</span></span><small>${[k('keep') && k('keep') + ' ממשיכים', k('lite') && k('lite') + ' בקטן', k('pause') && k('pause') + ' בהפסקה', own && own + ' רק לתקופה'].filter(Boolean).join(' · ') || 'בלי הרגלים'}</small></span>${CHEV}</button>`; }).join('')}
+  <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   <p class="gh">חוויה</p><div class="group">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   ${ui.demo || lsGet('kav-dev') === '1' ? `<p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'שנתיים של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>` : ''}
@@ -1584,8 +1595,9 @@ function exitDemo() {
 /* ---------- sheets ---------- */
 let draft = null;
 function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none'; ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
-function closeSheet() { if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : sDay()); $('#panel').scrollTop = y; }
+function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); }
+  if (ui.perBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const pid = ui.perBack; ui.perBack = null; draft = null; PVH = null; openSheet('period', { pid }); return; } if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
   const n = habitsList().length;
@@ -1622,6 +1634,21 @@ function sField(f) {
   ${draft.combo === 'avg' ? `<p class="gh">משקל</p><div class="group"><div class="cell"><label class="grow" for="f-w">כמה השדה הזה שווה (הראשי = 100, אפס = לא נספר)</label><input id="f-w" class="tin n" type="number" min="0" max="500" step="10" data-act="fw" value="${f.w ?? 100}"></div></div>` : (draft.combo || 'primary') === 'primary' ? '<p class="small" style="margin:8px 16px 0">היעד של השדה יחול רק אם תבחר "ממוצע משוקלל" או "כולם יחד" בהרגל.</p>' : ''}
   <div class="group" style="margin-top:24px"><button class="cell red" style="justify-content:center" data-act="fdel">הסרת השדה</button></div>
   <div style="margin-top:16px"><button class="btn" data-act="fback">סיום</button></div></div>`;
+}
+function perCur() { return periods().find(f => f.id === ui.sheet?.pid); }
+function perRead() { const p = perCur(); if (!p) return; const g = id => document.getElementById(id); if (g('per-name')) p.name = g('per-name').value.trim() || 'חופשה'; if (g('per-from')?.value) p.from = g('per-from').value; if (g('per-to')?.value) p.to = g('per-to').value; if (p.from > p.to) [p.from, p.to] = [p.to, p.from];
+  document.querySelectorAll('[data-pert]').forEach(el => { const r = (p.rules = p.rules || {})[el.dataset.pert]; if (r) r.t = Math.max(0, +el.value || 0); }); }
+function sPeriod() {
+  const p = perCur(); if (!p) return '<div class="snav"><span></span><h2>תקופה</h2><button class="link e" data-act="close">סגירה</button></div>';
+  const hs = sortDay(habitsList().filter(h => !h.per)), own = habitsList().filter(h => h.per === p.id);
+  const row = h => { const m = perMode(p, h), r = (p.rules || {})[h.id] || {}, lt = LITE.includes(h.type), u = h.type === 'timer' ? 'דק׳' : h.type === 'checkins' ? 'פעמים' : esc(h.unit || '');
+    return `<div class="prow" style="--c:${colorOf(h)}"><div class="top"><i class="mdot"></i><span class="grow">${esc(h.name)}</span></div><div class="seg">${[['keep', 'ממשיך'], ...(lt ? [['lite', 'בקטן']] : []), ['pause', 'בהפסקה']].map(([k, l]) => `<button data-act="permode" data-h="${h.id}" data-v="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>${m === 'lite' ? `<label class="lt">יעד בתקופה: <input type="number" inputmode="decimal" dir="ltr" data-pert="${h.id}" value="${r.t ?? Math.max(1, Math.round((+h.target || 1) / 2))}" aria-label="יעד בתקופה ל${esc(h.name)}"> ${u} <span style="opacity:.7">(רגיל: ${+h.target || 1})</span></label>` : ''}</div>`; };
+  return `<div class="snav"><button class="link red" data-act="perdel">מחיקה</button><h2>${esc(p.name || 'חופשה')}</h2><button class="link e" data-act="perdone">סיום</button></div>
+  <p class="small" style="margin:6px 6px 12px">בימים האלה ההגדרות הרגילות לא פעילות. בוחרים מה ממשיך, מה בקטן ומה בהפסקה. מה שבהפסקה לא נספר ולא פוגע ברצף.</p>
+  <div class="group"><div class="cell"><label class="grow" for="per-name">שם</label><input id="per-name" class="inp" style="max-width:190px" value="${esc(p.name || 'חופשה')}" placeholder="חופשה, טיול, מילואים…"></div>
+  <div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span>מתי</span><div class="dates" style="margin:0"><input type="date" id="per-from" aria-label="מתאריך" value="${p.from}"><input type="date" id="per-to" aria-label="עד תאריך" value="${p.to}"></div></div></div>
+  <p class="gh">ההרגלים הרגילים</p><div class="group">${hs.map(row).join('') || '<div class="cell small">אין הרגלים</div>'}</div>
+  <p class="gh">הרגלים רק לתקופה הזו</p><div class="group">${own.map(h => `<button class="cell" data-act="peredith" data-v="${h.id}" style="--c:${colorOf(h)}"><i class="mdot"></i><span class="grow">${esc(h.name)}</span>${CHEV}</button>`).join('')}<button class="cell" data-act="perhabit"><span class="tile" style="--c:#30D158">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>הרגל חדש לתקופה</span><small>מופיע רק בימים האלה, למשל הליכה בבוקר בחופשה</small></span></button></div>`;
 }
 function sManage() {
   const act = sortDay(habitsList()), arc = Object.values(store.habits).filter(h => h.archived);
@@ -1807,6 +1834,13 @@ document.addEventListener('click', e => {
     case 'freeze': { const a = document.getElementById('fz-from')?.value, b = document.getElementById('fz-to')?.value; if (!a || !b) return; S().freeze = [...(S().freeze || []), a <= b ? { from: a, to: b } : { from: b, to: a }]; saveSettings(); toast('החופשה נשמרה. הרצפים מוגנים'); return render(); }
     case 'unfreeze': { S().freeze = (S().freeze || []).filter((_, i) => i !== +v); saveSettings(); return render(); }
     case 'manage': return openSheet('manage');
+    case 'pernew': { const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+    case 'peropen': { let p = periods().find(f => f.id === v); if (!p && !v) { p = periods().find(f => !f.id); if (p) { p.id = uid(); saveSettings(); } } if (!p) return; return openSheet('period', { pid: p.id }); }
+    case 'permode': { perRead(); const p = perCur(); if (!p) return; p.rules = p.rules || {}; habitsList().filter(h => !h.per && !p.rules[h.id]).forEach(h => p.rules[h.id] = { m: 'pause' }); p.rules[el.dataset.h] = { ...(p.rules[el.dataset.h] || {}), m: v }; saveSettings(); return renderSheet(); }
+    case 'perdone': return closeSheet();
+    case 'perdel': { const p = perCur(); if (!p || !confirm(`למחוק את "${p.name || 'חופשה'}"?`)) return; habitsList().filter(h => h.per === p.id).forEach(h => saveHabit({ ...h, archived: true })); S().freeze = periods().filter(f => f !== p); saveSettings(); ui.sheet = { kind: 'x' }; closeSheet(); scheduleReminders(); return toast('התקופה נמחקה'); }
+    case 'perhabit': { perRead(); saveSettings(); const pid = ui.sheet.pid; openEditor(null); draft.per = pid; draft.days = [true, true, true, true, true, true, !S().shabbat]; ui.perBack = pid; return renderSheet(); }
+    case 'peredith': { perRead(); saveSettings(); const pid = ui.sheet.pid; openEditor(store.habits[v]); ui.perBack = pid; return; }
     case 'ai': openSheet('ai'); aiScroll(); return;
     case 'ainew': { ui.aiBack = false; openSheet('ai'); if (!ai.msgs.length || ai.msgs[ai.msgs.length - 1].r !== 'a' || !/הרגל/.test(ai.msgs[ai.msgs.length - 1].t)) { ai.msgs.push({ r: 'a', t: 'ספר לי במילים שלך מה אתה רוצה להתחיל לעשות, ולמה. אני אעזור להגדיר את זה כך שיהיה ברור מתי זה נחשב הצלחה.', chips: ['להתחיל לקום מוקדם', 'לשתות יותר מים', 'פחות טלפון לפני השינה'] }); renderSheet(); } setTimeout(() => $('#aiin')?.focus(), 200); return; }
     case 'aidiag': return aiDiag();
@@ -2035,7 +2069,7 @@ function fieldScore(h, v) {
   }
 }
 function score(h, v, d) {
-  const p = fieldScore(h, v);
+  h = effH(h, d); const p = fieldScore(h, v);
   if (d === undefined || (h.combo !== 'avg' && h.combo !== 'all') || !hasRecipe(h)) return p;
   return recipeScore(h, recipe(h, v, d));
 }
@@ -2403,7 +2437,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 27; /* KAV-WEB-VERSION */
+const WEB_V = 28; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
