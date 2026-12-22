@@ -55,6 +55,7 @@ h1,h2,h3,p{margin:0}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:linear-gradient(to left,var(--c,var(--acc)) var(--p,50%),var(--fill) var(--p,50%));outline:none;margin:14px 0 10px;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 .5px 4px rgba(0,0,0,.12),0 6px 13px rgba(0,0,0,.12)}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.tin[type=time]{min-width:118px;padding:6px 6px}
 .tin{background:var(--c2);border:0;border-radius:8px;padding:6px 10px;font-size:17px;width:92px;text-align:center;outline:none}
 .tin:focus{box-shadow:0 0 0 2px var(--c,var(--acc))}
 #toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-20px);z-index:60;background:rgba(44,44,46,.92);backdrop-filter:blur(20px);border-radius:99px;padding:11px 20px;font-size:15px;font-weight:500;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.3,.7,.4,1.2);box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -109,9 +110,11 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .wnav{margin-top:22px}
 .wpv{margin:10px 0 4px;padding:10px 0 2px;border-radius:20px;background:rgba(255,255,255,.025);border:.5px dashed rgba(255,255,255,.12)}.wpv .lrow .rail{display:none}
 .wswitch{display:flex;gap:6px;align-items:center;margin:8px auto 0;color:var(--acc);font-size:15px;min-height:36px}
-#bud{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;touch-action:none;animation:bfloat 4.5s ease-in-out infinite}
-#bud .bbody{width:62px;height:62px;display:block;filter:drop-shadow(0 0 12px rgba(255,214,10,.45))}
-.bsvg{width:62px;height:62px;overflow:visible}
+#bud{position:fixed;right:6px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:60;touch-action:none;animation:bfloat 4.5s ease-in-out infinite;transition:opacity .25s}
+#bud.dim{opacity:.18;pointer-events:none}#bud.dim .bsay{opacity:0}
+body.budpad #view{padding-bottom:70px}
+#bud .bbody{width:52px;height:52px;display:block;filter:drop-shadow(0 0 12px rgba(255,214,10,.45))}
+.bsvg{width:52px;height:52px;overflow:visible}
 .bwings{transform-origin:128px 104px;animation:bwing .22s ease-in-out infinite alternate}
 @keyframes bwing{to{transform:scaleY(.7)}}
 .bhalo{animation:bglow 2.6s ease-in-out infinite}@keyframes bglow{50%{opacity:.55}}
@@ -121,7 +124,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 #bud[data-m=soft] .bmouth{d:path("M123 123 Q128 120 133 123")}#bud[data-m=soft] .bsvg{animation:bsad 1.2s ease}
 #bud[data-m=talk] .bmouth{animation:btalk .25s infinite alternate}
 @keyframes bhop{50%{transform:translateY(-10px) scale(1.06)}}@keyframes bspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}@keyframes bsad{50%{transform:translateY(4px) rotate(-6deg)}}@keyframes btalk{to{transform:scaleY(1.8);transform-origin:128px 122px}}
-.bsay{position:absolute;bottom:70px;right:0;width:max-content;max-width:min(270px,calc(100vw - 40px));padding:10px 14px;border-radius:18px 18px 4px 18px;background:#1c1c1e;border:.5px solid rgba(255,214,10,.35);color:var(--l1);font-size:15px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(6px) scale(.96);transform-origin:bottom right;pointer-events:none;transition:all .25s cubic-bezier(.2,.9,.25,1.2)}
+.bsay{position:absolute;bottom:60px;right:0;width:max-content;max-width:min(270px,calc(100vw - 40px));padding:10px 14px;border-radius:18px 18px 4px 18px;background:#1c1c1e;border:.5px solid rgba(255,214,10,.35);color:var(--l1);font-size:15px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(6px) scale(.96);transform-origin:bottom right;pointer-events:none;transition:all .25s cubic-bezier(.2,.9,.25,1.2)}
 #bud.l .bsay{right:auto;left:0;border-radius:18px 18px 18px 4px;transform-origin:bottom left}
 .bsay.on{opacity:1;transform:none;pointer-events:auto}
 .bact{display:block;margin-top:8px;color:#FFD60A;font-weight:600;font-size:15px;min-height:30px}
@@ -235,6 +238,9 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .wkb div i{width:100%;max-width:26px;border-radius:6px;background:var(--acc)}
 .wkb div i.lo{background:var(--c3)}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.tlogo{background:#000!important;border:.5px solid rgba(255,214,10,.35)}.tlogo .bsvg{width:26px;height:26px}
+.heatd{display:grid;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;font-size:10px;color:var(--l3);line-height:12px;text-align:center;min-width:12px}
+.heatl{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--l3)}.heatl .sc{display:flex;gap:3px;align-items:center}.heatl .sc i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .heat i{width:12px;height:12px;border-radius:3px;background:var(--c2)}
 .hi{display:flex;gap:12px;padding:12px 16px;align-items:flex-start;font-size:15px;line-height:1.45}
 .hi b{font-weight:600;color:var(--l1)}
@@ -500,7 +506,7 @@ const TEMPLATES = [
 
 /* ---------- store ---------- */
 const KEY = 'kav-v1';
-const DEF_SETTINGS = { id: 'settings', accent: '#FF9F0A', shabbat: true, city: 'jerusalem', hebrew: true, firefly: true, ai: false, buddy: false, buddyTalk: 'mid', aiJournal: false, sound: true, haptics: true, dayStart: 4, grace: true, freeze: [], wkSeen: '' };
+const DEF_SETTINGS = { id: 'settings', accent: '#FF9F0A', shabbat: true, city: 'jerusalem', hebrew: true, firefly: true, ai: true, buddy: true, buddyTalk: 'mid', aiJournal: false, sound: true, haptics: true, dayStart: 4, grace: true, freeze: [], wkSeen: '' };
 let store = { habits: {}, days: {}, settings: { ...DEF_SETTINGS } };
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) } }; } } catch (e) {}
 const S = () => store.settings;
@@ -635,9 +641,10 @@ const clock = s => { s = Math.floor(s); const m = Math.floor(s / 60); return (m 
 function timerSec(h, d) { let s = +val(d, h.id) || 0; if (ui.timer && ui.timer.h === h.id && ui.timer.d === d) s += (Date.now() - ui.timer.start) / 1000; return s; }
 function cleanDays(h) { let n = 0, d = todayS(); while (d >= (h.created || d) && n < 5000) { if (scheduled(h, d)) { if (val(d, h.id) === 'slip') break; n++; } d = addDays(d, -1); } return n; }
 const moodWord = m => m <= 2 ? 'כבד' : m <= 4 ? 'נמוך' : m <= 6 ? 'סביר' : m <= 8 ? 'טוב' : 'מואר';
+const dTxt = n => n === 1 ? 'יום אחד' : n + ' ימים', wkTxt = n => n === 1 ? 'שבוע אחד' : n + ' שבועות';
 function sub(h, d) {
-  const v = val(d, h.id), sc = score(h, v, d), st = streak(h), u = esc(h.unit || '');
-  const bank = h.days ? runOf(h).bank : 0, wk = isWeekly(h), wc = wk ? weekCount(h, d) : 0, tail = (wk ? ` · <em>${wc}/${h.perWeek || 3} השבוע</em>${st > 0 ? ` · רצף ${st} שבועות` : ''}` : sc >= 1 && st > 1 ? ` · <em>רצף ${st}</em>` : '') + (bank && st > 1 ? ` · <span title="ימי חסד">${ICON('M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 11, 2.4)} ${bank}</span>` : ''), part = sc > 0 && sc < 1 ? ` · <em class="n">${Math.round(sc * 100)}%</em>` : '', gt = esc(goalText(h));
+  const v = val(d, h.id), sc = score(h, v, d), st = d === todayS() ? streak(h) : 0, u = esc(h.unit || '');
+  const bank = h.days ? runOf(h).bank : 0, wk = isWeekly(h), wc = wk ? weekCount(h, d) : 0, tail = (wk ? ` · <em>${wc}/${h.perWeek || 3} השבוע</em>${st > 0 ? ` · רצף ${wkTxt(st)}` : ''}` : sc >= 1 && st > 1 ? ` · <em>רצף ${st}</em>` : '') + (bank && st > 1 ? ` · <span title="ימי חסד">${ICON('M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 11, 2.4)} ${bank}</span>` : ''), part = sc > 0 && sc < 1 ? ` · <em class="n">${Math.round(sc * 100)}%</em>` : '', gt = esc(goalText(h));
   switch (h.type) {
     case 'counter': return `<span class="n">${v || 0}</span> · ${gt}${part}${tail}`;
     case 'number': case 'duration': case 'percent': case 'money': return `${v == null ? '' : `<span class="n">${v}</span> · `}${gt}${part}${tail}`;
@@ -653,7 +660,7 @@ function sub(h, d) {
     case 'time': return v ? `נרשם ${esc(v)}${gt ? ' · ' + gt : ''}${part}${tail}` : (gt ? 'יעד: ' + gt : 'עוד לא נרשם');
     case 'tri': return v === 'y' ? 'בוצע' + tail : v === 'p' ? 'חלקית' + part : 'כן, חלקית או לא';
     case 'text': return v ? 'נכתב' + tail : 'משפט אחד';
-    default: if (v === false) return 'סומן: לא עשיתי'; return sc >= 1 ? (st > 1 ? `<em>רצף ${st} ימים</em>` : 'בוצע היום') : v ? 'בוצע' + part : (st ? `רצף ${st} ימים` : 'עוד לא היום');
+    default: if (v === false) return 'סומן: לא עשיתי'; return sc >= 1 ? (st > 1 && !isWeekly(h) ? `<em>רצף ${dTxt(st)}</em>` : d === todayS() ? 'בוצע היום' : 'בוצע') : v ? 'בוצע' + part : isWeekly(h) ? (st ? `רצף ${wkTxt(st)}` : 'עוד לא') : (st ? `רצף ${dTxt(st)}` : d === todayS() ? 'עוד לא היום' : 'לא סומן');
   }
 }
 function usualTime(h) {
@@ -677,7 +684,7 @@ function trail(h, d) {
     case 'check': return `<span class="chkp"><button class="chk chkx" ${A} data-act="xmark" aria-pressed="${v === false}" aria-label="לא עשיתי ${esc(h.name)}">${ICON('M7 7l10 10M17 7L7 17', 14, 3)}</button><button class="chk" ${A} data-act="toggle" aria-pressed="${v === true}" aria-label="סימון ${esc(h.name)}">${ICON(CHECK, 16, 3)}</button></span>`;
     case 'counter': return `<div class="stepper"><button ${A} data-act="inc" data-v="-1" aria-label="הפחת">${ICON('M6 12h12', 16, 2.4)}</button><i></i><button ${A} data-act="inc" data-v="1" aria-label="הוסף">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div>`;
     case 'number': case 'duration': case 'money': case 'percent': return `<input class="tin n" type="number" inputmode="decimal" step="any" ${A} data-act="num" value="${v ?? ''}" placeholder="—" aria-label="${esc(h.name)}">`;
-    case 'time': return `<div style="display:flex;gap:6px;align-items:center">${v ? '' : `<button class="pill" ${A} data-act="now">${nowLabel(h)}</button>`}<input class="tin n" type="time" style="width:100px" ${A} data-act="text" value="${esc(v || '')}" aria-label="${esc(h.name)}"></div>`;
+    case 'time': return `<div style="display:flex;gap:6px;align-items:center">${v || d !== todayS() ? '' : `<button class="pill" ${A} data-act="now">${nowLabel(h)}</button>`}<input class="tin n" type="time" style="width:${v || d !== todayS() ? 128 : 112}px" ${A} data-act="text" value="${esc(v || '')}" aria-label="${esc(h.name)}"></div>`;
     case 'timer': { const run = !!(ui.timer && ui.timer.h === h.id && ui.timer.d === d); return `<button class="play" ${A} data-act="timer" aria-pressed="${run}" aria-label="${run ? 'עצירת' : 'הפעלת'} טיימר">${run ? ICON('M9 6v12M15 6v12', 15, 2.6) : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>`}</button>`; }
     case 'checkins': return `<button class="pill" style="background:var(--c);color:#000;font-weight:600" ${A} data-act="checkin">+ עכשיו</button>`;
     case 'quit': return `<button class="pill" ${A} data-act="slip" aria-pressed="${v === 'slip'}" style="${v === 'slip' ? 'background:#ff453a;color:#fff' : ''}">${v === 'slip' ? 'מעדתי היום' : 'מעדתי'}</button>`;
@@ -756,8 +763,9 @@ function vToday() {
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
   let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button><button class="btn2" data-act="sample">טעינת נתוני דוגמה</button></div></section>`;
-  const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 ? 'הקו מחכה לתחנה הראשונה' : `עוד ${hc.length - done} תחנות להיום`;
-  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done}<span> מתוך ${hc.length}</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
+  const part0 = hc.filter(h => { const x = score(h, val(t, h.id), t); return x > 0 && x < 1; }).length, left = hc.length - done;
+  const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 && !part0 ? 'הקו מחכה לתחנה הראשונה' : (left === 1 ? 'עוד הרגל אחד להיום' : `עוד ${left} הרגלים להיום`) + (part0 && done ? ` · ${part0 === 1 ? 'אחד' : part0} בתהליך` : '');
+  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
   out += updCard();
   out += comebackCard();
   out += memoryCard(t);
@@ -773,9 +781,9 @@ function vToday() {
 
 function yesterdayCard(t) {
   const y = addDays(t, -1); if ((ui.ydismiss || '') === y) return '';
-  const open = sortDay(dayHabits(y)).filter(h => val(y, h.id) === undefined && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
+  const open = sortDay(dayHabits(y)).filter(h => !isWeekly(h) && val(y, h.id) === undefined && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
   if (!open.length) return '';
-  return `<p class="gh" style="display:flex;justify-content:space-between;align-items:baseline"><span>אתמול נשארו פתוחים</span><button class="link" style="font-size:13px;min-height:28px" data-act="ydismiss" data-v="${y}">הסתר</button></p><div class="lines" style="margin-top:0">${open.slice(0, 5).map((h, i, a) => habitRow(h, y, i ? a[i - 1] : undefined, i === a.length - 1)).join('')}</div>${open.length > 5 ? `<button class="link" data-act="day" data-d="${y}">עוד ${open.length - 5} הרגלים מאתמול</button>` : ''}`;
+  return `<p class="gh" style="display:flex;justify-content:space-between;align-items:baseline"><span>אתמול נשארו פתוחים</span><button class="link" style="font-size:13px;min-height:28px" data-act="ydismiss" data-v="${y}">הסתר</button></p><div class="lines" style="margin-top:0">${open.slice(0, 5).map((h, i, a) => habitRow(h, y, i ? a[i - 1] : undefined, i === a.length - 1)).join('')}</div>${open.length > 5 ? `<button class="link" data-act="day" data-d="${y}">${open.length - 5 === 1 ? 'עוד הרגל אחד מאתמול' : `עוד ${open.length - 5} הרגלים מאתמול`}</button>` : ''}`;
 }
 function weeklyCard(t) {
   const wd = parse(t).getDay(); if (wd > 1) return '';
@@ -843,10 +851,15 @@ function pair(A, B, dates, lag) {
   const n = a + b + c + e, den = Math.sqrt((a + b) * (c + e) * (a + c) * (b + e));
   return { n, x1: a + b, x0: c + e, p1: a + b ? a / (a + b) : null, p0: c + e ? c / (c + e) : null, phi: den ? (a * e - b * c) / den : 0 };
 }
-const okPair = p => p.n >= 12 && p.x1 >= 4 && p.x0 >= 4;
+const GOOD = .8;
+const okPair = p => p.n >= 14 && p.x1 >= 6 && p.x0 >= 6;
 const strength = (x, k = 1) => { const v = Math.abs(x) / k; return v >= .35 ? [3, 'קשר חזק'] : v >= .2 ? [2, 'קשר בינוני'] : [1, 'קשר חלש']; };
-function moodLink(h, dates) { const on = [], off = [], t = todayS(); for (const d of dates) { const m = store.days[d]?.mood; if (m == null || d >= t || !scheduled(h, d)) continue; (SUCC(h, d) ? on : off).push(m); } if (on.length < 4 || off.length < 4) return null; const s = sd(on.concat(off)) || 1; return { on: mean(on), off: mean(off), n: on.length + off.length, eff: (mean(on) - mean(off)) / s }; }
-function keystone(h, hs, dates) { const on = [], off = [], t = todayS(); for (const d of dates) { if (d >= t || !scheduled(h, d)) continue; const o = hs.filter(x => x !== h && scheduled(x, d)); if (!o.length) continue; const r = o.reduce((a, x) => a + score(x, val(d, x.id), d), 0) / o.length; (SUCC(h, d) ? on : off).push(r); } if (on.length < 4 || off.length < 4) return null; return { on: mean(on), off: mean(off), n: on.length + off.length, lift: mean(on) - mean(off) }; }
+function moodLink(h, dates) { const on = [], off = [], t = todayS(); for (const d of dates) { const m = store.days[d]?.mood; if (m == null || d >= t || !scheduled(h, d)) continue; (SUCC(h, d) ? on : off).push(m); } if (on.length < 6 || off.length < 6) return null; const s = sd(on.concat(off)) || 1; return { on: mean(on), off: mean(off), n: on.length + off.length, eff: (mean(on) - mean(off)) / s }; }
+function keystone(h, hs, dates) { const on = [], off = [], t = todayS(); for (const d of dates) { if (d >= t || !scheduled(h, d)) continue; const o = hs.filter(x => x !== h && scheduled(x, d)); if (!o.length) continue; const r = o.reduce((a, x) => a + score(x, val(d, x.id), d), 0) / o.length; (SUCC(h, d) ? on : off).push(r); } if (isWeekly(h) || on.length < 8 || off.length < 6) return null; return { on: mean(on), off: mean(off), n: on.length + off.length, lift: mean(on) - mean(off) }; }
+function numPh(x, dir) { if (x.id === '__mood') return `<b>מצב הרוח</b> ${dir > 0 ? 'גבוה' : 'נמוך'}`; if (x.type === 'time') return `<b>${esc(x.name)}</b> ${dir > 0 ? 'מאוחרת' : 'מוקדמת'}`; return `הערך של <b>${esc(x.name)}</b> ${dir > 0 ? 'גבוה' : 'נמוך'}`; }
+const CHECKY = ['check', 'tri', 'quit'];
+const onDays = h => CHECKY.includes(h.type) ? `בימים של <b>${esc(h.name)}</b>` : `בימים שעמדת ביעד של <b>${esc(h.name)}</b>`;
+const afterDay = h => CHECKY.includes(h.type) ? `ביום שאחרי <b>${esc(h.name)}</b>` : `ביום שאחרי שעמדת ביעד של <b>${esc(h.name)}</b>`;
 function numLinks(hs, dates) {
   const out = [], t = todayS(), num = hs.filter(h => ['timer', 'time', 'counter', 'number', 'duration', 'percent', 'money', 'slider', 'rating', 'mood', 'checklist'].includes(h.type));
   hs.forEach(h => (h.fields || []).forEach(f => { if (['timer', 'time', 'counter', 'number', 'duration', 'percent', 'money', 'slider', 'rating', 'mood', 'checklist'].includes(f.type)) num.push({ ...f, id: h.id + '.' + f.id, name: h.name + ' · ' + (f.name || TYPES[f.type].n) }); }));
@@ -856,7 +869,7 @@ function numLinks(hs, dates) {
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const A = list[i], B = list[j], xs = [], ys = [];
     for (const d of dates) { if (d >= t) continue; const x = get(A, d), y = get(B, d); if (x == null || y == null) continue; xs.push(x); ys.push(y); }
-    if (xs.length >= 10 && sd(xs) > 0 && sd(ys) > 0) { const r = pearson(xs, ys); if (Math.abs(r) >= .3) out.push({ A, B, r, n: xs.length }); }
+    if (xs.length >= 15 && sd(xs) > 0 && sd(ys) > 0) { const r = pearson(xs, ys); if (Math.abs(r) >= .4) out.push({ A, B, r, n: xs.length }); }
   }
   return out.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
 }
@@ -878,7 +891,7 @@ function series(dates, hs, metric, g) {
   for (const d of dates) {
     const k = bucketKey(d, g); if (!map.has(k)) map.set(k, { k, s: 0, c: 0, pd: 0, dd: 0, m: [] });
     const b = map.get(k), sch = hs.filter(h => scheduled(h, d));
-    if (sch.length) { let s = 0; sch.forEach(h => s += score(h, val(d, h.id), d)); b.s += s; b.c += sch.length; b.dd++; if (s / sch.length >= 1) b.pd++; }
+    if (sch.length) { let s = 0; sch.forEach(h => s += score(h, val(d, h.id), d)); b.s += s; b.c += sch.length; b.dd++; if (s / sch.length >= GOOD) b.pd++; }
     const m = store.days[d]?.mood; if (m != null) b.m.push(m);
   }
   return [...map.values()].map(b => ({ k: b.k, label: bucketLabel(b.k, g), v: metric === 'mood' ? (b.m.length ? mean(b.m) / 10 : null) : metric === 'perfect' ? (b.dd ? b.pd / b.dd : null) : (b.c ? b.s / b.c : null) }));
@@ -899,7 +912,7 @@ function drawCharts() {
     if (o.cmp) { let p = '', pen = false; o.cmp.forEach((d, i) => { if (i >= n || d.v == null) { pen = false; return; } p += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(d.v).toFixed(1); pen = true; }); s += `<path d="${p}" fill="none" stroke="rgba(235,235,245,.55)" stroke-width="1.5" stroke-dasharray="4 4"/>`; }
     if (o.ma) { const ma = D.map((d, i) => { const win = D.slice(Math.max(0, i - 6), i + 1).map(x => x.v).filter(x => x != null); return win.length >= 3 ? mean(win) : null; }); let p = '', pen = false; ma.forEach((v, i) => { if (v == null) { pen = false; return; } p += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; }); s += `<path d="${p}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px rgba(255,255,255,.5))"/>`; }
     if (o.avg != null) s += `<line x1="${L}" x2="${w}" y1="${Y(o.avg)}" y2="${Y(o.avg)}" stroke="#fff" stroke-dasharray="2 4" opacity=".55"/>`;
-    const lab = o.labels !== false; if (lab) { const every = Math.ceil(n / 6); D.forEach((d, i) => { if (i % every === 0 || i === n - 1 && n < 9) s += `<text x="${X(i)}" y="${h - 4}" fill="rgba(235,235,245,.5)" font-size="10.5" text-anchor="middle">${esc(d.label)}</text>`; }); }
+    const lab = o.labels !== false; if (lab) { const every = n <= 8 ? 1 : Math.ceil(n / 6); D.forEach((d, i) => { if (i % every === 0 || i === n - 1 && n < 9) s += `<text x="${X(i)}" y="${h - 4}" fill="rgba(235,235,245,.5)" font-size="10.5" text-anchor="middle">${esc(d.label)}</text>`; }); }
     svg.innerHTML = s;
   }
 }
@@ -940,31 +953,31 @@ function vInsights() {
 function iOverview(hs, dates) {
   const pd = prevDates(dates), daily = dates.map(d => dayRate(d, hs)), pdaily = pd.map(d => dayRate(d, hs));
   const vals = daily.filter(x => x != null), pv = pdaily.filter(x => x != null);
-  const rate = mean(vals), prate = mean(pv), perfect = vals.filter(x => x >= 1).length, pperf = pv.filter(x => x >= 1).length;
+  const rate = mean(vals), prate = mean(pv), perfect = vals.filter(x => x >= GOOD).length, pperf = pv.filter(x => x >= GOOD).length;
   const moods = dates.map(d => store.days[d]?.mood).filter(x => x != null), pm = pd.map(d => store.days[d]?.mood).filter(x => x != null);
   const sl = slope(daily), cons = vals.length > 2 ? Math.max(0, Math.round(100 - sd(vals) * 100)) : null;
-  let cur = 0; for (let d = todayS(), k = 0; k < 3000; k++, d = addDays(d, -1)) { const s = dayRate(d, hs); if (s == null) continue; if (s >= 1) cur++; else if (d !== todayS()) break; }
-  const dl = (a, b, pct) => a == null || b == null || !pv.length ? null : (a - b >= 0 ? '+' : '−') + Math.abs(pct ? Math.round((a - b) * 100) : Math.round((a - b) * 10) / 10) + (pct ? '%' : '') + ' מהתקופה הקודמת';
+  let cur = 0; for (let d = todayS(), k = 0; k < 3000; k++, d = addDays(d, -1)) { const s = dayRate(d, hs); if (s == null) continue; if (s >= GOOD) cur++; else if (d !== todayS()) break; }
+  const dl = (a, b, pct) => a == null || b == null || pv.length < Math.max(5, vals.length / 3) ? null : (a - b >= 0 ? '+' : '−') + Math.abs(pct ? Math.round((a - b) * 100) : Math.round((a - b) * 10) / 10) + (pct ? '%' : '') + ' מהתקופה הקודמת';
   const met = ui.metric, ser = series(dates, hs, met, ui.gran), pser = ui.cmp ? series(pd, hs, met, ui.gran) : null;
   const wk = [0, 1, 2, 3, 4, 5, 6].map(w => mean(dates.map((d, i) => parse(d).getDay() === w ? daily[i] : null).filter(x => x != null)));
   const parts = PARTS.map(([k, l]) => { const ph = hs.filter(h => (h.part || 'any') === k); if (!ph.length) return null; let s = 0, c = 0; dates.forEach(d => ph.forEach(h => { if (scheduled(h, d) && d <= todayS()) { s += score(h, val(d, h.id), d); c++; } })); return c ? { l, v: s / c, n: ph.length } : null; }).filter(Boolean);
   const months = series(dates, hs, 'rate', 'month');
   const heatStart = parse(dates[0]).getDay();
-  return `<div class="kp3" style="margin-top:10px">${kpi('ביצוע ממוצע', rate == null ? '—' : Math.round(rate * 100), '%', dl(rate, prate, 1), rate >= prate)}${kpi('ימים מושלמים', perfect, 'ימים', pv.length ? (perfect - pperf >= 0 ? '+' : '−') + Math.abs(perfect - pperf) + ' מהתקופה הקודמת' : null, perfect >= pperf)}${kpi('מגמה', sl == null ? '—' : (sl >= 0 ? '+' : '−') + Math.abs(Math.round(sl * 700) / 10), 'נק׳ לשבוע', sl == null ? null : sl >= 0 ? 'עולה' : 'יורדת', sl >= 0)}${kpi('עקביות', cons ?? '—', cons == null ? '' : 'מתוך 100', cons == null ? null : cons >= 70 ? 'יציב' : 'תנודתי', cons >= 70)}${kpi('מצב רוח ממוצע', moods.length ? (Math.round(mean(moods) * 10) / 10) : '—', moods.length ? 'מתוך 10' : '', moods.length && pm.length ? dl(mean(moods), mean(pm)) : null, mean(moods) >= mean(pm))}${kpi('רצף מושלם', cur, 'ימים', null)}</div>
-  <div class="card" style="margin-top:10px"><div class="chd"><div class="seg" style="flex:1;min-width:240px">${[['rate', 'ביצוע'], ['perfect', 'ימים מושלמים'], ['mood', 'מצב רוח']].map(([k, l]) => `<button data-act="metric" data-v="${k}" aria-pressed="${met === k}">${l}</button>`).join('')}</div></div>
+  return `<div class="kp3" style="margin-top:10px">${kpi('ביצוע ממוצע', rate == null ? '—' : Math.round(rate * 100), '%', dl(rate, prate, 1), rate >= prate)}${kpi('ימים טובים', perfect, 'ימים', pv.length >= Math.max(5, vals.length / 3) ? (perfect - pperf >= 0 ? '+' : '−') + Math.abs(perfect - pperf) + ' מהתקופה הקודמת' : null, perfect >= pperf)}${kpi('מגמה', sl == null ? '—' : (sl >= 0 ? '+' : '−') + Math.abs(Math.round(sl * 700) / 10), 'נק׳ לשבוע', sl == null ? null : sl >= 0 ? 'עולה' : 'יורדת', sl >= 0)}${kpi('עקביות', cons ?? '—', cons == null ? '' : 'מתוך 100', cons == null ? null : cons >= 70 ? 'יציב' : 'תנודתי', cons >= 70)}${kpi('מצב רוח ממוצע', moods.length ? (Math.round(mean(moods) * 10) / 10) : '—', moods.length ? 'מתוך 10' : '', moods.length && pm.length ? dl(mean(moods), mean(pm)) : null, mean(moods) >= mean(pm))}${kpi('רצף ימים טובים', cur, 'ימים', null)}</div>
+  <div class="card" style="margin-top:10px"><div class="chd"><div class="seg" style="flex:1;min-width:240px">${[['rate', 'ביצוע'], ['perfect', 'ימים טובים'], ['mood', 'מצב רוח']].map(([k, l]) => `<button data-act="metric" data-v="${k}" aria-pressed="${met === k}">${l}</button>`).join('')}</div></div>
   ${chartBox('c-main', ser, { label: 'גרף לאורך הטווח', cmp: pser, ma: ui.ma && ui.gran === 'day', avg: mean(ser.map(x => x.v).filter(x => x != null)), fmt: met === 'mood' ? g => Math.round(g * 10) : null, h: 170 })}
-  <div class="leg"><span><i style="background:var(--acc)"></i>${{ rate: 'ביצוע', perfect: 'ימים מושלמים', mood: 'מצב רוח' }[met]}</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px)"></i>ממוצע</span>${pser ? '<span><i style="background:repeating-linear-gradient(90deg,rgba(235,235,245,.55) 0 4px,transparent 4px 8px)"></i>תקופה קודמת</span>' : ''}${ui.ma && ui.gran === 'day' ? '<span><i style="background:#fff"></i>ממוצע נע</span>' : ''}</div></div>
+  <div class="leg"><span><i style="background:var(--acc)"></i>${{ rate: 'ביצוע', perfect: 'ימים טובים', mood: 'מצב רוח' }[met]}</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px 5px)"></i>ממוצע</span>${pser ? '<span><i style="background:repeating-linear-gradient(90deg,rgba(235,235,245,.55) 0 4px,transparent 4px 8px)"></i>תקופה קודמת</span>' : ''}${ui.ma && ui.gran === 'day' ? '<span><i style="background:#fff"></i>ממוצע נע</span>' : ''}</div></div>
   <p class="gh">לפי יום בשבוע</p><div class="card">${chartBox('c-wk', wk.map((v, i) => ({ label: WDS[i], v: ui.fwd[i] ? v : null })), { label: 'ביצוע לפי יום בשבוע', h: 130, dim: (mean(wk.filter(x => x != null)) || 0) - .05 })}</div>
   ${parts.length > 1 ? `<p class="gh">לפי חלק ביום</p><div class="group">${parts.map(p => `<div class="cell hb" style="display:block;--c:var(--acc)"><div class="t"><span>${p.l} <small>· ${p.n} הרגלים</small></span><span class="n" style="font-weight:600">${Math.round(p.v * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.v * 100)}%"></i></div></div>`).join('')}</div>` : ''}
-  ${months.length > 1 ? `<p class="gh">חודש מול חודש</p><div class="group">${months.map((m, i) => { const p = months[i - 1], d = p && m.v != null && p.v != null ? Math.round((m.v - p.v) * 100) : null; return `<div class="cell"><span class="grow">${MON[+m.k.slice(5) - 1]} ${m.k.slice(0, 4)}</span><span class="n" style="font-weight:600">${m.v == null ? '—' : Math.round(m.v * 100) + '%'}</span>${d != null ? `<span class="small ${d >= 0 ? 'up' : 'down'}" style="min-width:48px;text-align:left">${d >= 0 ? '+' : '−'}${Math.abs(d)}%</span>` : '<span style="min-width:48px"></span>'}</div>`; }).join('')}</div>` : ''}
+  ${months.length > 1 ? `<p class="gh">חודש מול חודש</p><div class="group">${months.map((m, i) => { const p = months[i - 1], d = p && m.v != null && p.v != null ? Math.round((m.v - p.v) * 100) : null; return `<div class="cell"><span class="grow">${MON[+m.k.slice(5) - 1]} ${m.k.slice(0, 4)}</span><span class="n" style="font-weight:600">${m.v == null ? '—' : Math.round(m.v * 100) + '%'}</span>${d != null ? `<span class="small ${d >= 0 ? 'up' : 'down'}" dir="ltr" style="min-width:48px;text-align:left">${d >= 0 ? '+' : '−'}${Math.abs(d)}%</span>` : '<span style="min-width:48px"></span>'}</div>`; }).join('')}</div>` : ''}
   <p class="gh">לפי הרגל</p><div class="group">${hs.map(h => { const q = habitRate(h, dates); return { h, r: q.r, c: q.n }; }).sort((a, b) => b.r - a.r).map(p => `<button class="cell hb" style="--c:${colorOf(p.h)};display:block;text-align:right" data-act="hsel" data-v="${p.h.id}"><div class="t"><span>${esc(p.h.name)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(p.r * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.r * 100)}%"></i></div><small style="display:block;margin-top:6px">רצף ${streak(p.h)} · שיא ${best(p.h)} · ${p.c} ${isWeekly(p.h) ? 'שבועות' : 'ימים מתוכננים'}</small></button>`).join('')}</div>
-  <p class="gh">מפת חום</p><div class="card"><div class="heat">${'<i style="visibility:hidden"></i>'.repeat(heatStart)}${rangeDates().map(d => { const s = ui.fwd[parse(d).getDay()] ? dayRate(d, hs) : null; return `<i title="${fmtDate(d)}" style="${s == null ? '' : `background:var(--acc);opacity:${(.15 + s * .85).toFixed(2)}`}"></i>`; }).join('')}</div></div>`;
+  <p class="gh">מפת חום</p><div class="card"><div style="display:flex;gap:6px;align-items:flex-start"><div class="heatd">${WDS.map(x => `<span>${x}</span>`).join('')}</div><div class="heat">${'<i style="visibility:hidden"></i>'.repeat(heatStart)}${rangeDates().map(d => { const s = ui.fwd[parse(d).getDay()] ? dayRate(d, hs) : null; return `<i title="${fmtDate(d)}" style="${s == null ? '' : `background:var(--acc);opacity:${(.15 + s * .85).toFixed(2)}`}"></i>`; }).join('')}</div></div><div class="heatl"><span>כל עמודה היא שבוע</span><span class="sc">פחות${[.15, .45, .75, 1].map(o => `<i style="background:var(--acc);opacity:${o}"></i>`).join('')}יותר</span></div></div>`;
 }
 function allLinks(hs, dates) {
   const same = [], next = [];
   for (let i = 0; i < hs.length; i++) for (let j = 0; j < hs.length; j++) {
     if (i === j) continue; const A = hs[i], B = hs[j];
-    if (i < j) { const p = pair(A, B, dates, 0), q = pair(B, A, dates, 0); if (okPair(p) && Math.abs(p.phi) >= .15) { const f = (p.p1 - p.p0) >= (q.p1 - q.p0) ? { A, B, ...p } : { A: B, B: A, ...q }; same.push(f); } }
+    if (i < j) { const p = pair(A, B, dates, 0), q = pair(B, A, dates, 0); const op = okPair(p), oq = okPair(q); if ((op || oq) && Math.abs(p.phi) >= .15) { const f = op && (!oq || (p.p1 - p.p0) >= (q.p1 - q.p0)) ? { A, B, ...p } : { A: B, B: A, ...q }; same.push(f); } }
     const l = pair(A, B, dates, 1); if (okPair(l) && Math.abs(l.phi) >= .18) next.push({ A, B, ...l });
   }
   same.sort((a, b) => Math.abs(b.phi) - Math.abs(a.phi)); next.sort((a, b) => Math.abs(b.phi) - Math.abs(a.phi));
@@ -980,13 +993,13 @@ function iLinks(hs, dates) {
   const moods = hs.map(h => ({ h, m: moodLink(h, dates) })).filter(x => x.m && Math.abs(x.m.on - x.m.off) >= .5).sort((a, b) => Math.abs(b.m.on - b.m.off) - Math.abs(a.m.on - a.m.off));
   const keys = hs.map(h => ({ h, k: keystone(h, hs, dates) })).filter(x => x.k).sort((a, b) => b.k.lift - a.k.lift);
   const mh = hs.slice(0, 10), N = mh.length;
-  const mx = `<div class="mx" style="grid-template-columns:minmax(0,1.6fr) repeat(${N},minmax(0,1fr))"><span></span>${mh.map((h, i) => `<span class="h"><i style="--c:${colorOf(h)}">${i + 1}</i></span>`).join('')}${mh.map((A, i) => `<span class="rn"><i style="--c:${colorOf(A)}">${i + 1}</i>${esc(A.name)}</span>${mh.map((B, j) => { if (i === j) return '<span class="c x"></span>'; const p = pair(A, B, dates, 0); if (!okPair(p)) return '<span class="c" style="color:var(--l3)">·</span>'; const v = p.phi, a = Math.min(1, Math.abs(v) / .6); return `<span class="c" title="${esc(A.name)} ↔ ${esc(B.name)}: ${v.toFixed(2)}" style="background:${v >= 0 ? `rgba(48,209,88,${(.12 + a * .7).toFixed(2)})` : `rgba(255,69,58,${(.12 + a * .7).toFixed(2)})`}">${(v >= 0 ? '' : '−') + Math.abs(v).toFixed(2).replace(/^0/, '')}</span>`; }).join('')}`).join('')}</div>`;
+  const mx = `<div class="mx" style="grid-template-columns:minmax(0,1.6fr) repeat(${N},minmax(0,1fr))"><span></span>${mh.map((h, i) => `<span class="h"><i style="--c:${colorOf(h)}">${i + 1}</i></span>`).join('')}${mh.map((A, i) => `<span class="rn"><i style="--c:${colorOf(A)}">${i + 1}</i>${esc(A.name)}</span>${mh.map((B, j) => { if (i === j) return '<span class="c x"></span>'; const p = pair(A, B, dates, 0); if (!okPair(p)) return '<span class="c" style="color:var(--l3)">·</span>'; const v = p.phi, a = Math.min(1, Math.abs(v) / .6); return `<span class="c" dir="ltr" title="${esc(A.name)} ↔ ${esc(B.name)}: ${v.toFixed(2)}" style="background:${v >= 0 ? `rgba(48,209,88,${(.12 + a * .7).toFixed(2)})` : `rgba(255,69,58,${(.12 + a * .7).toFixed(2)})`}">${(v >= 0 ? '' : '−') + Math.abs(v).toFixed(2).replace(/^0/, '')}</span>`; }).join('')}`).join('')}</div>`;
   let out = `<p class="gh">מטריצת קשרים</p><div class="card">${mx}<p class="small" style="margin-top:10px">ירוק: ההרגלים נוטים לקרות באותו יום. אדום: כשאחד קורה, השני נוטה לא לקרות. נקודה: עוד אין מספיק ימים.</p></div>`;
   if (keys.length && keys[0].k.lift > .08) { const k = keys[0]; out += `<p class="gh">ההרגל המוביל</p><div class="group" style="--c:${colorOf(k.h)}">${findCard(colorOf(k.h), IC.key, `<b>${esc(k.h.name)}</b> מושך איתו את שאר היום. בימים שאתה עושה אותו, אתה משלים ${pc(k.k.on)} משאר ההרגלים, לעומת ${pc(k.k.off)} בימים בלעדיו.`, `<span class="badge s${strength(k.k.lift, .6)[0]}">${strength(k.k.lift, .6)[1]}</span>${k.k.n} ימים`)}<div style="padding:0 16px 14px 16px;margin-top:-4px">${vsBars('עם ' + esc(k.h.name), k.k.on, 'בלי', k.k.off, colorOf(k.h))}</div></div>`; }
-  if (same.length) out += `<p class="gh">באותו יום</p><div class="group">${same.slice(0, 6).map(x => findCard(x.phi >= 0 ? colorOf(x.B) : '#ff453a', IC.link, x.phi >= 0 ? `בימים של <b>${esc(x.A.name)}</b>, הסיכוי ל<b>${esc(x.B.name)}</b> הוא ${pc(x.p1)}, לעומת ${pc(x.p0)} בימים בלי.` : `<b>${esc(x.A.name)}</b> ו<b>${esc(x.B.name)}</b> מתחרים: בימים של הראשון, השני קורה רק ב־${pc(x.p1)} מהמקרים, לעומת ${pc(x.p0)} בלעדיו.`, `<span class="badge s${strength(x.phi)[0]}">${strength(x.phi)[1]}</span>${x.n} ימים`)).join('')}</div>`;
-  if (next.length) out += `<p class="gh">השפעה על היום שאחרי</p><div class="group">${next.slice(0, 5).map(x => findCard(colorOf(x.B), IC.next, x.phi >= 0 ? `ביום שאחרי <b>${esc(x.A.name)}</b>, הסיכוי ל<b>${esc(x.B.name)}</b> עולה ל־${pc(x.p1)} (לעומת ${pc(x.p0)}).` : `ביום שאחרי <b>${esc(x.A.name)}</b>, הסיכוי ל<b>${esc(x.B.name)}</b> יורד ל־${pc(x.p1)} (לעומת ${pc(x.p0)}).`, `<span class="badge s${strength(x.phi)[0]}">${strength(x.phi)[1]}</span>${x.n} זוגות ימים`)).join('')}</div>`;
-  if (moods.length) out += `<p class="gh">מה משפיע על מצב הרוח</p><div class="group">${moods.slice(0, 5).map(x => `<div style="--c:${colorOf(x.h)}">${findCard(colorOf(x.h), IC.mood, `בימים של <b>${esc(x.h.name)}</b> מצב הרוח ${x.m.on > x.m.off ? 'גבוה' : 'נמוך'} יותר: ${x.m.on.toFixed(1)} בממוצע, לעומת ${x.m.off.toFixed(1)} בלי.`, `<span class="badge s${strength(x.m.eff, 1.7)[0]}">${strength(x.m.eff, 1.7)[1]}</span>${x.m.n} ימים`)}<div style="padding:0 16px 14px;margin-top:-6px">${vsBars('עם', x.m.on, 'בלי', x.m.off, colorOf(x.h), v => v.toFixed(1), 10)}</div></div>`).join('')}</div>`;
-  if (nl.length) out += `<p class="gh">קשרים בין מספרים</p><div class="group">${nl.slice(0, 5).map(x => findCard(x.r >= 0 ? '#64D2FF' : '#FF9F0A', IC.num, `ככל ש<b>${esc(x.A.name)}</b> ${x.A.type === 'time' ? 'מאוחר' : 'גבוה'} יותר, <b>${esc(x.B.name)}</b> ${x.r >= 0 ? (x.B.type === 'time' ? 'מאוחר' : 'גבוה') : (x.B.type === 'time' ? 'מוקדם' : 'נמוך')} יותר.`, `<span class="badge s${strength(x.r, 1.45)[0]}">r = ${x.r.toFixed(2)}</span>${x.n} ימים`)).join('')}</div>`;
+  if (same.length) out += `<p class="gh">באותו יום</p><div class="group">${same.slice(0, 6).map(x => findCard(x.phi >= 0 ? colorOf(x.B) : '#ff453a', IC.link, x.phi >= 0 ? `${onDays(x.A)}, הסיכוי ל<b>${esc(x.B.name)}</b> הוא ${pc(x.p1)}, לעומת ${pc(x.p0)} בימים בלי.` : `<b>${esc(x.A.name)}</b> ו<b>${esc(x.B.name)}</b> מתחרים: בימים של הראשון, השני קורה רק ב־${pc(x.p1)} מהמקרים, לעומת ${pc(x.p0)} בלעדיו.`, `<span class="badge s${strength(x.phi)[0]}">${strength(x.phi)[1]}</span>${x.n} ימים`)).join('')}</div>`;
+  if (next.length) out += `<p class="gh">השפעה על היום שאחרי</p><div class="group">${next.slice(0, 5).map(x => findCard(colorOf(x.B), IC.next, x.phi >= 0 ? `${afterDay(x.A)}, הסיכוי ל<b>${esc(x.B.name)}</b> עולה ל־${pc(x.p1)} (לעומת ${pc(x.p0)}).` : `${afterDay(x.A)}, הסיכוי ל<b>${esc(x.B.name)}</b> יורד ל־${pc(x.p1)} (לעומת ${pc(x.p0)}).`, `<span class="badge s${strength(x.phi)[0]}">${strength(x.phi)[1]}</span>${x.n} זוגות ימים`)).join('')}</div>`;
+  if (moods.length) out += `<p class="gh">מה משפיע על מצב הרוח</p><div class="group">${moods.slice(0, 5).map(x => `<div style="--c:${colorOf(x.h)}">${findCard(colorOf(x.h), IC.mood, `${onDays(x.h)} מצב הרוח ${x.m.on > x.m.off ? 'גבוה' : 'נמוך'} יותר: ${x.m.on.toFixed(1)} בממוצע, לעומת ${x.m.off.toFixed(1)} בלי.`, `<span class="badge s${strength(x.m.eff, 1.7)[0]}">${strength(x.m.eff, 1.7)[1]}</span>${x.m.n} ימים`)}<div style="padding:0 16px 14px;margin-top:-6px">${vsBars('עם', x.m.on, 'בלי', x.m.off, colorOf(x.h), v => v.toFixed(1), 10)}</div></div>`).join('')}</div>`;
+  if (nl.length) out += `<p class="gh">קשרים בין מספרים</p><div class="group">${nl.slice(0, 5).map(x => findCard(x.r >= 0 ? '#64D2FF' : '#FF9F0A', IC.num, `ככל ש${numPh(x.A, 1)} יותר, ${numPh(x.B, x.r >= 0 ? 1 : -1)} יותר.`, `<span class="badge s${strength(x.r, 1.45)[0]}">${strength(x.r, 1.45)[1]}</span>${x.n} ימים`)).join('')}</div>`;
   if (!same.length && !next.length && !moods.length && !nl.length) out += `<p style="color:var(--l2);padding:16px 4px">עוד אין מספיק נתונים לקשרים מובהקים. בדרך כלל צריך לפחות שבועיים של סימונים.</p>`;
   return out + `<p class="small" style="margin:16px 6px 0">הקשרים מחושבים מהנתונים שלך בטווח שנבחר. הם מראים מה קורה ביחד, לא בהכרח מה גורם למה.</p>`;
 }
@@ -1011,7 +1024,7 @@ function iHabit(hs, dates) {
   ${numHtml}
   ${timeStats(h)}
   ${fieldStats(h, sch)}
-  <p class="gh">מה עוזר ל${esc(h.name)}</p><div class="group">${others.length ? others.slice(0, 4).map(x => findCard(colorOf(x.B), IC.link, `בימים של <b>${esc(x.B.name)}</b>: ${pc(x.p.p1)} הצלחה, לעומת ${pc(x.p.p0)} בלי.`, `<span class="badge s${strength(x.p.phi)[0]}">${strength(x.p.phi)[1]}</span>${x.p.n} ימים`)).join('') : `<div class="cell"><span class="small">עוד לא נמצאו הרגלים שקשורים אליו.</span></div>`}${ml && Math.abs(ml.on - ml.off) >= .4 ? findCard(colorOf(h), IC.mood, `מצב הרוח בימים שלו: ${ml.on.toFixed(1)}, ובלעדיו: ${ml.off.toFixed(1)}.`, `${ml.n} ימים`) : ''}</div>`;
+  <p class="gh">מה עוזר ל${esc(h.name)}</p><div class="group">${others.length ? others.slice(0, 4).map(x => findCard(colorOf(x.B), IC.link, `${onDays(x.B)}: ${pc(x.p.p1)} הצלחה, לעומת ${pc(x.p.p0)} בלי.`, `<span class="badge s${strength(x.p.phi)[0]}">${strength(x.p.phi)[1]}</span>${x.p.n} ימים`)).join('') : `<div class="cell"><span class="small">עוד לא נמצאו הרגלים שקשורים אליו.</span></div>`}${ml && Math.abs(ml.on - ml.off) >= .4 ? findCard(colorOf(h), IC.mood, `מצב הרוח בימים שלו: ${ml.on.toFixed(1)}, ובלעדיו: ${ml.off.toFixed(1)}.`, `${ml.n} ימים`) : ''}</div>`;
 }
 function timeStats(h) {
   const t = todayS(), ms = []; for (let k = 0; k < 365; k++) { const x = store.days[addDays(t, -k)]?.t?.[h.id]; if (x) { const [a, b] = x.split(':').map(Number); ms.push(a * 60 + b); } }
@@ -1023,6 +1036,10 @@ function timeStats(h) {
 function fieldStats(h, sch) {
   const out = (h.fields || []).map(f => {
     const F = { ...f, id: h.id + '.' + f.id }, pts = sch.map(d => ({ d, v: numOf(F, val(d, F.id)), ok: fieldScore(h, val(d, h.id)) >= 1 })).filter(x => x.v != null);
+    if (['check', 'tri'].includes(f.type)) { const ds = sch.filter(d => val(d, h.id) != null && val(d, h.id) !== false), yes = ds.filter(d => val(d, F.id) === true || val(d, F.id) === 'y').length, ans = ds.filter(d => val(d, F.id) != null).length;
+      if (ans < 3) return `<div class="cell"><span class="grow">${esc(f.name || TYPES[f.type].n)}</span><span class="small">עוד אין מספיק נתונים</span></div>`;
+      const r = yes / ans, last = sch.filter(d => d < todayS()).slice(-14), ly = last.filter(d => val(d, F.id) === true).length, la = last.filter(d => val(d, F.id) != null).length;
+      return `<div class="cell" style="display:block"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>${esc(f.name || TYPES[f.type].n)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(r * 100)}% מהפעמים</span></div><p class="small" style="margin-top:4px">${yes} מתוך ${ans} פעמים שסימנת${la >= 4 ? ` · בשבועיים האחרונים ${Math.round(ly / la * 100)}%` : ''}</p><div class="bar" style="margin-top:8px;height:6px;border-radius:3px;background:var(--c3);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(r * 100)}%;background:var(--c)"></i></div></div>`; }
     if (pts.length < 2) return `<div class="cell"><span class="grow">${esc(f.name || TYPES[f.type].n)}</span><span class="small">עוד אין מספיק נתונים</span></div>`;
     const on = pts.filter(x => x.ok).map(x => x.v), off = pts.filter(x => !x.ok).map(x => x.v), vs = pts.map(x => x.v), lo = Math.min(...vs), hi = Math.max(...vs);
     return `<div class="cell" style="display:block"><div style="display:flex;justify-content:space-between;align-items:baseline"><span>${esc(f.name || TYPES[f.type].n)}</span><span class="n" style="color:var(--c);font-weight:600">${fmtNum(F, mean(vs))} בממוצע</span></div>${on.length >= 2 && off.length >= 2 ? `<p class="small" style="margin-top:4px">בימים שה${esc(TYPES[h.type].n)} הצליח: ${fmtNum(F, mean(on))}, ובשאר: ${fmtNum(F, mean(off))}</p>` : `<p class="small" style="margin-top:4px">${pts.length} רישומים · טווח ${fmtNum(F, lo)}–${fmtNum(F, hi)}</p>`}${chartBox('c-f-' + f.id, pts.map(x => ({ label: bucketLabel(x.d, 'day'), v: x.v })), { kind: 'line', color: colorOf(h), min: lo - (hi - lo) * .1 - .001, max: hi + (hi - lo) * .1 + .001, ticks: [lo, hi], fmt: g => fmtNum(F, g), h: 110, label: f.name })}</div>`;
@@ -1031,17 +1048,19 @@ function fieldStats(h, sch) {
 }
 function iReport(hs, dates) {
   const F = [], t = todayS();
-  hs.forEach(h => { const u = usualTime(h); if (u && !h.remind && u.n >= 6) F.push({ w: .35, c: colorOf(h), i: IC.cal, t: `את <b>${esc(h.name)}</b> אתה עושה בדרך כלל בסביבות ${u.txt}. תזכורת קצת לפני יכולה לשמור על הקו.`, s: [2, 'הרגל זמן'], n: u.n }); });
+  { const U = hs.map(h => ({ h, u: usualTime(h) })).filter(x => x.u && !x.h.remind && x.u.n >= 6);
+    if (U.length === 1) F.push({ w: .35, c: colorOf(U[0].h), i: IC.cal, t: `את <b>${esc(U[0].h.name)}</b> אתה עושה בדרך כלל בסביבות ${U[0].u.txt}. תזכורת קצת לפני יכולה לעזור.`, s: [2, 'הרגל זמן'], n: U[0].u.n });
+    else if (U.length > 1) F.push({ w: .35, c: '#64D2FF', i: IC.cal, t: `יש לך שעות קבועות: ${U.map(x => `<b>${esc(x.h.name)}</b> בסביבות ${x.u.txt}`).join(', ')}. תזכורת קצת לפני כל אחד יכולה לעזור. אפשר להגדיר אותה בעריכת ההרגל.`, s: [2, 'הרגלי זמן'], n: Math.min(...U.map(x => x.u.n)) }); }
   const daily = dates.map(d => dayRate(d, hs)), vals = daily.filter(x => x != null), sl = slope(daily);
   const { same, next } = allLinks(hs, dates);
   const keys = hs.map(h => ({ h, k: keystone(h, hs, dates) })).filter(x => x.k).sort((a, b) => b.k.lift - a.k.lift);
   if (keys.length && keys[0].k.lift > .1) F.push({ w: keys[0].k.lift * 2, c: colorOf(keys[0].h), i: IC.key, t: `<b>${esc(keys[0].h.name)}</b> הוא ההרגל המוביל שלך. בימים איתו אתה משלים ${pc(keys[0].k.on)} משאר ההרגלים, ובלעדיו ${pc(keys[0].k.off)}. אם יש יום קשה, תתחיל ממנו.`, s: strength(keys[0].k.lift, .6), n: keys[0].k.n });
   const pos = same.find(x => x.phi > 0); if (pos) F.push({ w: pos.phi * 1.6, c: colorOf(pos.B), i: IC.link, t: `<b>${esc(pos.A.name)}</b> ו<b>${esc(pos.B.name)}</b> הולכים יחד: כשהראשון קורה, השני קורה ב־${pc(pos.p1)} מהימים, לעומת ${pc(pos.p0)}. כדאי לשרשר אותם אחד אחרי השני.`, s: strength(pos.phi), n: pos.n });
   const neg = same.find(x => x.phi < 0); if (neg) F.push({ w: Math.abs(neg.phi) * 1.4, c: '#ff453a', i: IC.warn, t: `<b>${esc(neg.A.name)}</b> ו<b>${esc(neg.B.name)}</b> מתחרים על אותו זמן או אנרגיה. אולי כדאי להעביר אחד מהם לחלק אחר ביום.`, s: strength(neg.phi), n: neg.n });
-  const nx = next[0]; if (nx) F.push({ w: Math.abs(nx.phi) * 1.3, c: colorOf(nx.B), i: IC.next, t: nx.phi > 0 ? `<b>${esc(nx.A.name)}</b> היום מגדיל את הסיכוי ל<b>${esc(nx.B.name)}</b> מחר (${pc(nx.p1)} לעומת ${pc(nx.p0)}).` : `ביום שאחרי <b>${esc(nx.A.name)}</b>, <b>${esc(nx.B.name)}</b> נוטה ליפול (${pc(nx.p1)} לעומת ${pc(nx.p0)}).`, s: strength(nx.phi), n: nx.n });
+  const nx = next[0]; if (nx) F.push({ w: Math.abs(nx.phi) * 1.3, c: colorOf(nx.B), i: IC.next, t: nx.phi > 0 ? `<b>${esc(nx.A.name)}</b> היום מגדיל את הסיכוי ל<b>${esc(nx.B.name)}</b> מחר (${pc(nx.p1)} לעומת ${pc(nx.p0)}).` : `${afterDay(nx.A)}, <b>${esc(nx.B.name)}</b> נוטה ליפול (${pc(nx.p1)} לעומת ${pc(nx.p0)}).`, s: strength(nx.phi), n: nx.n });
   const ms = hs.map(h => ({ h, m: moodLink(h, dates) })).filter(x => x.m).sort((a, b) => (b.m.on - b.m.off) - (a.m.on - a.m.off));
   if (ms.length && ms[0].m.on - ms[0].m.off >= .6) F.push({ w: (ms[0].m.on - ms[0].m.off) / 3, c: colorOf(ms[0].h), i: IC.mood, t: `הדבר שהכי מרים לך את מצב הרוח הוא <b>${esc(ms[0].h.name)}</b>: ${ms[0].m.on.toFixed(1)} בימים איתו, לעומת ${ms[0].m.off.toFixed(1)} בלעדיו.`, s: strength(ms[0].m.eff, 1.7), n: ms[0].m.n });
-  const nl = numLinks(hs, dates)[0]; if (nl) F.push({ w: Math.abs(nl.r), c: '#64D2FF', i: IC.num, t: `יש קשר בין <b>${esc(nl.A.name)}</b> ל<b>${esc(nl.B.name)}</b>: כשהראשון ${nl.A.type === 'time' ? 'מאוחר' : 'גבוה'} יותר, השני ${nl.r > 0 ? (nl.B.type === 'time' ? 'מאוחר' : 'גבוה') : (nl.B.type === 'time' ? 'מוקדם' : 'נמוך')} יותר (r = ${nl.r.toFixed(2)}).`, s: strength(nl.r, 1.45), n: nl.n });
+  const nl = numLinks(hs, dates)[0]; if (nl) F.push({ w: Math.abs(nl.r), c: '#64D2FF', i: IC.num, t: `ככל ש${numPh(nl.A, 1)} יותר, ${numPh(nl.B, nl.r > 0 ? 1 : -1)} יותר.`, s: strength(nl.r, 1.45), n: nl.n });
   if (sl != null && Math.abs(sl * 7) >= .02) F.push({ w: Math.abs(sl * 7) * 5, c: sl > 0 ? '#30D158' : '#FF9F0A', i: sl > 0 ? IC.up : IC.down, t: sl > 0 ? `המגמה עולה: בממוצע הביצוע שלך משתפר ב־${Math.round(sl * 700) / 10} נקודות בכל שבוע.` : `המגמה יורדת ב־${Math.abs(Math.round(sl * 700) / 10)} נקודות בשבוע. הגיע הזמן לבדוק אם אחד היעדים גבוה מדי.`, s: [Math.abs(sl * 7) > .05 ? 3 : 2, Math.abs(sl * 7) > .05 ? 'מגמה ברורה' : 'מגמה מתונה'], n: vals.length });
   const wk = [0, 1, 2, 3, 4, 5, 6].map(w => mean(dates.map((d, i) => parse(d).getDay() === w ? daily[i] : null).filter(x => x != null))).map((v, i) => [v, i]).filter(x => x[0] != null);
   if (wk.length > 2) { const b = wk.reduce((a, c) => c[0] > a[0] ? c : a), w = wk.reduce((a, c) => c[0] < a[0] ? c : a); if (b[0] - w[0] > .12) F.push({ w: (b[0] - w[0]) * 1.2, c: '#0A84FF', i: IC.cal, t: `יום ${WD[w[1]]} הוא נקודת התורפה שלך (${pc(w[0])}, לעומת ${pc(b[0])} ביום ${WD[b[1]]}). תכנון מראש ליום הזה יכול לשנות את כל השבוע.`, s: strength(b[0] - w[0], .8), n: vals.length }); }
@@ -1057,7 +1076,7 @@ function iReport(hs, dates) {
 }
 
 function vSettings() {
-  const s = S(), sw = (k, t, c, ic, note) => `<div class="cell"><span class="tile" style="--c:${c}">${ICON(ic, 17, 2)}</span><span class="grow"><span id="l-${k}">${t}</span>${note ? `<small>${note}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!s[k]}" aria-labelledby="l-${k}" data-act="sw" data-v="${k}"></button></div>`;
+  const s = S(), sw = (k, t, c, ic, note) => `<div class="cell"><span class="tile${ic === FLY ? ' tlogo' : ''}" style="--c:${c}">${ic === FLY ? BUD_SVG : ICON(ic, 17, 2)}</span><span class="grow"><span id="l-${k}">${t}</span>${note ? `<small>${note}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!s[k]}" aria-labelledby="l-${k}" data-act="sw" data-v="${k}"></button></div>`;
   const fri = addDays(todayS(), (5 - parse(todayS()).getDay() + 7) % 7), rt = restTimes(fri), sat = restTimes(addDays(fri, 1));
   return `<header class="nav"><div><p class="sub">${authUser ? 'מסונכרן לחשבון שלך' : 'שמור בטלפון הזה'}</p><h1>הגדרות</h1></div></header>
   <p class="gh">חשבון</p><div class="group">${authUser ? `<div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span dir="ltr" style="text-align:right">${esc(authUser.email || '')}</span><small>הנתונים מסונכרנים בכל מכשיר שתתחבר בו</small></span></div><button class="cell red" style="justify-content:center" data-act="signout">התנתקות</button>` : `<button class="cell" data-act="tologin"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span>התחברות או יצירת חשבון</span><small>כרגע הנתונים שמורים רק בטלפון הזה</small></span>${CHEV}</button>`}</div>
@@ -1147,7 +1166,7 @@ function aiContext() {
   ctx.אחוז_יומי_כללי_30 = D30.map(d => { const r = dayRate(d, all); return r == null ? null : d.slice(5) + ':' + Math.round(r * 100); }).filter(Boolean).join(' ');
   const moods = D30.map(d => store.days[d]?.mood != null ? d.slice(5) + ':' + store.days[d].mood : null).filter(Boolean); if (moods.length) ctx.מצב_רוח_1_עד_10 = moods.join(' ');
   try { const L = allLinks(all, D90); ctx.קשרים_סטטיסטיים_90_יום = [...L.same.slice(0, 6).map(x => `באותו יום: כש"${x.A.name}" מצליח, "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`), ...L.next.slice(0, 5).map(x => `למחרת: אחרי יום עם "${x.A.name}", "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`)]; } catch (e) {}
-  try { const box = document.createElement('div'); box.innerHTML = iReport(all, rangeDates()); ctx.מסקנות_המנוע = [...box.querySelectorAll('.cell')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(x => x.length > 20).slice(0, 8); } catch (e) {}
+  try { const box = document.createElement('div'); box.innerHTML = iReport(all, rangeDates()); ctx.מסקנות_המנוע = [...box.querySelectorAll('.cell.find p')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(x => x.length > 20).slice(0, 8); } catch (e) {}
   const arc = Object.values(store.habits).filter(h => h.archived).map(h => h.name); if (arc.length) ctx.הרגלים_בארכיון = arc;
   if ((S().aiNotes || []).length) ctx.דברים_שדבי_למדה_עליו = S().aiNotes;
   if (S().aiJournal) ctx.יומן_אישי = N(21).map(d => store.days[d]?.journal ? d.slice(5) + ': ' + store.days[d].journal.slice(0, 400) : '').filter(Boolean);
@@ -1273,7 +1292,7 @@ function tourSlide(i) {
     <div class="tdemo"><svg viewBox="0 0 300 90" class="tspark"><path d="M0 70 L30 62 L60 66 L90 50 L120 54 L150 40 L180 44 L210 30 L240 34 L270 18 L300 12" /></svg><button class="tfind" data-tour="find" data-v="0"><span class="tile" style="--c:#64D2FF">${ICON(IC.link, 15, 2.2)}</span><span id="tfind">${F[0]}</span></button><small class="small" style="display:block;text-align:center;margin-top:8px">לחיצה מראה עוד דוגמה</small></div>${nav('הבא')}</div>`; }
   return `<div class="tcard fly">${'<div class="tdots"></div>'}<span class="flyglow pulse" style="margin:4px auto 6px">${BUD_SVG}</span><h2>הכירו את דבי</h2><p>עוזרת AI שמבינה מה כל הרגל שלך אומר באמת. אפשר לשאול אותה על הנתונים, לקבל ניתוח אישי, ולבנות איתה הרגל חדש רק בתיאור במילים.</p>
     <p class="small" style="margin-top:-4px">כשמשתמשים בה, ההרגלים נשלחים ל־Gemini של Google. היומן לא נשלח אלא אם תבחר. אפשר להדליק ולכבות בהגדרות.</p>
-    <div class="tnav"><button class="btn" style="background:#FFD60A" data-tour="flyon">להדליק את דבי</button><button class="link" data-tour="flylater">אולי אחר כך</button></div></div>`;
+    <div class="tnav"><button class="btn" style="background:#FFD60A" data-tour="flyon">${S().ai && S().buddy ? 'מעולה, יאללה' : 'להדליק את דבי'}</button><button class="link" data-tour="flylater">${S().ai || S().buddy ? 'לכבות את דבי' : 'אולי אחר כך'}</button></div></div>`;
 }
 function tourDone() { lsSet('kav-tour', '1'); lsSet('kav-fly-intro', '1'); const el = document.getElementById('tour'); if (el) { el.classList.remove('on'); setTimeout(() => el.remove(), 300); } }
 document.addEventListener('click', e => {
@@ -1282,8 +1301,8 @@ document.addEventListener('click', e => {
   if (a === 'skip') { lsSet('kav-tour', '1'); return openTour(TOUR_N - 1); }
   if (a === 'tap') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); document.getElementById('trow').classList.toggle('lit', on); document.getElementById('tsub').textContent = on ? 'יפה. ככה נראה יום שנסגר' : 'נסה ללחוץ על העיגול'; if (on) { buzz(12); chime(false); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 24, .7, S().accent); } return; }
   if (a === 'find') { const F = ['בימים שהלכת לישון עד 23:00, קמת בזמן פי 2 יותר.', 'אימון בערב מעלה את מצב הרוח למחרת.', 'הקריאה שלך במגמת עלייה כבר שלושה שבועות.'], n = (+b.dataset.v + 1) % 3; b.dataset.v = n; document.getElementById('tfind').textContent = F[n]; return; }
-  if (a === 'flyon') { S().ai = true; saveSettings(); tourDone(); render(); toast('דבי דולקת. הכפתור הצהוב למעלה פותח אותה'); return; }
-  if (a === 'flylater') { tourDone(); toast('אפשר להדליק אותה בכל רגע בהגדרות'); return; }
+  if (a === 'flyon') { S().ai = true; S().buddy = true; saveSettings(); tourDone(); render(); toast('דבי איתך. לחיצה עליה פותחת שיחה'); return; }
+  if (a === 'flylater') { S().ai = false; S().buddy = false; saveSettings(); tourDone(); render(); toast('אפשר להדליק אותה בכל רגע בהגדרות'); return; }
 });
 document.addEventListener('input', e => { if (e.target.id === 'trange') tourTree(e.target.value); if (e.target.id === 'rec-in' && ui.sheet?.rec) ui.sheet.rec.text = e.target.value; });
 
@@ -1320,7 +1339,7 @@ function successText(h) {
   if (h.combo === 'all') return { t: `<b>${nm}</b> מצליח רק כשכל החלקים עומדים ביעד. הציון הוא של החלק החלש.`, ex: [] };
   let t = `<b>${nm}</b> מקבל 100% כשהכול מסומן. כל חלק שווה: ${it.filter(x => x.w > 0).map(x => `${esc(x.n)} <b class="n">${Math.round(x.w / W * 100)}%</b>`).join(', ')}.`;
   if (req.length) t += ` בלי ${req.map(x => esc(x.n)).join(' או ')}, לכל היותר <b class="n">${cap}%</b>.`;
-  const ex = [], calc = miss => { const r0 = it.reduce((a, x) => a + (miss.includes(x) ? 0 : x.w), 0) / W; return miss.some(x => x.req) ? Math.min(r0, cap / 100) : r0; };
+  const ex = [], calc = miss => { if (h.type === 'check' && h.xoff !== false && miss.some(x => x.k === 'main')) return 0; const r0 = it.reduce((a, x) => a + (miss.includes(x) ? 0 : x.w), 0) / W; return miss.some(x => x.req) ? Math.min(r0, cap / 100) : r0; };
   [...it].filter(x => x.w > 0 || x.req).sort((a, b) => (b.req - a.req) || (b.w - a.w)).slice(0, 3).forEach(x => ex.push(['בלי ' + x.n, calc([x])]));
   return { t, ex };
 }
@@ -1427,7 +1446,7 @@ try { bud.pos = JSON.parse(localStorage.getItem('kav-bud-pos') || 'null'); bud.s
 const budOn = () => S().buddy && Date.now() > bud.hideUntil && (authUser || ui.localMode);
 const BUD_SVG = `<svg viewBox="40 40 176 176" class="bsvg" aria-hidden="true"><defs><radialGradient id="bglow"><stop offset="0" stop-color="#FFF2A0" stop-opacity=".9"/><stop offset=".35" stop-color="#FFD60A" stop-opacity=".4"/><stop offset="1" stop-color="#FFD60A" stop-opacity="0"/></radialGradient></defs><circle class="bhalo" cx="128" cy="178" r="74" fill="url(#bglow)"/><circle class="btail" cx="128" cy="178" r="22" fill="#FFD60A"/><g class="bwings" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M102 100 C74 80 56 96 70 110 C80 118 94 114 100 108"/><path d="M154 100 C182 80 200 96 186 110 C176 118 162 114 156 108"/></g><circle cx="128" cy="112" r="30" fill="#000" stroke="#fff" stroke-width="3.4"/><path d="M120 84 L112 62 M136 84 L144 62" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="112" cy="58" r="4.5" fill="#fff"/><circle cx="144" cy="58" r="4.5" fill="#fff"/><g class="beyes"><circle cx="119" cy="110" r="3.4" fill="#fff"/><circle cx="137" cy="110" r="3.4" fill="#fff"/></g><path class="bmouth" d="M123 121 Q128 125 133 121" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>`;
 function budMount() {
-  if (!budOn() || ui.sheet) { if (bud.el) bud.el.style.display = 'none'; return; }
+  if (!budOn() || ui.sheet) { if (bud.el) bud.el.style.display = 'none'; if (!budOn()) document.body.classList.remove('budpad'); return; }
   if (!bud.el) {
     const el = document.createElement('div'); el.id = 'bud'; el.innerHTML = `<div class="bsay" role="status" aria-live="polite"></div><button class="bbody" aria-label="דבי">${BUD_SVG}</button>`; document.body.appendChild(el); bud.el = el;
     let st = null; const B = el.querySelector('.bbody');
@@ -1435,8 +1454,12 @@ function budMount() {
     B.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 8) st.moved = true; if (st.moved) { el.style.left = Math.max(4, Math.min(innerWidth - 70, st.ox + dx)) + 'px'; el.style.top = Math.max(40, Math.min(innerHeight - 150, st.oy + dy)) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; } });
     B.addEventListener('pointerup', () => { if (!st) return; const m = st.moved, long = Date.now() - st.t > 600; st = null; if (m) { bud.pos = { l: el.offsetLeft, t: el.offsetTop }; try { localStorage.setItem('kav-bud-pos', JSON.stringify(bud.pos)); } catch (e) {} return; } if (long) return budMenu(); budTap(); });
   }
-  bud.el.style.display = ''; if (bud.pos) { bud.el.style.left = Math.min(bud.pos.l, innerWidth - 70) + 'px'; bud.el.style.top = Math.min(bud.pos.t, innerHeight - 150) + 'px'; bud.el.style.right = 'auto'; bud.el.style.bottom = 'auto'; }
+  bud.el.style.display = ''; document.body.classList.add('budpad'); if (bud.pos) { bud.el.style.left = Math.min(bud.pos.l, innerWidth - 70) + 'px'; bud.el.style.top = Math.min(bud.pos.t, innerHeight - 150) + 'px'; bud.el.style.right = 'auto'; bud.el.style.bottom = 'auto'; }
 }
+let budScT = null;
+addEventListener('scroll', () => { if (!bud.el || bud.el.style.display === 'none') return; bud.el.classList.add('dim'); clearTimeout(budScT); budScT = setTimeout(() => bud.el && bud.el.classList.remove('dim'), 1100); }, { passive: true, capture: true });
+document.addEventListener('click', e => { if (!bud.el) return; const b = bud.el.querySelector('.bsay'); if (b && b.classList.contains('on') && !e.target.closest('#bud .bact, #bud .bmenu') && e.target.closest('#bud .bsay')) b.classList.remove('on'); });
+const budHush = () => { const b = bud.el?.querySelector('.bsay'); if (b) b.classList.remove('on'); };
 function budMood(m) { if (!bud.el) return; bud.el.dataset.m = m; clearTimeout(bud.mt); bud.mt = setTimeout(() => { if (bud.el) bud.el.dataset.m = ''; }, 2600); }
 function budSay(text, o = {}) {
   if (!budOn() || !bud.el || ui.sheet) return; const lvl = S().buddyTalk || 'mid';
@@ -1459,7 +1482,7 @@ function budScreen() {
       const top = [...hs].map(h => [h, streak(h)]).filter(x => score(x[0], val(t, x[0].id), t) < 1).sort((a, b) => b[1] - a[1])[0];
       budSay(`${g}. ${now.length ? `עכשיו זה הזמן של ${esc(now[0].name)}${now.length > 1 ? ` ועוד ${now.length - 1}` : ''}.` : `נשארו ${left} להיום.`}${top && top[1] > 2 ? ` אל תשבור את הרצף של ${esc(top[0].name)}, ${top[1]} ימים.` : ''}`, { force: true });
     });
-    if (ui.tab === 'insights') budOnce('ins', () => { const box = document.createElement('div'); try { box.innerHTML = iReport(habitsList(), rangeDates()); } catch (e) {} const f = [...box.querySelectorAll('.cell')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).find(x => x.length > 30); if (f) budSay(f.slice(0, 160), S().ai ? { act: 'aian', actL: 'ניתוח עומק' } : {}); });
+    if (ui.tab === 'insights') budOnce('ins', () => { const box = document.createElement('div'); try { box.innerHTML = iReport(habitsList(), rangeDates()); } catch (e) {} const f = [...box.querySelectorAll('.cell.find p')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).find(x => x.length > 30); if (f) budSay(f.slice(0, 160), S().ai ? { act: 'aian', actL: 'ניתוח עומק' } : {}); });
     if (ui.tab === 'calendar') budOnce('cal', () => { const best = [...Array(30)].map((_, i) => addDays(t, -i)).map(d => [d, dayScore(d)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0]; if (best && best[1] >= 1) budSay(`היום הכי טוב שלך החודש: ${fmtDate(best[0])}. לחיצה על יום מראה מה קרה בו.`); });
   }, 700);
 }
@@ -1560,7 +1583,7 @@ function sRestore() {
 }
 function whenHtml(d) {
   return `  <p class="gh">מתי ביום</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${PARTS.map(([k, l]) => `<button data-act="dpart" data-v="${k}" aria-pressed="${(d.part || 'any') === k}">${l}</button>`).join('')}</div></div></div>
-  <p class="gh">תזכורת</p><div class="group">${(() => { const u = store.habits[d.id] ? usualTime(d) : null; if (!u) return ''; const sug = minTxt(Math.round((u.m - 15) / 5) * 5); return `<div class="cell"><span class="grow"><span>בדרך כלל אתה עושה את זה בסביבות ${u.txt}</span><small>לפי ${u.n} הפעמים האחרונות</small></span>${d.remind !== sug ? `<button class="pill" data-act="remsug" data-v="${sug}">תזכורת ל־${sug}</button>` : ''}</div>`; })()}<div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:100px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
+  <p class="gh">תזכורת</p><div class="group">${(() => { const u = store.habits[d.id] ? usualTime(d) : null; if (!u) return ''; const sug = minTxt(Math.round((u.m - 15) / 5) * 5); return `<div class="cell"><span class="grow"><span>בדרך כלל אתה עושה את זה בסביבות ${u.txt}</span><small>לפי ${u.n} הפעמים האחרונות</small></span>${d.remind !== sug ? `<button class="pill" data-act="remsug" data-v="${sug}">תזכורת ל־${sug}</button>` : ''}</div>`; })()}<div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:128px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
   <p class="gh">ימים</p><div class="group"><div class="cell"><div class="seg" style="width:100%"><button data-act="dfreq" data-v="days" aria-pressed="${!isWeekly(d)}">בימים קבועים</button><button data-act="dfreq" data-v="week" aria-pressed="${isWeekly(d)}">כמה פעמים בשבוע</button></div></div>${isWeekly(d) ? `<div class="cell"><span class="grow">כמה פעמים בשבוע?</span><div class="stepper"><button data-act="dperweek" data-v="-1" aria-label="פחות">${ICON('M6 12h12', 16, 2.4)}</button><i></i><span class="n" style="min-width:34px;text-align:center;font-weight:600">${d.perWeek || 3}</span><i></i><button data-act="dperweek" data-v="1" aria-label="יותר">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div></div><p class="small" style="padding:0 16px 8px">אפשר לסמן בכל אחד מהימים שמסומנים למטה. הרצף נמדד בשבועות.</p>` : ''}<div class="wd">${WDS.map((w, i) => { const off = false; return `<button data-act="dday" data-v="${i}" aria-pressed="${!off && d.days[i]}" ${off ? 'disabled' : ''} aria-label="יום ${WD[i]}">${w}</button>`; }).join('')}</div><div class="cell" style="padding-top:0"><div class="seg" style="width:100%"><button data-act="dpreset" data-v="all">כל יום</button><button data-act="dpreset" data-v="week">א׳–ה׳</button><button data-act="dpreset" data-v="alt">לסירוגין</button></div></div></div>
   ${S().shabbat ? `<p class="small" style="margin:8px 16px 0">ש׳ כוללת גם חגים. בימים בלי הרגלים מתוכננים אין מה לסמן, והרצף נשמר.</p>` : ''}`;
 }
@@ -1620,7 +1643,7 @@ function render() {
   chartObs.disconnect(); charts.forEach(c => { const el = document.getElementById(c.id); if (el) chartObs.observe(el); }); Object.keys(stocks).forEach(id => { const el = document.getElementById(id); if (el) chartObs.observe(el); }); drawCharts(); drawStocks();
 }
 function refresh() { if (ui.sheet) renderSheet(); render(); }
-function go(tab) { setTimeout(budScreen, 50); ui.tab = tab; if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); render(); scrollTo(0, 0); }
+function go(tab) { budHush(); setTimeout(budScreen, 50); ui.tab = tab; if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); render(); scrollTo(0, 0); }
 
 /* ---------- value changes ---------- */
 function nodeAt(hid) { const n = document.querySelector(`${ui.sheet ? '#panel' : '#view'} [data-row="${hid}"] .node`); if (!n) return null; const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
@@ -2000,11 +2023,12 @@ function indexFull(hs) {
   const t = todayS(), start = hs.reduce((m, h) => (h.created || t) < m ? h.created : m, t), out = []; let I = 100;
   for (let d = start; d <= t && out.length < 4000; d = addDays(d, 1)) {
     const r = dayRate(d, hs), done = hs.filter(h => scheduled(h, d) && SUCC(h, d)).length;
-    if (r != null && !(d === t && r < .5)) I *= 1 + K_IDX * (r - .5);
+    if (r != null && !(d === t && r < IDX_BASE)) I *= 1 + .02 * (r >= IDX_BASE ? (r - IDX_BASE) / (1 - IDX_BASE) : (r - IDX_BASE) / IDX_BASE);
     out.push({ d, v: I, r, vol: done });
   }
   return out;
 }
+const IDX_BASE = .7;
 function idxRange(hs) { const full = indexFull(hs), rd = rangeDates(), f = rd[0], i0 = Math.max(0, full.findIndex(x => x.d >= f)); return { full, ser: full.slice(i0), prev: i0 > 0 ? full[i0 - 1].v : 100 }; }
 function idxStats(ser, prev, full) {
   const v = ser.map(x => x.v), last = v[v.length - 1], base = prev ?? v[0];
@@ -2077,20 +2101,20 @@ function iIndex(hs, dates) {
   <div class="card" style="margin-top:${focus ? 4 : 12}px;padding-bottom:10px${focus ? ';--c:' + colorOf(focus) : ''}">
     <p class="small" data-sd="c-stock">${esc(idle)}</p>
     <div class="cv" style="margin-top:2px"><span data-sv="c-stock">${st.last.toFixed(2)}</span></div>
-    <p class="n ${cc}" data-sc="c-stock" style="font-size:15px;font-weight:600">${sgn(+(st.chg).toFixed(2))} (${sgn(+(st.pct * 100).toFixed(1))}%)</p>
+    <p class="n ${cc}" data-sc="c-stock" dir="ltr" style="font-size:15px;font-weight:600;text-align:right">${sgn(+(st.chg).toFixed(2))} (${sgn(+(st.pct * 100).toFixed(1))}%)</p>
     ${stockBox('c-stock', ser, { base: prev, candles: ui.candles, ma: ui.sma, volume: ui.svol, idle, label: 'מדד ההרגלים לאורך הטווח' })}
     <div class="seg" style="margin-top:10px">${TF.map(([k, l]) => `<button data-act="range" data-v="${k}" aria-pressed="${ui.range === k}">${l}</button>`).join('')}</div>
     <div class="fp" style="margin-top:10px"><button data-act="candles" data-v="0" aria-pressed="${!ui.candles}">קו</button><button data-act="candles" data-v="1" aria-pressed="${!!ui.candles}">נרות שבועיים</button><button data-act="sma" aria-pressed="${!!ui.sma}" style="--c:#FFD60A"><i></i>ממוצע נע</button><button data-act="svol" aria-pressed="${!!ui.svol}">נפח</button></div>
   </div>
   <div class="stat4" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-    <div><b class="n">${st.hi.toFixed(1)}</b><small>שיא בטווח</small></div><div><b class="n">${st.lo.toFixed(1)}</b><small>שפל בטווח</small></div><div><b class="n ${st.fromAth > -.001 ? 'up' : ''}">${st.fromAth > -.001 ? 'בשיא' : (st.fromAth * 100).toFixed(1) + '%'}</b><small>מהשיא של כל הזמנים</small></div>
-    <div><b class="n down">−${(st.dd * 100).toFixed(1)}%</b><small>ירידה מקסימלית</small></div><div><b class="n">${st.vol.toFixed(2)}%</b><small>תנודתיות יומית</small></div><div><b class="n ${st.m14 == null ? '' : st.m14 >= 0 ? 'up' : 'down'}">${st.m14 == null ? '—' : sgn(+(st.m14 * 100).toFixed(1)) + '%'}</b><small>מומנטום 14 יום</small></div>
-    <div><b class="n up">${st.green}</b><small>ימים ירוקים</small></div><div><b class="n down">${st.red}</b><small>ימים אדומים</small></div><div><b class="n">${st.green + st.red ? Math.round(st.green / (st.green + st.red) * 100) : 0}%</b><small>יחס ירוק</small></div>
+    <div><b dir="ltr" class="n">${st.hi.toFixed(1)}</b><small>שיא בטווח</small></div><div><b dir="ltr" class="n">${st.lo.toFixed(1)}</b><small>שפל בטווח</small></div><div><b dir="ltr" class="n ${st.fromAth > -.001 ? 'up' : ''}">${st.fromAth > -.001 ? 'בשיא' : (st.fromAth * 100).toFixed(1) + '%'}</b><small>מהשיא של כל הזמנים</small></div>
+    <div><b dir="ltr" class="n down">−${(st.dd * 100).toFixed(1)}%</b><small>ירידה מקסימלית</small></div><div><b dir="ltr" class="n">${st.vol.toFixed(2)}%</b><small>תנודתיות יומית</small></div><div><b dir="ltr" class="n ${st.m14 == null ? '' : st.m14 >= 0 ? 'up' : 'down'}">${st.m14 == null ? '—' : sgn(+(st.m14 * 100).toFixed(1)) + '%'}</b><small>מומנטום 14 יום</small></div>
+    <div><b dir="ltr" class="n up">${st.green}</b><small>ימים ירוקים</small></div><div><b dir="ltr" class="n down">${st.red}</b><small>ימים אדומים</small></div><div><b dir="ltr" class="n">${st.green + st.red ? Math.round(st.green / (st.green + st.red) * 100) : 0}%</b><small>יחס ירוק</small></div>
   </div>
-  <p class="small" style="margin:10px 6px 0">איך זה עובד: המדד מתחיל ב־100. יום מוצלח מעלה אותו עד 2%, ויום חלש מוריד עד 2%. ימי שבת וימים בלי הרגלים לא מזיזים אותו.</p>`;
+  <p class="small" style="margin:10px 6px 0">איך זה עובד: המדד מתחיל ב־100. יום מעל 70% מעלה אותו, עד 2% ביום מושלם, ויום מתחת ל־70% מוריד אותו, עד 2%. ימי שבת וימים בלי הרגלים לא מזיזים אותו.</p>`;
   if (!focus) {
     const rows = hs.map(h => { const r = idxRange([h]); if (r.ser.length < 2) return null; const s2 = idxStats(r.ser, r.prev, r.full); return { h, r, s: s2 }; }).filter(Boolean).sort((a, b) => b.s.pct - a.s.pct);
-    out += `<p class="gh">רשימת מעקב</p><div class="group">${rows.map(x => `<button class="cell" data-act="stock" data-v="${x.h.id}" style="--c:${colorOf(x.h)}"><span class="grow"><span style="display:flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:50%;background:var(--c)"></i>${esc(x.h.name)}</span><small class="n">${x.s.last.toFixed(1)} · שיא ${x.s.hi.toFixed(1)}</small></span>${spark(x.r.ser, x.s.pct >= 0)}<span class="n" style="min-width:66px;text-align:center;padding:4px 6px;border-radius:7px;font-size:13px;font-weight:600;color:#fff;background:${x.s.pct >= 0 ? '#30d158' : '#ff453a'}">${x.s.pct >= 0 ? '+' : '−'}${Math.abs(x.s.pct * 100).toFixed(1)}%</span></button>`).join('')}</div>`;
+    out += `<p class="gh">רשימת מעקב</p><div class="group">${rows.map(x => `<button class="cell" data-act="stock" data-v="${x.h.id}" style="--c:${colorOf(x.h)}"><span class="grow"><span style="display:flex;align-items:center;gap:8px"><i style="width:8px;height:8px;border-radius:50%;background:var(--c)"></i>${esc(x.h.name)}</span><small class="n">${x.s.last.toFixed(1)} · שיא ${x.s.hi.toFixed(1)}</small></span>${spark(x.r.ser, x.s.pct >= 0)}<span class="n" dir="ltr" style="min-width:66px;text-align:center;padding:4px 6px;border-radius:7px;font-size:13px;font-weight:600;color:#fff;background:${x.s.pct >= 0 ? '#30d158' : '#ff453a'}">${x.s.pct >= 0 ? '+' : '−'}${Math.abs(x.s.pct * 100).toFixed(1)}%</span></button>`).join('')}</div>`;
     const top = rows.slice(0, 5).map(x => ({ name: x.h.name, color: colorOf(x.h), ser: x.r.ser.map(y => ({ d: y.d, v: y.v / x.r.prev * 100 })) }));
     const L = Math.min(...top.map(t => t.ser.length)); top.forEach(t => t.ser = t.ser.slice(-L));
     if (top.length > 1 && L > 2) out += `<p class="gh">השוואת הרגלים</p><div class="card"><p class="small" data-sd="c-cmp">כולם מנורמלים ל־100 בתחילת הטווח</p>${stockBox('c-cmp', top[0].ser, { cmpSeries: top, label: 'השוואת מדדי הרגלים', h: 180, idle: 'כולם מנורמלים ל־100 בתחילת הטווח' })}<div class="leg">${top.map(t => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')}</div></div>`;
@@ -2180,7 +2204,7 @@ function treeSvg(p, recent, o = {}) {
     T.roots.forEach(r => { const f = clamp01(G * 3 - r.b); if (f > 0) s += line(quadPart({ x: r.x, y: r.y, cx: r.cx, cy: r.cy, ex: r.ex, ey: r.ey }, f), .35 + G * .7, .3, k++ * .05); });
     const thick = .45 + G * 1.1;
     T.B.forEach(b0 => { const f = clamp01(clock - b0.birth); if (f <= 0) return; const b = W > .02 ? { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } : b0; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); s += line(quadPart(b, f), Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), Math.max(.45, 1 - b.depth * .05), b.birth * .12); });
-    const leafK = (season === 'winter' ? .45 : season === 'autumn' ? .75 : 1) * (1 - W * .9);
+    const leafK = (season === 'winter' ? .8 : season === 'autumn' ? .85 : 1) * (1 - W * .9);
     if (recent >= .35 && G > .12 && leafK > .05) { const step = Math.max(1, Math.round(1 / leafK)); const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? step : step * 2) === 0).slice(0, 420).map(l => { const b0 = T.B[l.i]; return W > .02 ? { ...l, _b: { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } } : l; }); lv.forEach((l, i) => { const b = l._b || T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="${ink}" stroke-width=".55" opacity=".8" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
     s += treeExtras(T, clock, G, deco, season, W, ink, anim);
   }
@@ -2193,14 +2217,14 @@ function summaryData(k, v) {
   const ds = periodDates(k, v), hs = habitsList(); const rates = ds.map(d => dayRate(d, hs)), vals = rates.filter(x => x != null);
   let marks = 0, words = 0, jd = 0; const moods = [];
   ds.forEach(d => { const day = store.days[d]; if (!day) return; hs.forEach(h => { if (scheduled(h, d) && score(h, val(d, h.id), d) >= 1) marks++; }); if (day.journal) { jd++; words += day.journal.trim().split(/\s+/).length; } if (day.mood != null) moods.push(day.mood); });
-  let run = 0, bestRun = 0; rates.forEach(r => { if (r == null) return; if (r >= 1) { run++; bestRun = Math.max(bestRun, run); } else run = 0; });
+  let run = 0, bestRun = 0; rates.forEach(r => { if (r == null) return; if (r >= GOOD) { run++; bestRun = Math.max(bestRun, run); } else run = 0; });
   const per = hs.map(h => ({ h, r: habitRate(h, ds).r, n: habitRate(h, ds).n })).filter(x => x.n).sort((a, b) => b.r - a.r);
-  return { ds, rate: mean(vals), perfect: vals.filter(x => x >= 1).length, marks, words, jd, mood: mean(moods), bestRun, top: per[0], per, rates };
+  return { ds, rate: mean(vals), perfect: vals.filter(x => x >= GOOD).length, marks, words, jd, mood: mean(moods), bestRun, top: per[0], per, rates };
 }
 function monthCard(t) {
   const dd = parse(t); if (dd.getDate() > 3) return ''; const pm = ymd(new Date(dd.getFullYear(), dd.getMonth() - 1, 1)).slice(0, 7);
   if (S().moSeen === pm || !habitsList().length) return ''; const sd2 = summaryData('month', pm); if (sd2.rate == null) return '';
-  return `<div class="group" style="margin-top:12px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#FF375F">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>הסיכום של ${MON[+pm.slice(5) - 1]} מוכן</span><small>${Math.round(sd2.rate * 100)}% ביצוע · ${sd2.perfect} ימים מושלמים</small></span><button class="pill" data-act="summary" data-k="month" data-v="${pm}">לצפייה</button></div><button class="cell" style="justify-content:center;color:var(--l2);font-size:14px;min-height:36px" data-act="moseen" data-v="${pm}">הסתר</button></div>`;
+  return `<div class="group" style="margin-top:12px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#FF375F">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>הסיכום של ${MON[+pm.slice(5) - 1]} מוכן</span><small>${Math.round(sd2.rate * 100)}% ביצוע · ${sd2.perfect} ימים טובים</small></span><button class="pill" data-act="summary" data-k="month" data-v="${pm}">לצפייה</button></div><button class="cell" style="justify-content:center;color:var(--l2);font-size:14px;min-height:36px" data-act="moseen" data-v="${pm}">הסתר</button></div>`;
 }
 function sSummary() {
   const { sk, sv } = ui.sheet, D = summaryData(sk, sv), title = sk === 'year' ? `השנה שלך ב־${sv}` : `${MON[+sv.slice(5) - 1]} ${sv.slice(0, 4)}`;
@@ -2208,7 +2232,7 @@ function sSummary() {
   const g = growth(), heatStart = parse(D.ds[0]).getDay();
   return `<div class="snav"><span></span><h2>${title}</h2><button class="link e" data-act="close">סיום</button></div>
   <div style="text-align:center;margin:8px 0 6px"><div class="n" style="font-size:64px;font-weight:800;color:var(--acc);line-height:1">${Math.round(D.rate * 100)}%</div><p class="small">ביצוע ממוצע</p></div>
-  <div class="stat4"><div><b>${D.marks}</b><small>סימונים</small></div><div><b>${D.perfect}</b><small>ימים מושלמים</small></div><div><b>${D.bestRun}</b><small>רצף מושלם</small></div><div><b>${D.mood == null ? '—' : D.mood.toFixed(1)}</b><small>מצב רוח</small></div></div>
+  <div class="stat4"><div><b>${D.marks}</b><small>סימונים</small></div><div><b>${D.perfect}</b><small>ימים טובים</small></div><div><b>${D.bestRun}</b><small>רצף ימים טובים</small></div><div><b>${D.mood == null ? '—' : D.mood.toFixed(1)}</b><small>מצב רוח</small></div></div>
   ${D.top ? `<div class="group" style="margin-top:12px"><div class="cell" style="--c:${colorOf(D.top.h)}"><span class="tile">${ICON(STAR, 16, 2.2)}</span><span class="grow"><span>ההרגל של ה${sk === 'year' ? 'שנה' : 'חודש'}: ${esc(D.top.h.name)}</span><small>${Math.round(D.top.r * 100)}% ביצוע</small></span></div>${D.jd ? `<div class="cell"><span class="tile" style="--c:#8e8e93">${ICON('M6 4h9l3 3v13H6zM9 10h6M9 14h6', 16, 2)}</span><span class="grow"><span>${D.jd} ימים ביומן</span><small>${D.words.toLocaleString('he-IL')} מילים</small></span></div>` : ''}</div>` : ''}
   <p class="gh">כל יום</p><div class="card"><div class="heat">${'<i style="visibility:hidden"></i>'.repeat(heatStart)}${D.rates.map((r, i) => `<i title="${fmtDate(D.ds[i])}" style="${r == null ? '' : `background:var(--acc);opacity:${(.15 + r * .85).toFixed(2)}`}"></i>`).join('')}</div></div>
   <p class="gh">לפי הרגל</p><div class="group">${D.per.map(p => `<div class="cell hb" style="--c:${colorOf(p.h)};display:block"><div class="t"><span>${esc(p.h.name)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(p.r * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.r * 100)}%"></i></div></div>`).join('')}</div>
@@ -2217,7 +2241,7 @@ function sSummary() {
 }
 async function shareSummary() {
   const { sk, sv } = ui.sheet, D = summaryData(sk, sv), title = sk === 'year' ? `השנה שלי ב־${sv}` : `${MON[+sv.slice(5) - 1]} ${sv.slice(0, 4)}`;
-  const txt = `${title} ב־Debi 🌱\n${Math.round((D.rate || 0) * 100)}% ביצוע · ${D.perfect} ימים מושלמים · ${D.marks} סימונים${D.top ? `\nההרגל המוביל: ${D.top.h.name} (${Math.round(D.top.r * 100)}%)` : ''}${D.bestRun > 1 ? `\nרצף מושלם: ${D.bestRun} ימים` : ''}`;
+  const txt = `${title} ב־Debi 🌱\n${Math.round((D.rate || 0) * 100)}% ביצוע · ${D.perfect} ימים טובים · ${D.marks} סימונים${D.top ? `\nההרגל המוביל: ${D.top.h.name} (${Math.round(D.top.r * 100)}%)` : ''}${D.bestRun > 1 ? `\nרצף ימים טובים: ${D.bestRun} ימים` : ''}`;
   try { const SH = CP().Share; if (SH) { await SH.share({ title, text: txt }); return; } } catch (e) {}
   try { await navigator.clipboard.writeText(txt); toast('הסיכום הועתק'); } catch (e) { toast('לא הצלחתי לשתף'); }
 }
@@ -2260,7 +2284,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 19; /* KAV-WEB-VERSION */
+const WEB_V = 20; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
