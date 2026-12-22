@@ -676,11 +676,28 @@ function habitRow(h, d, prev, last) {
   return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b>${esc(h.name)}</b><small>${sub(h, d)}</small></button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
 const mxOf = (d, key) => { const x = store.days[d]?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
+function depIsX(h, dep, d) {
+  if (!dep) return false; const [k, o] = String(dep).split(':'), key = k === 'main' ? h.id : h.id + '.' + k, F = k === 'main' ? h : (h.fields || []).find(x => x.id === k);
+  if (!F) return false; if (o != null && o !== '') return mxOf(d, key).includes(o); return F.type === 'check' && val(d, key) === false;
+}
+const depOff = (h, f, d) => !!f.dep && depIsX(h, f.dep, d);
+function depClear(hid, d) {
+  const h = store.habits[String(hid).split('.')[0]]; if (!h || !(h.fields || []).length) return; const dy = store.days[d]; if (!dy) return; let ch = 0;
+  h.fields.forEach(f => { const k = h.id + '.' + f.id; if (depOff(h, f, d) && dy.v[k] !== undefined) { delete dy.v[k]; ch++; } });
+  if (ch) { saveDay(d); render(); if (ui.sheet) renderSheet(); }
+}
+function depChoices(f) {
+  const out = [['', 'אף פעם']], d = draft;
+  if (d.type === 'check') out.push(['main', `כשמסמנים ✗ ב"${d.name || 'ההרגל'}"`]);
+  if (d.type === 'multi' && d.mx) (d.options || []).forEach(o => out.push(['main:' + o, `כשמסמנים ✗ ב"${o}"`]));
+  (d.fields || []).forEach(g => { if (g.id === f.id) return; const n = g.name || TYPES[g.type].n; if (g.type === 'check') out.push([g.id, `כשמסמנים ✗ ב"${n}"`]); if (g.type === 'multi' && g.mx) (g.options || []).forEach(o => out.push([g.id + ':' + o, `כשמסמנים ✗ ב"${o}"`])); });
+  return out;
+}
 const xOff = (h, d) => h.type === 'check' && h.xoff !== false && val(d, h.id) === false;
 function fieldsHtml(h, d) {
   if (!h.fields || !h.fields.length) return '';
   if (xOff(h, d)) return '';
-  return `<div class="flds">${h.fields.map(f => { const F = { ...f, id: h.id + '.' + f.id, name: f.name || TYPES[f.type].n }, tr = trail(F, d), ex = expand(F, d); return `<div class="frow"><div class="fhead"><span class="flbl">${esc(F.name)}</span><span class="fval n">${fval(F, d)}</span>${tr}</div>${ex ? `<div class="fexp">${ex}</div>` : ''}</div>`; }).join('')}</div>`;
+  return `<div class="flds">${h.fields.filter(f => !depOff(h, f, d)).map(f => { const F = { ...f, id: h.id + '.' + f.id, name: f.name || TYPES[f.type].n }, tr = trail(F, d), ex = expand(F, d); return `<div class="frow"><div class="fhead"><span class="flbl">${esc(F.name)}</span><span class="fval n">${fval(F, d)}</span>${tr}</div>${ex ? `<div class="fexp">${ex}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 function lineList(hs, d) {
   const list = sortDay(hs); let out = '', cur = null, prev;
@@ -1247,6 +1264,7 @@ function sField(f) {
   <p class="gh">סוג השדה</p><div class="types">${all.map(typeBtn).join('')}</div>
   ${rows.length ? `<p class="gh">הגדרות</p><div class="group">${rows.join('')}</div>` : ''}
   ${goalEditor(f)}
+  ${(() => { const ch = depChoices(f); if (ch.length < 2) return ''; return `<p class="gh">מתי לכבות את השדה הזה</p><div class="group">${ch.map(([k, l]) => `<button class="cell" data-act="fdep" data-v="${esc(k)}" aria-pressed="${(f.dep || '') === k}"><span class="grow">${esc(l)}</span>${(f.dep || '') === k ? `<span style="color:var(--acc)">${ICON(CHECK, 17, 2.6)}</span>` : ''}</button>`).join('')}</div><p class="small" style="margin:6px 6px 0">כשהשדה כבוי, הוא נעלם מהכרטיס באותו יום, הערך שלו נמחק והוא לא נספר בהצלחה.</p>`; })()}
   ${draft.combo === 'avg' ? `<p class="gh">משקל</p><div class="group"><div class="cell"><label class="grow" for="f-w">כמה השדה הזה שווה (הראשי = 100, אפס = לא נספר)</label><input id="f-w" class="tin n" type="number" min="0" max="500" step="10" data-act="fw" value="${f.w ?? 100}"></div></div>` : (draft.combo || 'primary') === 'primary' ? '<p class="small" style="margin:8px 16px 0">היעד של השדה יחול רק אם תבחר "ממוצע משוקלל" או "כולם יחד" בהרגל.</p>' : ''}
   <div class="group" style="margin-top:24px"><button class="cell red" style="justify-content:center" data-act="fdel">הסרת השדה</button></div>
   <div style="margin-top:16px"><button class="btn" data-act="fback">סיום</button></div></div>`;
@@ -1377,12 +1395,13 @@ document.addEventListener('click', e => {
   const a = el.dataset.act, hid = el.dataset.h, d = el.dataset.d, v = el.dataset.v, h = store.habits[hid];
   switch (a) {
     case 'toggle': return setVal(d, hid, val(d, hid) === true ? null : true);
-    case 'xmark': { const h0 = store.habits[hid], nv = val(d, hid) === false ? null : false; if (nv === false && h0 && h0.xoff !== false && (h0.fields || []).length) { const dy = dayOf(d); h0.fields.forEach(f => delete dy.v[hid + '.' + f.id]); } return setVal(d, hid, nv); }
+    case 'xmark': { const h0 = store.habits[hid], nv = val(d, hid) === false ? null : false; if (nv === false && h0 && h0.xoff !== false && (h0.fields || []).length) { const dy = dayOf(d); h0.fields.forEach(f => delete dy.v[hid + '.' + f.id]); } setVal(d, hid, nv); return depClear(hid, d); }
     case 'dxoff': draft.xoff = draft.xoff === false ? true : false; return renderSheet();
     case 'set': { const F = resolve(hid).f, x = /^\d+$/.test(v) && F && ['rating', 'mood'].includes(F.type) ? +v : v; return setVal(d, hid, val(d, hid) === x ? null : x); }
     case 'inc': return setVal(d, hid, Math.max(0, (+val(d, hid) || 0) + +v) || null);
     case 'multi': { const cur = [...(val(d, hid) || [])], i = cur.indexOf(v); i < 0 ? cur.push(v) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
-    case 'mxv': case 'mxx': { const cur = [...(val(d, hid) || [])], X = [...mxOf(d, hid)], on = a === 'mxv' ? cur : X, off = a === 'mxv' ? X : cur, i = on.indexOf(v); i < 0 ? on.push(v) : on.splice(i, 1); const j = off.indexOf(v); if (j >= 0) off.splice(j, 1); const dy = dayOf(d); if (X.length) dy.v[hid + '~x'] = X; else delete dy.v[hid + '~x']; return setVal(d, hid, cur.length ? cur : null, false, true); }
+    case 'mxv': case 'mxx': { const cur = [...(val(d, hid) || [])], X = [...mxOf(d, hid)], on = a === 'mxv' ? cur : X, off = a === 'mxv' ? X : cur, i = on.indexOf(v); i < 0 ? on.push(v) : on.splice(i, 1); const j = off.indexOf(v); if (j >= 0) off.splice(j, 1); const dy = dayOf(d); if (X.length) dy.v[hid + '~x'] = X; else delete dy.v[hid + '~x']; setVal(d, hid, cur.length ? cur : null, false, true); return depClear(hid, d); }
+    case 'fdep': { const o = edT(); if (v) o.dep = v; else delete o.dep; return renderSheet(); }
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'slip': return setVal(d, hid, val(d, hid) === 'slip' ? null : 'slip');
@@ -1627,7 +1646,7 @@ function fieldScore(h, v) {
 function score(h, v, d) {
   const p = fieldScore(h, v);
   if (!h.fields || !h.fields.length || d === undefined || !h.combo || h.combo === 'primary') return p;
-  const parts = [{ s: p, w: 100 }].concat(h.fields.map(f => ({ s: fieldScore(f, val(d, h.id + '.' + f.id)), w: f.w ?? 100 })).filter(x => x.w > 0));
+  const parts = [{ s: p, w: 100 }].concat(h.fields.filter(f => !depOff(h, f, d)).map(f => ({ s: fieldScore(f, val(d, h.id + '.' + f.id)), w: f.w ?? 100 })).filter(x => x.w > 0));
   if (h.combo === 'all') return Math.min(...parts.map(x => x.s));
   const W = parts.reduce((a, x) => a + x.w, 0); return W ? parts.reduce((a, x) => a + x.s * x.w, 0) / W : p;
 }
@@ -1960,7 +1979,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 10; /* KAV-WEB-VERSION */
+const WEB_V = 11; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
