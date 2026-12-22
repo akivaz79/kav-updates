@@ -289,6 +289,20 @@ body.demo #view{padding-top:38px}
 .stat4 b{display:block;font-family:var(--r);font-size:18px}
 .stat4 small{font-size:11px;color:var(--l2)}
 .tree-card{display:block;width:100%;padding:16px 12px 14px;background:#000;border:.5px solid #1c1c1e;text-align:right;overflow:hidden}
+.tree-card{position:relative}.tree-open{display:block;width:100%;text-align:right;color:inherit}
+.tsky{position:relative;border-radius:14px;margin:-6px -2px 0;padding-top:6px;cursor:pointer;overflow:hidden}
+.sky-night .tsky{background:radial-gradient(120% 80% at 50% 0%,#0b1230 0%,#000 70%)}.sky-dawn .tsky{background:linear-gradient(to top,rgba(255,159,10,.16),rgba(255,55,95,.06) 45%,transparent 75%)}.sky-dusk .tsky{background:linear-gradient(to top,rgba(191,90,242,.14),rgba(255,159,10,.06) 50%,transparent 80%)}
+.star{position:absolute;width:var(--z);height:var(--z);border-radius:50%;background:#fff;opacity:.5;animation:twk 3.2s ease-in-out infinite}@keyframes twk{50%{opacity:.08}}
+.moon{position:absolute;top:10%;left:12%;width:22px;height:22px;border-radius:50%;box-shadow:-6px 2px 0 0 #f4f1d0;opacity:.85}
+.ffly{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFE45C;box-shadow:0 0 8px 3px rgba(255,214,10,.55);animation:ffm ease-in-out infinite alternate,ffb ease-in-out infinite alternate;pointer-events:none}
+@keyframes ffm{0%{transform:translate(0,0)}33%{transform:translate(14px,-10px)}66%{transform:translate(-10px,-18px)}100%{transform:translate(8px,6px)}}@keyframes ffb{from{opacity:.25}to{opacity:1}}
+.tshake.shaking{animation:tshk .7s cubic-bezier(.36,.07,.19,.97)}@keyframes tshk{20%{transform:rotate(-2deg)}40%{transform:rotate(1.8deg)}60%{transform:rotate(-1.2deg)}80%{transform:rotate(.6deg)}}.tshake{transform-origin:50% 100%}
+.petal{position:absolute;width:6px;height:4px;border-radius:50% 0;border:1px solid rgba(255,255,255,.8);animation:pfall 2.2s ease-in forwards;pointer-events:none}@keyframes pfall{to{transform:translate(var(--dx),170px) rotate(540deg);opacity:0}}
+.bud{animation:budp 3s ease-in-out infinite}@keyframes budp{50%{opacity:.45}}
+.flow{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:.45 1.45;stroke-dashoffset:1.45;opacity:0;filter:drop-shadow(0 0 3px currentColor);animation:flowA 1.2s ease-out forwards;animation-play-state:paused}
+.flowing .flow{animation-play-state:running}@keyframes flowA{0%{opacity:1;stroke-dashoffset:1.45}85%{opacity:1}100%{opacity:0;stroke-dashoffset:-.45}}
+.lhit{fill:transparent;cursor:pointer}
+.tlabel{position:absolute;top:8px;right:50%;transform:translate(50%,-6px);background:rgba(28,28,30,.92);border:.5px solid rgba(255,255,255,.12);padding:6px 12px;border-radius:12px;font-size:13px;white-space:nowrap;opacity:0;transition:all .25s;pointer-events:none}.tlabel.on{opacity:1;transform:translate(50%,0)}
 .tree-meta{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;padding:0 4px}
 .tree-meta b{display:block;font-size:17px;font-weight:700}
 .tree-meta small{font-size:13px;color:var(--l2)}
@@ -1694,6 +1708,7 @@ function render() {
   maybeTour(); setTimeout(budMount, 0);
   { let bn = document.getElementById('demobar'); document.body.classList.toggle('demo', !!ui.demo); if (ui.demo && !bn) { bn = document.createElement('button'); bn.id = 'demobar'; bn.dataset.act = 'demoexit'; bn.innerHTML = 'מצב הדגמה · <b>יציאה</b>'; document.body.appendChild(bn); } else if (!ui.demo && bn) bn.remove(); }
   v.innerHTML = ui.tab === 'calendar' ? vCalendar() : ui.tab === 'insights' ? vInsights() : ui.tab === 'settings' ? vSettings() : vToday();
+  if (treeIO) { treeIO.disconnect(); const tc = document.querySelector('.tree-card'); if (tc) treeIO.observe(tc); }
   chartObs.disconnect(); charts.forEach(c => { const el = document.getElementById(c.id); if (el) chartObs.observe(el); }); Object.keys(stocks).forEach(id => { const el = document.getElementById(id); if (el) chartObs.observe(el); }); drawCharts(); drawStocks();
 }
 function refresh() { if (ui.sheet) renderSheet(); render(); }
@@ -1714,6 +1729,7 @@ function setVal(d, hid, v, silent) {
   if (after >= 1 && before < 1 && d === todayS()) { const n = new Date(); day.t = { ...(day.t || {}), [h.id]: pad(n.getHours()) + ':' + pad(n.getMinutes()) }; saveDay(d); }
   if (after >= 1 && before < 1) checkMilestone(h);
   if (d === todayS()) setTimeout(checkStage, 600);
+  if (d === todayS() && after > before && String(hid).indexOf('.') < 0) ui.flowQ.add(h.id);
   refresh(); try { if (!silent) budReact(h, before, after, String(hid).indexOf('.') < 0 ? v : null, d); } catch (e) {} scheduleWidget(); scheduleReminders();
   if (!silent && ((before >= 1) !== (after >= 1) || (v == null && prevV !== undefined))) toast(after >= 1 ? `${h.name}: הושלם` : `${h.name}: עודכן`, () => setVal(d, hid, prevV ?? null, true));
   if (after >= 1 && before < 1) {
@@ -1838,6 +1854,8 @@ document.addEventListener('click', e => {
     case 'sma': ui.sma = !ui.sma; return render();
     case 'svol': ui.svol = !ui.svol; return render();
     case 'tree': return openSheet('tree');
+    case 'treetap': return treeTap();
+    case 'limb': return limbTap(v);
     case 'sw': S()[v] = !S()[v]; saveSettings(); render(); if (v === 'buddy' && S().buddy) { budMount(); budSay('היי! אני כאן. לחיצה עליי, וגם לחיצה ארוכה לתפריט. אפשר לגרור אותי לכל מקום.', { force: true, mood: 'happy' }); } return;
     case 'accent': S().accent = v; saveSettings(); return render();
     case 'csv': return copyCsv();
@@ -2207,26 +2225,26 @@ function checkStage() {
 function stageOf(p) { let i = 0; STAGES.forEach((s, k) => { if (p >= s[0]) i = k; }); return { i, name: STAGES[i][1], line: STAGES[i][2], next: STAGES[i + 1] }; }
 const treeCache = {};
 function buildTree(seed) {
-  if (treeCache[seed]) return treeCache[seed];
+  if (treeCache[seed + 'v2']) return treeCache[seed + 'v2'];
   const R = rng32(seed), B = []; let maxB = 0;
-  function grow(x, y, ang, len, depth, birth) {
+  function grow(x, y, ang, len, depth, birth, par = -1) {
     if (depth > 10 || B.length > 1600 || len < 3) return;
     const ex = x + Math.sin(ang) * len, ey = y - Math.cos(ang) * len, bend = (R() - .5) * len * .35;
     const cx = (x + ex) / 2 + Math.cos(ang) * bend, cy = (y + ey) / 2 + Math.sin(ang) * bend;
-    B.push({ x, y, ex, ey, cx, cy, depth, birth, kids: 0 }); maxB = Math.max(maxB, birth);
-    const me = B[B.length - 1];
+    B.push({ x, y, ex, ey, cx, cy, depth, birth, kids: 0, par }); maxB = Math.max(maxB, birth);
+    const me = B[B.length - 1], myI = B.length - 1;
     const k = depth === 0 ? 1 : depth < 2 ? 2 : R() < .28 ? 3 : 2;
     for (let i = 0; i < k; i++) {
       const spread = depth === 0 ? (R() - .5) * .2 : (k === 1 ? 0 : (i / (k - 1) - .5) * (.9 + R() * .5));
       const a2 = ang + spread + (R() - .5) * .35 - ang * .12, l2 = len * (depth === 0 ? .55 + R() * .1 : .68 + R() * .14);
       if (depth > 3 && R() < .08) continue;
-      me.kids++; grow(ex, ey, a2, l2, depth + 1, birth + 1 + R() * .6);
+      me.kids++; grow(ex, ey, a2, l2, depth + 1, birth + 1 + R() * .6, myI);
     }
   }
   grow(200, 380, (R() - .5) * .08, 92, 0, 0);
   const roots = []; for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6 - .5) * 2.2 + (R() - .5) * .3, l = 26 + R() * 34; roots.push({ x: 200, y: 380, ex: 200 + Math.sin(a) * l * 1.6, ey: 380 - Math.cos(a) * l * .55, cx: 200 + Math.sin(a) * l * .5, cy: 380 + l * .35, b: i * .15 }); }
   const leaves = []; B.forEach((b, i) => { if (b.depth >= 3) for (let j = 0; j < (b.kids === 0 ? 3 : 1); j++) leaves.push({ i, t: .55 + R() * .45, a: Math.atan2(b.ey - b.y, b.ex - b.x) + (R() - .5) * 2.4, s: 4.5 + R() * 4 }); });
-  return treeCache[seed] = { B, roots, leaves, maxB };
+  return treeCache[seed + 'v2'] = { B, roots, leaves, maxB };
 }
 function quadPart(b, f) { const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; return `M${b.x.toFixed(1)} ${b.y.toFixed(1)}Q${(b.x + (b.cx - b.x) * f).toFixed(1)} ${(b.y + (b.cy - b.y) * f).toFixed(1)} ${qx.toFixed(1)} ${qy.toFixed(1)}`; }
 function treeDeco() {
@@ -2266,7 +2284,16 @@ function treeSvg(p, recent, o = {}) {
   } else {
     T.roots.forEach(r => { const f = clamp01(G * 3 - r.b); if (f > 0) s += line(quadPart({ x: r.x, y: r.y, cx: r.cx, cy: r.cy, ex: r.ex, ey: r.ey }, f), .35 + G * .7, .3, k++ * .05); });
     const thick = .45 + G * 1.1;
-    T.B.forEach(b0 => { const f = clamp01(clock - b0.birth); if (f <= 0) return; const b = W > .02 ? { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } : b0; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); s += line(quadPart(b, f), Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), Math.max(.45, 1 - b.depth * .05), b.birth * .12); });
+    const hsL = o.preview || o.limbs === false ? [] : habitsList(), LH = {}, limbOf = new Int32Array(T.B.length).fill(-1), r7 = {};
+    if (hsL.length && G > .05) { const cnt = {}; T.B.forEach(b => { if (clamp01(clock - b.birth) >= 1) cnt[b.depth] = (cnt[b.depth] || 0) + 1; }); let L = 2; while (L < 5 && (cnt[L] || 0) < hsL.length) L++;
+      const lr = T.B.map((b, i) => i).filter(i => T.B[i].depth === L && clamp01(clock - T.B[i].birth) >= 1).sort((a, b) => T.B[a].ex - T.B[b].ex); lr.forEach((ri, k) => LH[ri] = hsL[k % hsL.length]);
+      T.B.forEach((b, i) => { let j = i; while (j >= 0 && T.B[j].depth > L) j = T.B[j].par; if (j >= 0 && LH[j]) limbOf[i] = j; });
+      const ds7 = [...Array(7)].map((_, k) => addDays(todayS(), -k - 1)); hsL.forEach(h => { const q = habitRate(h, ds7); r7[h.id] = q && q.n ? q.r : .5; }); }
+    const limbH = i => limbOf[i] >= 0 ? LH[limbOf[i]] : null;
+    T.B.forEach((b0, bi) => { const f = clamp01(clock - b0.birth); if (f <= 0) return; const lh = limbH(bi); const b = W > .02 ? { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } : b0; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); const bw = Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), bo = Math.max(.45, 1 - b.depth * .05); if (lh && W < .3) { const hr = r7[lh.id] ?? .5; s += line(quadPart(b, f), bw, bo, b.birth * .12).replace(`stroke="${ink}"`, `stroke="${hr >= .4 ? colorOf(lh) : '#8e8e93'}" data-h="${lh.id}"`).replace(`opacity="${bo.toFixed(2)}"`, `opacity="${(bo * (.55 + .45 * hr)).toFixed(2)}"`); } else s += line(quadPart(b, f), bw, bo, b.birth * .12); });
+    if (o.flow && o.flow.length && hsL.length) { o.flow.forEach(hid => { const h = hsL.find(x => x.id === hid); if (!h) return; const col = colorOf(h), set = new Set(); T.B.forEach((b, i) => { if (limbH(i) === h && clamp01(clock - b.birth) >= 1) { set.add(i); } }); const r0 = [...set].find(i => !set.has(T.B[i].par)); let j = r0 != null ? T.B[r0].par : -1; while (j >= 0) { set.add(j); j = T.B[j].par; } [...set].slice(0, 260).forEach(i => { const b = T.B[i]; s += `<path class="flow" d="${quadPart(b, 1)}" pathLength="1" stroke="${col}" style="color:${col};animation-delay:${(b.depth * .13).toFixed(2)}s"/>`; }); }); }
+    if (hsL.length && W < .5) { const tipsL = T.B.map((b, i) => i).filter(i => limbH(i) && clamp01(clock - T.B[i].birth) >= 1 && (T.B[i].kids === 0 || T.B[i].birth >= clock - 2.2)); tipsL.slice(0, 220).forEach((i, k) => { const b = T.B[i], h = limbH(i), hr = r7[h.id] ?? .5, c = hr >= .4 ? colorOf(h) : '#8e8e93', rr = 1.6 + hr * 1.6; s += `<circle cx="${b.ex.toFixed(1)}" cy="${b.ey.toFixed(1)}" r="${(rr * 2.2).toFixed(1)}" fill="${c}" opacity="${(.12 + hr * .18).toFixed(2)}"/><circle class="bud" cx="${b.ex.toFixed(1)}" cy="${b.ey.toFixed(1)}" r="${rr.toFixed(1)}" fill="${c}" opacity="${(.55 + hr * .45).toFixed(2)}" style="animation-delay:${(k * .17 % 3).toFixed(2)}s"/>`; }); }
+    if (hsL.length) Object.entries(LH).forEach(([ri, h]) => { const b = T.B[ri]; s += `<circle class="lhit" cx="${b.ex.toFixed(1)}" cy="${b.ey.toFixed(1)}" r="16" data-act="limb" data-v="${h.id}"/>`; });
     const leafK = (season === 'winter' ? .8 : season === 'autumn' ? .85 : 1) * (1 - W * .9);
     if (recent >= .35 && G > .06 && leafK > .05) { const step = Math.max(1, Math.round(1 / leafK)); const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? step : step * 2) === 0).slice(0, 420).map(l => { const b0 = T.B[l.i]; return W > .02 ? { ...l, _b: { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } } : l; }); lv.forEach((l, i) => { const b = l._b || T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="${season === 'autumn' ? 'rgba(255,159,10,.18)' : season === 'spring' ? 'rgba(48,209,88,.16)' : 'rgba(255,255,255,.07)'}" stroke="${ink}" stroke-width=".7" opacity=".9" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
     s += treeExtras(T, clock, G, deco, season, W, ink, anim);
@@ -2327,7 +2354,26 @@ function comebackCard() {
 }
 function treeCard() {
   const g = growth(), st = stageOf(g.pts), nx = st.next, prog = nx ? clamp01((g.pts - STAGES[st.i][0]) / (nx[0] - STAGES[st.i][0])) : 1;
-  return `<p class="gh">העץ שלך</p><button class="group tree-card" data-act="tree" aria-label="העץ שלך, ${st.name}">${treeSvg(g.pts, g.recent, { h: 210, sway: true })}<div class="tree-meta"><div><b>${st.name}</b><small>${st.line}</small></div><div style="text-align:left"><b class="n">${g.streak}</b><small>ימים ברצף</small></div></div><div class="tree-prog"><i style="width:${Math.round(prog * 100)}%"></i></div><p class="small" style="margin:8px 2px 0;display:flex;justify-content:space-between"><span>${g.today ? `היום העץ גדל ב־<b class="n" style="color:var(--acc)">${g.today.toFixed(1)}</b> נקודות` : 'כשתסמן מעל חצי מההרגלים, העץ יגדל היום'}</span>${st.next ? `<span>עוד ${Math.max(1, Math.ceil(st.next[0] - g.pts))} ל${st.next[1]}</span>` : ''}</p></button>`;
+  const hr = new Date().getHours(), sky = hr >= 20 || hr < 5 ? 'night' : hr < 8 ? 'dawn' : hr >= 17 ? 'dusk' : 'day', t = todayS();
+  const doneN = dayHabits(t).filter(h => score(h, val(t, h.id), t) >= 1).length, R = rng32(+t.replace(/-/g, ''));
+  let deco = '';
+  if (sky === 'night') { for (let k = 0; k < 26; k++) deco += `<i class="star" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 55).toFixed(1)}%;animation-delay:${(R() * 4).toFixed(1)}s;--z:${(1 + R() * 1.6).toFixed(1)}px"></i>`; deco += '<i class="moon"></i>'; }
+  if (sky === 'night' || sky === 'dusk') for (let k = 0; k < Math.min(14, doneN + 1); k++) deco += `<i class="ffly" style="left:${(18 + R() * 64).toFixed(1)}%;top:${(12 + R() * 52).toFixed(1)}%;animation-duration:${(5 + R() * 5).toFixed(1)}s,${(1.6 + R() * 2).toFixed(1)}s;animation-delay:-${(R() * 6).toFixed(1)}s,-${(R() * 2).toFixed(1)}s"></i>`;
+  return `<p class="gh">העץ שלך</p><div class="group tree-card sky-${sky}" aria-label="העץ שלך, ${st.name}"><div class="tsky" data-act="treetap">${deco}<div class="tshake">${treeSvg(g.pts, g.recent, { h: 210, sway: true, flow: [...ui.flowQ] })}</div><div class="tlabel" id="tlabel"></div></div><button class="tree-open" data-act="tree"><div class="tree-meta"><div><b>${st.name}</b><small>${st.line}</small></div><div style="text-align:left"><b class="n">${g.streak}</b><small>ימים ברצף</small></div></div><div class="tree-prog"><i style="width:${Math.round(prog * 100)}%"></i></div><p class="small" style="margin:8px 2px 0;display:flex;justify-content:space-between"><span>${g.today ? `היום העץ גדל ב־<b class="n" style="color:var(--acc)">${g.today.toFixed(1)}</b> נקודות` : 'כשתסמן מעל חצי מההרגלים, העץ יגדל היום'}</span>${st.next ? `<span>עוד ${Math.max(1, Math.ceil(st.next[0] - g.pts))} ל${st.next[1]}</span>` : ''}</p></button></div>`;
+}
+ui.flowQ = new Set();
+const treeIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && ui.flowQ.size) { e.target.classList.add('flowing'); clearTimeout(treeIO.t); treeIO.t = setTimeout(() => ui.flowQ.clear(), 2600); } }), { threshold: .4 }) : null;
+function treeTap(e) {
+  const card = document.querySelector('.tree-card'); if (!card) return; const sh = card.querySelector('.tshake'); sh.classList.remove('shaking'); void sh.offsetWidth; sh.classList.add('shaking'); buzz(12);
+  const box = card.querySelector('.tsky'), r = box.getBoundingClientRect();
+  for (let k = 0; k < 9; k++) { const p = document.createElement('i'); p.className = 'petal'; p.style.left = (25 + Math.random() * 50) + '%'; p.style.top = (15 + Math.random() * 35) + '%'; p.style.animationDelay = (Math.random() * .4).toFixed(2) + 's'; p.style.setProperty('--dx', ((Math.random() - .5) * 80).toFixed(0) + 'px'); box.appendChild(p); setTimeout(() => p.remove(), 2600); }
+  if (Math.random() < .3) try { budSay(pick(['אל תנער אותי! טוב, קצת.', 'העץ שלך נראה מעולה היום.', 'כל עלה כאן הוא יום שסימנת.']), { force: true, mood: 'happy' }); } catch (x) {}
+}
+function limbTap(hid) {
+  const h = store.habits[hid]; if (!h) return; const lab = document.getElementById('tlabel'); const st = streak(h), ds7 = [...Array(7)].map((_, k) => addDays(todayS(), -k - 1)), q = habitRate(h, ds7);
+  if (lab) { lab.innerHTML = `<b style="color:${colorOf(h)}">${esc(h.name)}</b>${st ? ` · רצף ${isWeekly(h) ? wkTxt(st) : dTxt(st)}` : ''}${q && q.n ? ` · שבוע אחרון ${Math.round(q.r * 100)}%` : ''}`; lab.classList.add('on'); clearTimeout(lab.t); lab.t = setTimeout(() => lab.classList.remove('on'), 2600); }
+  ui.flowQ.add(hid); const c = document.querySelector('.tree-card .tshake'); if (c) { c.innerHTML = treeSvg(growth().pts, growth().recent, { h: 210, sway: true, flow: [...ui.flowQ] }); document.querySelector('.tree-card').classList.add('flowing'); clearTimeout(treeIO?.t); if (treeIO) treeIO.t = setTimeout(() => ui.flowQ.clear(), 2600); }
+  buzz(8);
 }
 let tlT = 0;
 function timelapse() {
@@ -2347,7 +2393,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 22; /* KAV-WEB-VERSION */
+const WEB_V = 23; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
