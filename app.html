@@ -263,6 +263,13 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .ain{flex:1;background:none;border:0;outline:none;font-size:17px;padding:6px 0;color:var(--l1);text-align:left}
 .ain::placeholder{color:var(--l3)}
 .icon[disabled]{opacity:.22;cursor:default}
+.mhead{font-size:13px;font-weight:600;color:var(--l2);padding:12px 16px 6px;border-top:.5px solid var(--sep)}
+.mhead:first-child{border-top:0}
+.mrow{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 10px 4px 12px;background:var(--c1);position:relative;touch-action:pan-y}
+.mrow.drag{z-index:5;background:var(--c2);box-shadow:0 10px 30px rgba(0,0,0,.6);border-radius:12px}
+.mhandle{width:40px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--l3);touch-action:none;cursor:grab}
+.mdot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.mbtn{width:36px!important;height:36px!important}
 .tundo{margin-inline-start:14px;color:var(--acc);font-weight:600;font-size:15px;min-height:30px}
 .sel{background:none;border:0;color:var(--l2);font-size:17px;text-align:left;outline:none}
 .sws{display:flex;gap:12px}
@@ -636,7 +643,7 @@ function vToday() {
   const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
-  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></header>`;
+  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px"><button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button><button class="btn2" data-act="sample">טעינת נתוני דוגמה</button></div></section>`;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 ? 'הקו מחכה לתחנה הראשונה' : `עוד ${hc.length - done} תחנות להיום`;
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done}<span> מתוך ${hc.length}</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
@@ -1001,10 +1008,32 @@ function sField(f) {
 }
 function sManage() {
   const act = sortDay(habitsList()), arc = Object.values(store.habits).filter(h => h.archived);
+  const row = h => `<div class="mrow" data-hid="${h.id}" style="--c:${colorOf(h)}"><button class="mhandle" aria-label="גרירה של ${esc(h.name)}">${ICON('M8 7h8M8 12h8M8 17h8', 18, 2.2)}</button><i class="mdot"></i><span class="grow">${esc(h.name)}</span><button class="icon mbtn" data-act="mv" data-h="${h.id}" data-v="-1" aria-label="הזזה למעלה">${ICON('M6 15l6-6 6 6', 16, 2.4)}</button><button class="icon mbtn" data-act="mv" data-h="${h.id}" data-v="1" aria-label="הזזה למטה">${ICON('M6 9l6 6 6-6', 16, 2.4)}</button><button class="link" style="font-size:14px;min-height:36px;color:var(--l2)" data-act="archive" data-v="${h.id}">ארכיון</button></div>`;
   return `<div class="snav"><span></span><h2>סידור הרגלים</h2><button class="link e" data-act="close">סיום</button></div>
-  <p class="gh">פעילים · הסדר בתוך כל חלק ביום</p><div class="group">${act.map((h, i) => `<div class="cell" style="--c:${colorOf(h)}"><i style="width:10px;height:10px;border-radius:50%;background:var(--c);flex:none"></i><span class="grow"><span>${esc(h.name)}</span><small>${PARTS[partIdx(h)][1]}</small></span><button class="icon" style="width:38px;height:38px" data-act="mv" data-h="${h.id}" data-v="-1" aria-label="למעלה" ${i && act[i - 1].part === h.part ? '' : 'disabled'}>${ICON('M6 15l6-6 6 6', 16, 2.4)}</button><button class="icon" style="width:38px;height:38px" data-act="mv" data-h="${h.id}" data-v="1" aria-label="למטה" ${i < act.length - 1 && act[i + 1].part === h.part ? '' : 'disabled'}>${ICON('M6 9l6 6 6-6', 16, 2.4)}</button><button class="link" style="font-size:14px;min-height:36px;color:var(--l2)" data-act="archive" data-v="${h.id}">ארכיון</button></div>`).join('')}</div>
+  <p class="small" style="margin:6px 6px 12px">גוררים בעזרת ${ICON('M8 7h8M8 12h8M8 17h8', 13, 2.4)} כדי לשנות סדר, או להעביר הרגל לחלק אחר ביום. אפשר גם בחצים.</p>
+  <div class="group" id="mlist">${PARTS.map(([k, l]) => `<div class="mhead" data-part="${k}">${l}</div>${act.filter(h => (h.part || 'any') === k).map(row).join('')}`).join('')}</div>
   ${arc.length ? `<p class="gh">בארכיון · ההיסטוריה שמורה</p><div class="group">${arc.map(h => `<div class="cell"><span class="grow" style="color:var(--l2)">${esc(h.name)}</span><button class="link" style="font-size:15px;min-height:36px" data-act="unarchive" data-v="${h.id}">החזרה</button></div>`).join('')}</div>` : ''}`;
 }
+function saveOrderFromDom() {
+  const L = document.getElementById('mlist'); if (!L) return; let part = 'any', n = 0, changed = 0;
+  [...L.children].forEach(el => { if (el.dataset.part) { part = el.dataset.part; return; } const h = store.habits[el.dataset.hid]; if (!h) return; n += 10; if (h.order !== n || (h.part || 'any') !== part) { saveHabit({ ...h, order: n, part }); changed++; } });
+  if (changed) { scheduleReminders(); render(); }
+}
+let mdrag = null;
+document.addEventListener('pointerdown', e => {
+  const hd = e.target.closest?.('.mhandle'); if (!hd) return; const el = hd.closest('.mrow'); if (!el) return;
+  e.preventDefault(); hd.setPointerCapture?.(e.pointerId); mdrag = { el, y0: e.clientY, off: 0 }; el.classList.add('drag'); buzz(8);
+});
+document.addEventListener('pointermove', e => {
+  if (!mdrag) return; const { el } = mdrag, L = el.parentNode; let dy = e.clientY - mdrag.y0;
+  const prev = el.previousElementSibling, next = el.nextElementSibling;
+  if (dy < 0 && prev && prev !== L.firstElementChild) { const r = prev.getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { L.insertBefore(el, prev); mdrag.y0 -= r.height; dy += r.height; buzz(5); } }
+  else if (dy > 0 && next) { const r = next.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) { L.insertBefore(next, el); mdrag.y0 += r.height; dy -= r.height; buzz(5); } }
+  el.style.transform = `translateY(${dy}px)`;
+  const P = document.getElementById('panel'), pr = P?.getBoundingClientRect(); if (pr) { if (e.clientY < pr.top + 70) P.scrollTop -= 8; else if (e.clientY > pr.bottom - 60) P.scrollTop += 8; }
+});
+const mEnd = () => { if (!mdrag) return; const { el } = mdrag; el.style.transform = ''; el.classList.remove('drag'); mdrag = null; saveOrderFromDom(); renderSheet(); };
+document.addEventListener('pointerup', mEnd); document.addEventListener('pointercancel', mEnd);
 function sRestore() {
   return `<div class="snav"><span></span><h2>שחזור מגיבוי</h2><button class="link e" data-act="close">ביטול</button></div>
   <p class="small" style="margin:10px 4px">פתח את הגיבוי ששמרת (בוואטסאפ או במייל), העתק את כל הטקסט, והדבק אותו כאן.</p>
@@ -1121,7 +1150,7 @@ document.addEventListener('click', e => {
     case 'freeze': { const a = document.getElementById('fz-from')?.value, b = document.getElementById('fz-to')?.value; if (!a || !b) return; S().freeze = [...(S().freeze || []), a <= b ? { from: a, to: b } : { from: b, to: a }]; saveSettings(); toast('החופשה נשמרה. הרצפים מוגנים'); return render(); }
     case 'unfreeze': { S().freeze = (S().freeze || []).filter((_, i) => i !== +v); saveSettings(); return render(); }
     case 'manage': return openSheet('manage');
-    case 'mv': { const list = sortDay(habitsList()), i = list.findIndex(x => x.id === hid), j = i + +v; if (j < 0 || j >= list.length) return; const A = list[i], B = list[j], oa = A.order || 0, ob = B.order || 0; if (A.part !== B.part) return; A.order = ob; B.order = oa === ob ? ob - (+v) : oa; saveHabit({ ...A }); saveHabit({ ...B }); scheduleReminders(); return renderSheet(); }
+    case 'mv': { const L = document.getElementById('mlist'), el = L?.querySelector(`[data-hid="${hid}"]`); if (!el) return; if (+v < 0) { const pv = el.previousElementSibling; if (!pv || pv === L.firstElementChild) return; L.insertBefore(el, pv); } else { const nx = el.nextElementSibling; if (!nx) return; L.insertBefore(nx, el); } saveOrderFromDom(); renderSheet(); const e2 = document.querySelector(`#mlist [data-hid="${hid}"] [data-act=mv][data-v="${v}"]`); if (e2) e2.focus(); return; }
     case 'archive': { const h2 = store.habits[v]; if (!h2) return; saveHabit({ ...h2, archived: true }); toast(`${h2.name} עבר לארכיון`, () => { saveHabit({ ...store.habits[v], archived: false }); refresh(); }); scheduleReminders(); if (ui.sheet?.kind === 'edit') return closeSheet(); return refresh(); }
     case 'unarchive': { const h2 = store.habits[v]; if (!h2) return; const c = { ...h2 }; delete c.archived; saveHabit(c); scheduleReminders(); return refresh(); }
     case 'backup': return doBackup();
@@ -1671,7 +1700,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 2; /* KAV-WEB-VERSION */
+const WEB_V = 3; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
