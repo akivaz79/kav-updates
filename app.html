@@ -64,7 +64,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 </style>
 
 <style>
-.evrow{gap:12px}.evrow .evt{min-width:88px;color:#64D2FF;font-size:14px;direction:ltr;text-align:right}.evrow.past{opacity:.45}
+.evmore{color:var(--l2);padding-top:6px;padding-bottom:2px;font-size:13px}.evrow{gap:12px}.evrow .evt{min-width:88px;color:#64D2FF;font-size:14px;direction:ltr;text-align:right}.evrow.past{opacity:.45}
 .caltip{gap:10px}.caltip .tile{width:26px;height:26px}.calvac{margin-top:12px;border:.5px solid rgba(255,214,10,.3)}
 .btn.ghost{background:var(--c2);color:var(--l1)}
 .trow{gap:12px;padding-top:8px;padding-bottom:8px}.tchk{width:26px;height:26px;border-radius:50%;border:1.6px solid #636366;flex:none;display:grid;place-items:center;color:#000;background:transparent}
@@ -1458,6 +1458,7 @@ function agHistTxt(m) { let t = m.t || ''; if (m.done?.length) t += '\n[סימנ
 async function aiSend(text) {
   text = (text || '').trim(); if (!text || ai.busy) return;
   ai.msgs.push({ r: 'u', t: text }); ai.busy = true; ai.err = ''; renderSheet(); aiScroll();
+  if (S().cal) await Promise.race([calLoad(true), new Promise(r => setTimeout(r, 2000))]);
   const hist = ai.msgs.slice(-16).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : agHistTxt(m) }] }));
   hist.unshift({ role: 'user', parts: [{ text: 'הנתונים העדכניים שלי באפליקציה (רק לעיונך): ' + aiContext() }] }, { role: 'model', parts: [{ text: 'קיבלתי.' }] });
   const mi = ai.msgs.length, M = { r: 'a', t: '', acts: [], done: [], opens: [], chips: [], mem: 0, id: uid() };
@@ -1516,16 +1517,17 @@ function evDays(e) {
 const evsOn = d => CAL.evs.filter(e => evDays(e).includes(d)).sort((a, b) => (b.allDay - a.allDay) || a.start - b.start);
 const evTime = e => e.allDay ? 'כל היום' : hm(e.start) + '–' + hm(e.end);
 async function calLoad(force) {
-  const P = calPlug(); if (!P || !S().cal || CAL.busy) return; if (!force && Date.now() - CAL.at < 120e3) return;
-  CAL.busy = true;
+  const P = calPlug(); if (!P || !S().cal) return; if (CAL.busy) return CAL.busy; if (!force && Date.now() - CAL.at < 120e3) return;
+  let done; CAL.busy = new Promise(r => done = r); try { await calLoad0(P); } finally { CAL.busy = false; done(); }
+}
+async function calLoad0(P) {
   try {
-    const st = await P.status(); if (!st.granted) { CAL.ok = false; CAL.busy = false; return; }
+    const st = await P.status(); if (!st.granted) { CAL.ok = false; CAL.err = 'perm'; return; } CAL.err = '';
     const now = Date.now(), r = await P.events({ from: now - 95 * 864e5, to: now + 60 * 864e5 });
     CAL.evs = (r.items || []).filter(e => e.title && e.end > e.start).map(e => ({ id: e.id, t: String(e.title).slice(0, 80), start: +e.start, end: +e.end, allDay: !!e.allDay, free: !!e.free, loc: e.loc ? String(e.loc).slice(0, 60) : '' })).map(e => ({ ...e, title: e.t }));
     CAL.ok = true; CAL.at = Date.now(); try { localStorage.setItem('kav-cal', JSON.stringify({ evs: CAL.evs })); } catch (e) {}
-    scheduleReminders(); if (!ui.sheet && ui.tab === 'today') render();
-  } catch (e) {}
-  CAL.busy = false;
+    scheduleReminders(); if (!ui.sheet && (ui.tab === 'today' || ui.tab === 'settings')) render();
+  } catch (e) { CAL.err = String(e?.message || e).slice(0, 120); }
 }
 async function calConnect() {
   const P = calPlug(); if (!P) return toast('צריך את הגרסה החדשה של האפליקציה. בדוק עדכונים בהגדרות');
@@ -1554,11 +1556,13 @@ function calCard(t) {
   const v = calVacation();
   if (v) out += `<div class="group calvac"><div class="cell" style="flex-direction:column;align-items:stretch;gap:10px"><div style="display:flex;gap:12px;align-items:center"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>ראיתי ביומן "<b>${esc(v.e.t)}</b>"</span><small>${dLbl(v.from)} עד ${dLbl(v.to)}. להפעיל מצב חופשה לימים האלה?</small></span></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">${S().ai ? `<button class="btn" style="flex:1;min-width:120px" data-act="calvacai" data-v="${v.key}">לבנות עם דבי</button>` : ''}<button class="btn ghost" style="flex:1;min-width:120px" data-act="calvac" data-v="${v.key}">להגדיר בעצמי</button><button class="link" data-act="calvacno" data-v="${v.key}">לא קשור</button></div></div></div>`;
-  const evs = evsOn(t); if (!evs.length) return out;
-  const now = Date.now(), ev = evs.filter(e => e.allDay || e.end > now - 30 * 60e3).slice(0, 5), more = evs.length - ev.length;
+  const now = Date.now(), evs = evsOn(t), ev = evs.filter(e => e.allDay || e.end > now - 30 * 60e3).slice(0, 5), more = evs.length - ev.length, tm = addDays(t, 1), tev = new Date().getHours() >= 16 || !ev.length ? evsOn(tm).filter(e => !e.allDay || evDays(e)[0] === tm).slice(0, 4) : [];
+  if (!evs.length && !tev.length) return out;
+  const row = e => `<div class="cell evrow${!e.allDay && e.end < now ? ' past' : ''}"><span class="evt n">${evTime(e)}</span><span class="grow"><span>${esc(e.t)}</span>${e.loc ? `<small>${esc(e.loc)}</small>` : ''}</span></div>`;
+  if (!evs.length) return out + `<p class="gh">מחר ביומן</p><div class="group">${tev.map(row).join('')}</div>`;
   let tip = ''; const eve = evs.find(e => !e.allDay && !e.free && new Date(e.start).getHours() >= 17 && e.start > now);
   if (eve) { const left = dayHabits(t).filter(h => (h.part || 'any') === 'evening' && !['time', 'quit', 'checkins', 'mood'].includes(h.type) && score(h, val(t, h.id), t) < 1); if (left.length) tip = `יש לך הערב "${esc(eve.t)}" ב־${hm(eve.start)}. כדאי להקדים את ${left.slice(0, 2).map(h => esc(h.name)).join(' ואת ')}.`; }
-  out += `<p class="gh">היום ביומן</p><div class="group">${ev.map(e => `<div class="cell evrow${!e.allDay && e.end < now ? ' past' : ''}"><span class="evt n">${evTime(e)}</span><span class="grow"><span>${esc(e.t)}</span>${e.loc ? `<small>${esc(e.loc)}</small>` : ''}</span></div>`).join('')}${more > 0 ? `<div class="cell small" style="color:var(--l2)">${more === 1 ? 'ועוד אירוע אחד שכבר עבר' : `ועוד ${more} שכבר עברו`}</div>` : ''}${tip ? `<div class="cell caltip"><span class="tile tlogo">${BUD_SVG}</span><span class="grow small">${tip}</span></div>` : ''}</div>`;
+  out += `<p class="gh">היום ביומן</p><div class="group">${ev.map(row).join('')}${more > 0 ? `<div class="cell small" style="color:var(--l2)">${more === 1 ? 'ועוד אירוע אחד שכבר עבר' : `ועוד ${more} שכבר עברו`}</div>` : ''}${tip ? `<div class="cell caltip"><span class="tile tlogo">${BUD_SVG}</span><span class="grow small">${tip}</span></div>` : ''}${tev.length ? `<div class="cell small evmore">מחר</div>${tev.map(row).join('')}` : ''}</div>`;
   return out;
 }
 function calInsight(hs, dates) {
@@ -1625,7 +1629,7 @@ function calSettings(sw) {
   if (!S().cal) return `<p class="gh">יומן</p><div class="group"><button class="cell" data-act="calconn"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>חיבור ליומן של הטלפון</span><small>גם יומן גוגל, בלי התחברות. האירועים נשארים בטלפון</small></span>${CHEV}</button></div>`;
   const W = (CAL.cals || []).filter(x => x.write);
   if (!CAL.cals) setTimeout(calCals, 50);
-  return `<p class="gh">יומן</p><div class="group"><div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>היומן מחובר</span><small>${CAL.evs.length ? CAL.evs.filter(e => evDays(e).some(d => d >= todayS())).length + ' אירועים קרובים' : 'אין אירועים'}</small></span><button class="link red" style="font-size:15px;min-height:32px" data-act="caloff">ניתוק</button></div>
+  return `<p class="gh">יומן</p><div class="group"><div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>היומן מחובר</span><small>${CAL.err === 'perm' ? 'אין הרשאה ליומן. צריך לאשר בהגדרות הטלפון' : CAL.err ? 'שגיאה: ' + esc(CAL.err) : (() => { const up = CAL.evs.filter(e => e.end > Date.now()).sort((a, b) => a.start - b.start); return up.length ? 'הבא: ' + up.slice(0, 2).map(e => esc((evDays(e)[0] === todayS() ? 'היום' : dLbl(evDays(e)[0])) + ' ' + (e.allDay ? '' : hm(e.start) + ' ') + e.t)).join(' · ') : 'לא מצאתי אירועים בחודשיים הקרובים'; })()}</small></span><button class="link" style="font-size:15px;min-height:32px" data-act="calref">רענון</button><button class="link red" style="font-size:15px;min-height:32px" data-act="caloff">ניתוק</button></div>
   ${sw('calRem', 'תזכורות חכמות', '#0A84FF', 'M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'תזכורת שנופלת באמצע אירוע זזה לסוף שלו')}
   ${S().ai ? sw('calAI', 'דבי רואה את היומן', '#FFD60A', FLY, 'שמות האירועים נשלחים לדבי כשאתה מדבר איתה') : ''}
   ${W.length > 1 ? `<div class="cell"><span class="grow"><label for="calw">אירועים חדשים נכנסים ל</label></span><select id="calw" class="sel" data-act="calw">${W.map(c => `<option value="${c.id}" ${String(c.id) === String(S().calW) ? 'selected' : ''}>${esc(c.name || c.account || 'יומן')}</option>`).join('')}</select></div>` : ''}</div>`;
@@ -2253,6 +2257,7 @@ document.addEventListener('click', e => {
     case 'tcal': { const k = TK().find(x => x.id === v); if (!k || k.cal) return; const at = parse(k.due), [hh, mm] = (k.time || '09:00').split(':').map(Number); at.setHours(hh, mm, 0, 0); const o = k.time ? { title: k.t, start: at.getTime(), end: at.getTime() + 30 * 60e3, desc: k.note || '' } : { title: k.t, allDay: true, start: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()), end: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate() + 1), desc: k.note || '' }; calAdd(o).then(id => { k.cal = id; saveTasks(); toast('נוסף ליומן'); if (ui.sheet?.kind === 'task') renderSheet(); }).catch(e => toast(e.message || 'לא הצלחתי להוסיף ליומן')); return; }
     case 'calconn': return calConnect();
     case 'caloff': return calOff();
+    case 'calref': calLoad(true).then(() => { render(); toast(CAL.err ? 'לא הצלחתי לקרוא את היומן' : 'היומן רוענן'); }); return;
     case 'calvacno': { S().calSkip = [...(S().calSkip || []), v].slice(-40); saveSettings(); return render(); }
     case 'calvac': case 'calvacai': { const x = calVacation(); if (!x || x.key !== v) return render(); S().calSkip = [...(S().calSkip || []), v].slice(-40); saveSettings();
       if (a === 'calvacai') { openSheet('ai'); aiScroll(); return aiSend(`ראיתי ביומן "${x.e.t}" מ־${x.from} עד ${x.to}. תעזרי לי להגדיר לזה חופשה: תשאלי אותי מה ממשיך ומה בהפסקה, או תציעי בעצמך לפי ההרגלים שלי.`); }
@@ -2856,7 +2861,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 30; /* KAV-WEB-VERSION */
+const WEB_V = 31; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2955,7 +2960,7 @@ function initNative() {
   if (Object.keys(store.habits).length) migrate11();
   const A = CP().App;
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
-  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(); refresh(); checkUpdates(false); } else pushWidget(); });
+  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(true); refresh(); checkUpdates(false); } else pushWidget(); });
   setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200);
   scheduleReminders(); scheduleWidget();
   try { localStorage.removeItem('kav_boot_pending'); } catch (e) {}
