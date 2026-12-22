@@ -107,6 +107,19 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .pdots{display:flex;gap:3px;direction:ltr;justify-content:flex-end}.pdots i{width:14px;height:14px;border-radius:4px;background:var(--c2)}.pdots i.on{background:#30D158}.pdots i.off{background:rgba(255,69,58,.35)}
 .pcheer{display:flex;flex-wrap:wrap;gap:6px}.pcheer button{padding:6px 11px;border-radius:14px;background:rgba(191,90,242,.16);color:#d49bf5;font-size:13px;border:0}html.light .pcheer button{color:#8a3fb5}
 .pcode{letter-spacing:.15em;font-size:18px}
+.qx{display:flex;flex-direction:column;gap:6px}.qx small{color:var(--l2);font-size:12.5px;line-height:1.45}.qbar{height:4px;border-radius:2px;background:var(--c2);overflow:hidden}.qbar i{display:block;height:100%;background:var(--c);border-radius:2px}
+.qurge{align-self:flex-start;background:rgba(10,132,255,.16)!important;color:#64D2FF!important}
+.urge{display:flex;flex-direction:column;align-items:center;padding:12px 0 6px}.ubreath{position:relative;width:170px;height:170px;display:grid;place-items:center;margin:8px 0}
+.ubreath i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(100,210,255,.55),rgba(100,210,255,.08) 70%);animation:breath 10s ease-in-out infinite}
+.ubreath b{position:relative;font-weight:600;color:var(--l1);font-size:17px}@keyframes breath{0%,100%{transform:scale(.55);opacity:.6}40%,55%{transform:scale(1);opacity:1}}
+.utime{font-size:34px;font-weight:700;letter-spacing:.02em;margin:4px 0 8px;direction:ltr}
+.vrow{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding:10px 14px;width:100%;border-radius:14px;background:var(--c1);color:var(--l2);font:inherit;font-size:14px;border:.5px dashed var(--c3);text-align:right}.vrow.open{color:#64D2FF;border-color:rgba(100,210,255,.4)}
+#lock{position:fixed;inset:0;z-index:300;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px}#lock.on{display:flex}body.locked{overflow:hidden}
+.lbox{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:340px}.lbox h2{margin:10px 0 4px;font-size:22px}.lbox .flyglow{width:64px;height:64px}
+.ldots{display:flex;gap:14px;margin:22px 0 6px}.ldots i{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--l2)}.ldots i.on{background:var(--acc);border-color:var(--acc)}.ldots.shake{animation:lshake .4s}@keyframes lshake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.lerr{min-height:20px;color:#ff6961;font-size:14px;margin:0 0 6px}.lpad{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin:6px 0 14px;direction:ltr}
+.lpad button{width:76px;height:76px;border-radius:50%;background:var(--c1);color:var(--l1);font-size:28px;font-weight:500;display:grid;place-items:center;border:0;transition:transform .1s,background .1s}.lpad button:active{transform:scale(.92);background:var(--c2)}.lpad button.hid{visibility:hidden}
+.lforgot,.lok{font-size:15px}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -738,7 +751,7 @@ function sub(h, d) {
     case 'rating': return `${v ? v + ' כוכבים' : 'עוד לא דורג'} · ${gt}${part}${tail}`;
     case 'checklist': return `${(v || []).length} מתוך ${h.steps.length} שלבים${part}${tail}`;
     case 'checkins': return `<span class="n">${(v || []).length}</span> מתוך ${h.target}${v && v.length ? ' · ' + v.map(esc).join(', ') : ''}${part}${tail}`;
-    case 'quit': return `<em class="n">${cleanDays(h)}</em> ימים נקיים`;
+    case 'quit': return `<em class="n">${cleanTxt(cleanSince(h))}</em> נקי`;
     case 'mood': return v ? MOODW[v - 1] + tail : 'איך זה הרגיש?';
     case 'choice': return v ? esc(v) + part + tail : 'בחירה אחת';
     case 'multi': if (h.mx) { const X = mxOf(d, h.id); return (v && v.length) || X.length ? `${(v || []).length} עשיתי · ${X.length} לא` + part + tail : gt; } return v && v.length ? esc(v.join(', ')) + part + tail : gt;
@@ -779,6 +792,7 @@ function trail(h, d) {
 function expand(h, d) {
   const v = val(d, h.id), A = `data-h="${h.id}" data-d="${d}"`;
   switch (h.type) {
+    case 'quit': return quitExpand(h, d);
     case 'tri': return `<div class="seg" role="group" aria-label="${esc(h.name)}">${[['y', 'כן'], ['p', 'חלקית'], ['n', 'לא']].map(([k, l]) => `<button ${A} data-act="set" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
     case 'slider': { const x = v ?? Math.round((h.min + h.max) / 2); return `<input type="range" min="${h.min}" max="${h.max}" step="1" value="${x}" style="--p:${(x - h.min) / (h.max - h.min) * 100}%" ${A} data-act="range" aria-label="${esc(h.name)}"><div style="display:flex;justify-content:space-between" class="small n"><span>${h.min}</span><span>${h.max}</span></div>`; }
     case 'rating': return `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button ${A} data-act="set" data-v="${n}" aria-pressed="${v >= n}" aria-label="${n} מתוך 5"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${STAR}"/></svg></button>`).join('')}</div>`;
@@ -799,7 +813,7 @@ const sortDay = hs => hs.slice().sort((a, b) => partIdx(a) - partIdx(b) || (a.or
 function habitRow(h, d, prev, last) {
   const sc = score(h, val(d, h.id), d), ex = expand(h, d), done = sc >= 1;
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
-  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(h.name)}</b><small>${sub(h, d)}</small>${d === todayS() ? pairChip(h) : ''}</button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
+  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(pname(h))}</b><small>${sub(h, d)}</small>${d === todayS() ? pairChip(h) : ''}</button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
 const mxOf = (d, key) => { const x = (d === '__p' ? PV : store.days[d])?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
 function depIsX(h, dep, d) {
@@ -854,7 +868,8 @@ function vToday() {
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
   out += debiSlot(t);
   if (S().homeCal !== false) out += calCard(t, 'ev');
-  if (hs.length) out += lineList(hs, t);
+  out += vaultRow(hs);
+  { const vis = hs.filter(h => !isHiddenPriv(h)); if (vis.length) out += lineList(vis, t); }
   if (S().homeTasks !== false) out += tasksCard(t);
   if (S().homeYday !== false) out += yesterdayCard(t);
   const mv = m ?? 5, showM = S().homeMood !== false, showJ = S().homeJournal !== false;
@@ -1166,6 +1181,7 @@ function vSettings() {
   const fri = addDays(todayS(), (5 - parse(todayS()).getDay() + 7) % 7), rt = restTimes(fri), sat = restTimes(addDays(fri, 1));
   const subHead = t => `<header class="nav"><div><button class="link sback" data-act="setpage" data-v="">${ICON('M9 6l6 6-6 6', 15, 2.6)} הגדרות</button><h1>${t}</h1></div></header>`;
   if (ui.setPage === 'debi') return subHead('דבי') + `<div class="group" style="margin-top:8px">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}</div>`;
+  if (ui.setPage === 'lock') return subHead('פרטיות ונעילה') + sLock();
   if (ui.setPage === 'data') return subHead('נתונים וגיבוי') + `${ui.demo || lsGet('kav-dev') === '1' ? `<p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'שנתיים של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>` : ''}
   ${snapRows()}<p class="gh">נתונים</p><div class="group"><button class="cell" data-act="report"><span class="tile" style="--c:#FF375F">${ICON('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 17, 2)}</span><span class="grow"><span>דיווח על בעיה</span><small>שולח את פרטי הגרסה והשגיאות האחרונות, בוואטסאפ או במייל</small></span></button><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button>${localStorage.getItem('kav-dev') === '1' ? `<button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button>` : ''}</div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>`;
@@ -1186,7 +1202,7 @@ function vSettings() {
   <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת ${newB('per')}</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   ${calSettings(sw)}
-  <p class="gh">חוויה</p><div class="group"><button class="cell" data-act="setpage" data-v="home"><span class="tile" style="--c:#64D2FF">${ICON('M4 5h16v14H4zM4 10h16M10 10v9', 17, 2)}</span><span class="grow"><span>מסך היום</span><small>מה מופיע במסך הראשי</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="debi"><span class="tile tlogo" style="--c:#FFD60A">${BUD_SVG}</span><span class="grow"><span>דבי</span><small>חכמה, מלווה, ביומן ומה היא זוכרת</small></span>${CHEV}</button>${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
+  <p class="gh">חוויה</p><div class="group"><button class="cell" data-act="setpage" data-v="home"><span class="tile" style="--c:#64D2FF">${ICON('M4 5h16v14H4zM4 10h16M10 10v9', 17, 2)}</span><span class="grow"><span>מסך היום</span><small>מה מופיע במסך הראשי</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="debi"><span class="tile tlogo" style="--c:#FFD60A">${BUD_SVG}</span><span class="grow"><span>דבי</span><small>חכמה, מלווה, ביומן ומה היא זוכרת</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="lock"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>פרטיות ונעילה</span><small>${lockCfg().on ? 'נעולה בקוד' : 'קוד או טביעת אצבע, והרגלים פרטיים'}</small></span>${CHEV}</button>${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   <div class="group" style="margin-top:22px"><button class="cell" data-act="setpage" data-v="data"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>נתונים וגיבוי</span><small>גיבוי, שחזור, ייצוא ומחיקה</small></span>${CHEV}</button></div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
 }
@@ -1248,7 +1264,7 @@ const PARTN = { morning: 'בוקר', noon: 'צהריים', evening: 'ערב', an
 function rawTxt(v) { if (v == null || v === '') return null; if (v === true) return '✓'; if (v === false) return '✗'; if (v === 'slip') return 'מעידה'; if (Array.isArray(v)) return v.length ? v.join('+') : null; return String(v).slice(0, 40); }
 function aiContext() {
   const t = todayS(), N = d => [...Array(d)].map((_, i) => addDays(t, -(d - 1) + i)), D7 = N(7), D30 = N(30), D90 = N(90), P30 = D30.map(d => addDays(d, -30));
-  const pc = x => x == null || isNaN(x) ? null : Math.round(x * 100) + '%', all = habitsList(), HR = (h, ds) => { const o = habitRate(h, ds); return o && o.n ? o.r : null; };
+  const pc = x => x == null || isNaN(x) ? null : Math.round(x * 100) + '%', all = habitsList().filter(h => !h.priv || S().aiPriv), HR = (h, ds) => { const o = habitRate(h, ds); return o && o.n ? o.r : null; };
   const hs = all.map(h => {
     const run = runOf(h); let g = ''; try { g = goalText(h).replace(/<[^>]+>/g, ''); } catch (e) {}
     const wd = [0, 1, 2, 3, 4, 5, 6].map(k => { const ds = D90.filter(d => wday(d) === k && scheduled(h, d) && d < t); return ds.length >= 3 ? 'אבגדהוש'[k] + ':' + Math.round(mean(ds.map(d => score(h, val(d, h.id), d))) * 100) : null; }).filter(Boolean).join(' ');
@@ -1338,8 +1354,8 @@ const AG_TOOLS = [
 const AG_CONFIRM = ['add_calendar_event', 'delete_task', 'create_habit', 'update_habit', 'archive_habit', 'delete_habit', 'reorder_habits', 'set_period', 'delete_period', 'update_settings'];
 const nameNorm = s => String(s || '').replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim();
 function hFind(x, arch) {
-  if (!x) return null; const k = nameNorm(x), all = Object.values(store.habits).filter(h => arch || !h.archived);
-  return store.habits[x] || all.find(h => nameNorm(h.name) === k) || all.find(h => nameNorm(h.name).includes(k)) || all.find(h => k.includes(nameNorm(h.name))) || (!arch ? hFind(x, true) : null);
+  if (!x) return null; const k = nameNorm(x), all = Object.values(store.habits).filter(h => (arch || !h.archived) && (!h.priv || S().aiPriv));
+  return (store.habits[x] && (!store.habits[x].priv || S().aiPriv) ? store.habits[x] : null) || all.find(h => nameNorm(h.name) === k) || all.find(h => nameNorm(h.name).includes(k)) || all.find(h => k.includes(nameNorm(h.name))) || (!arch ? hFind(x, true) : null);
 }
 function kFind(x) { const k = nameNorm(x), L = TK(); return L.find(t => t.id === x) || [...L.filter(t => !t.done), ...L.filter(t => t.done)].find(t => nameNorm(t.t) === k) || [...L.filter(t => !t.done), ...L.filter(t => t.done)].find(t => nameNorm(t.t).includes(k) || (k.length > 3 && k.includes(nameNorm(t.t)))); }
 function pFind(x) { const k = nameNorm(x); return periods().find(p => p.id === x || nameNorm(p.name) === k) || periods().find(p => k && nameNorm(p.name).includes(k)); }
@@ -1697,6 +1713,7 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 38, k: 'priv', c: '#0A84FF', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'פרטיות, נעילה והרגלי הימנעות', b: 'נעילת האפליקציה בקוד או בטביעת אצבע. הרגל פרטי עם שם אחר, או מוסתר בכספת. ובהרגלי הימנעות: זמן נקי, יעדים, כפתור "יש לי דחף" ותיעוד עדין של מעידות.', a: 'tabset', l: 'להגדרות' },
   { v: 37, k: 'pair', c: '#BF5AF2', i: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.3 2.4 3.5 5.2', t: 'עושים הרגל ביחד', b: 'חברותא או חבר: בעריכת הרגל לוחצים "לעשות את זה עם חבר" ושולחים לו קוד. רואים מי סימן היום, רצף משותף, ושולחים עידוד. החבר רואה רק את ההרגל הזה.', a: 'tabset', l: 'הבנתי' },
   { v: 36, k: 'widget', c: '#30D158', i: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16l2 2 4-4', t: 'מסמנים ממסך הבית', b: 'ווידג׳ט חדש עם ההרגלים של היום ו־✓ ליד כל אחד. מוסיפים: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז Debi · היום. ולחיצה ארוכה על האייקון של Debi פותחת קיצורים: משימה, הרגל, דבי.', native: 8 },
   { v: 35, k: 'look', c: '#64D2FF', i: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z', t: 'מראה חדש', b: 'מסך ראשי שקט יותר (מחליקים את הכרטיס של דבי), אייקון לכל הרגל, מצב בהיר, טקסט גדול, וסגירת חלונות בהחלקה למטה.', a: 'tabset', l: 'לבחור מראה' },
@@ -1726,6 +1743,7 @@ function sPlus() {
 const GUIDE = [
   ['הרגלים', [['סוגים שונים של הרגלים', 'וי או איקס, כמה פעמים, טיימר, שעה, דירוג, בחירה, שלבים ועוד. אפשר להוסיף שדות, כמו "כמה זמן" ו"איך היה".', 'new', 'הרגל חדש'], ['מה נחשב הצלחה', 'בעריכת הרגל קובעים יעד, חובה, בונוס ומה נספר. ככה האחוזים מדויקים.', 'manage', 'לבחור הרגל'], ['סדר, חלקי היום וארכיון', 'גוררים הרגלים בין בוקר, צהריים וערב. הרגל שנגמר עובר לארכיון עם כל ההיסטוריה.', 'manage', 'לסדר'], ['X פעמים בשבוע', 'הרגל שלא חייב כל יום, למשל אימון 3 פעמים בשבוע.', 'new', 'לנסות']]],
   ['ביום יום', [['מסמנים ממסך הנעילה', 'בתזכורת יש "✓ עשיתי", "+1" או "▶ להתחיל" לטיימר. לא צריך לפתוח את הטלפון.', null], ['שכחת לסמן אתמול?', 'בלוח השנה לוחצים על כל יום ומסמנים בדיעבד.', 'tabcal', 'ללוח השנה'], ['יומן ומצב רוח', 'משפט קצר בערב ומצב הרוח של היום. דבי לומדת מזה, אם תרצה.', 'journal', 'לכתוב היום'], ['ימי חסד', 'כל 7 ימי הצלחה נותנים יום חסד שמגן על הרצף.', 'tabset', 'להגדרות']]],
+  ['פרטיות', [['נעילת האפליקציה', 'קוד של 4 עד 6 ספרות, או טביעת אצבע. אפשר גם להסתיר את התוכן ממסך האפליקציות האחרונות.', 'tabset', 'להגדרות'], ['הרגל פרטי', 'בעריכת הרגל: "הרגל פרטי". מופיע בשם אחר, או רק בכספת. השם האמיתי לא יוצא מהטלפון.', 'manage', 'לבחור הרגל'], ['הרגלי הימנעות', 'זמן נקי בימים ושעות, יעד הבא, "יש לי דחף" עם נשימה ותזכורת למה זה חשוב לך, ותיעוד של מעידות שעוזר להבין מה מוביל אליהן.', null]]],
   ['ביחד', [['הרגל משותף עם חבר', 'בעריכת הרגל: "לעשות את זה עם חבר". שולחים קוד, ורואים מי סימן היום, רצף משותף ועידודים. צריך חשבון.', 'new', 'לבחור הרגל'], ['להצטרף לחבר', 'קיבלת קוד? בפלוס שבמסך הראשי: "להצטרף לחבר".', 'join', 'להצטרף']]],
   ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
@@ -1847,7 +1865,7 @@ const HICONS = {
 const HICON_KEYS = Object.keys(HICONS);
 function guessIcon(name) { const n = String(name || ''); for (const k of HICON_KEYS) { const re = HICONS[k][1]; if (re && re.test(n)) return k; } return null; }
 const iconKey = h => (h.icon && HICONS[h.icon]) ? h.icon : guessIcon(h.name);
-const hIconSvg = (h, s = 16, w = 2.1) => { const k = iconKey(h); return k ? ICON(HICONS[k][0], s, w) : ICON(TYPES[h.type]?.i || HICONS.check[0], s, w); };
+const hIconSvg = (h, s = 16, w = 2.1) => { if (h.priv && !vaultOpen()) return ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', s, w); const k = iconKey(h); return k ? ICON(HICONS[k][0], s, w) : ICON(TYPES[h.type]?.i || HICONS.check[0], s, w); };
 
 /* ===== Together: a habit shared with friends ===== */
 const PAIR = { subs: {}, data: {}, seen: {} };
@@ -1984,6 +2002,152 @@ async function problemReport() {
   try { const SH = CP().Share; if (SH) { await SH.share({ title: 'דיווח בעיה ב־Debi', text: txt, dialogTitle: 'שליחת דיווח' }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(txt); toast('הדיווח הועתק. אפשר להדביק בוואטסאפ'); } catch (e) { toast('לא הצלחתי להכין דיווח'); }
 }
+
+/* ===== Quit habits 2.0 ===== */
+const QMS = [1, 3, 7, 14, 21, 30, 60, 90, 180, 365];
+const TRIG = ['שעמום', 'בדידות', 'לחץ', 'עייפות', 'לילה', 'מסך', 'כעס', 'עצב', 'ויכוח', 'חברה'];
+function lastSlip(h) { let d = todayS(); const c = h.created || '2000-01-01'; for (let n = 0; n < 3000 && d >= c; n++, d = addDays(d, -1)) if (val(d, h.id) === 'slip') return d; return null; }
+function cleanSince(h) { const d = lastSlip(h), sl = d ? store.days[d]?.sl?.[h.id] : null; const from = d ? (sl?.at || parse(addDays(d, 1)).getTime()) : parse(h.created || todayS()).getTime(); return Math.max(0, Date.now() - from); }
+function cleanTxt(ms) { const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5); return dd ? `${dd === 1 ? 'יום' : dd + ' ימים'}${hh && dd < 30 ? ' ו־' + hh + ' שע׳' : ''}` : hh ? `${hh} שעות` : 'פחות משעה'; }
+const nextMs = days => QMS.find(m => m > days) || null;
+function quitStats(h, n = 30) { const t = todayS(); let clean = 0, tot = 0, slips = 0, urges = 0; for (let i = 0; i < n; i++) { const d = addDays(t, -i); if (d < (h.created || d)) break; urges += +(store.days[d]?.ug?.[h.id] || 0); if (!scheduled(h, d)) continue; tot++; if (val(d, h.id) === 'slip') slips++; else clean++; } return { clean, tot, slips, urges }; }
+function quitPattern(h) {
+  const t = todayS(), S0 = []; for (let i = 0; i < 150; i++) { const d = addDays(t, -i); if (val(d, h.id) === 'slip') S0.push({ d, sl: store.days[d]?.sl?.[h.id] || {} }); }
+  if (S0.length < 3) return null; const tr = {}, part = {}, wd = {};
+  S0.forEach(x => { (x.sl.tr || []).forEach(k => tr[k] = (tr[k] || 0) + 1); if (x.sl.at) { const hr = new Date(x.sl.at).getHours(), p = hr < 5 || hr >= 23 ? 'בלילה' : hr < 12 ? 'בבוקר' : hr < 17 ? 'בצהריים' : 'בערב'; part[p] = (part[p] || 0) + 1; } wd[wday(x.d)] = (wd[wday(x.d)] || 0) + 1; });
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0], T = top(tr), P = top(part), W = top(wd), out = [];
+  if (P && P[1] >= Math.max(2, S0.length * .45)) out.push(`רוב המעידות קורות ${P[0]}`);
+  if (W && W[1] >= Math.max(2, S0.length * .4)) out.push(`הרבה מהן ביום ${WD[W[0]]}`);
+  if (T && T[1] >= 2) out.push(`מה שהכי מוביל אליהן: ${T[0]}`);
+  return out.length ? out.join('. ') + '.' : null;
+}
+function quitCheckMs() {
+  habitsList().filter(h => h.type === 'quit').forEach(h => {
+    const dd = Math.floor(cleanSince(h) / 864e5), m = [...QMS].reverse().find(x => x <= dd) || 0;
+    if (m > (h.qm || 0)) { saveHabit({ ...store.habits[h.id], qm: m }); setTimeout(() => { const nm = pname(h); toast(`${m === 1 ? 'יום שלם' : m + ' ימים'} נקי מ${nm}. זה שלך.`); chime(true); buzz(30); try { budSay(`${m === 1 ? 'יום ראשון' : m + ' ימים'} בלי ${esc(nm)}. אני גאה בך.`, { mood: 'party', big: true }); } catch (e) {} }, 900); }
+    else if (m < (h.qm || 0)) saveHabit({ ...store.habits[h.id], qm: m });
+  });
+}
+function quitExpand(h, d) {
+  if (d !== todayS()) return ''; const st = quitStats(h), ms = cleanSince(h), dd = Math.floor(ms / 864e5), nx = nextMs(dd), best = Math.max(runOf(h).best || 0, dd);
+  return `<div class="qx"><div class="qbar"><i style="width:${nx ? Math.round(dd / nx * 100) : 100}%"></i></div><small>${dd === 0 ? `עוד ${Math.max(1, 24 - Math.floor(ms / 36e5))} שעות ליום נקי ראשון` : nx ? `עוד ${nx - dd === 1 ? 'יום אחד' : nx - dd + ' ימים'} ליעד של ${nx} ימים` : 'מעבר לשנה'} · שיא ${best} · ${st.clean}/${st.tot} נקיים ב־30 יום${st.urges ? ` · ${st.urges} דחפים ניצחת` : ''}</small><button class="pill qurge" data-act="urge" data-h="${h.id}">יש לי דחף</button></div>`;
+}
+function sSlip() {
+  const h = store.habits[ui.sheet.hid], d = ui.sheet.d; if (!h) return ''; const sl = store.days[d]?.sl?.[h.id] || {}, st = quitStats(h), prev = ui.sheet.prev || 0;
+  return `<div class="snav"><span></span><h2>מעידה</h2><button class="link e" data-act="slipdone">סיום</button></div>
+  <div class="aihello" style="padding:4px 0 12px"><span class="flyglow">${BUD_SVG}</span><p style="line-height:1.6">זה קורה, וזה חלק מהדרך. ${prev ? `${prev === 1 ? 'היום' : 'ה־' + prev + ' ימים'} הנקיים שעברו לא נמחקים: הם נשארים ניצחון.` : ''} ב־30 הימים האחרונים: <b>${st.clean} מתוך ${st.tot}</b> נקיים.</p></div>
+  <p class="gh">מה היה שם? (לא חובה, רק אתה רואה)</p><div class="group"><div class="cell"><div class="pills" style="flex-wrap:wrap">${TRIG.map(k => `<button class="pill" data-act="sliptr" data-v="${k}" aria-pressed="${(sl.tr || []).includes(k)}">${k}</button>`).join('')}</div></div></div>
+  <p class="gh">מה יעזור בפעם הבאה?</p><div class="group"><div class="cell"><input id="s-plan" class="tin" style="width:100%;text-align:right" placeholder="למשל: לצאת לסיבוב, להשאיר את הטלפון בחוץ" autocomplete="off"></div></div>
+  ${(h.plan || []).length ? `<p class="small" style="margin:8px 6px 0">כבר כתבת: ${h.plan.map(esc).join(' · ')}</p>` : ''}
+  ${quitPattern(h) ? `<div class="group tipc" style="margin-top:14px"><div class="cell" style="gap:12px"><span class="tile tlogo">${BUD_SVG}</span><span class="grow small" style="line-height:1.5">${quitPattern(h)} אולי כדאי להכין משהו לרגעים האלה.</span></div></div>` : ''}
+  <button class="btn" style="margin-top:16px" data-act="slipdone">ממשיכים</button><button class="link" style="display:block;margin:8px auto 0;font-size:15px" data-act="slipundo">טעות, לא מעדתי</button>`;
+}
+let urgeT = 0;
+function sUrge() {
+  const h = store.habits[ui.sheet.hid]; if (!h) return ''; const nm = pname(h), left = Math.max(0, (ui.sheet.end || 0) - Date.now()), started = !!ui.sheet.end;
+  return `<div class="snav"><span></span><h2>יש לי דחף</h2><button class="link e" data-act="close">סגירה</button></div>
+  <div class="urge"><div class="ubreath"><i></i><b>נושמים</b></div>
+  <p class="utime n" id="utime">${started ? Math.floor(left / 60000) + ':' + pad(Math.floor(left % 60000 / 1000)) : '10:00'}</p>
+  <p style="line-height:1.6;color:var(--l2);text-align:center;margin:0 10px">דחף הוא כמו גל. הוא עולה, מגיע לשיא ונעלם, בדרך כלל תוך 10 עד 15 דקות. לא צריך להילחם בו, רק לחכות שיעבור. נשימה פנימה כשהעיגול גדל, החוצה כשהוא קטן.</p>
+  ${!started ? `<button class="btn" style="margin-top:14px" data-act="urgego">להתחיל 10 דקות</button>` : ''}</div>
+  ${h.why ? `<p class="gh">למה אתה עושה את זה</p><div class="group"><div class="cell" style="line-height:1.5">${esc(h.why)}</div></div>` : ''}
+  <p class="gh">מה עוזר לך</p><div class="group">${(h.plan || []).map((p, i) => `<div class="cell"><span class="grow">${esc(p)}</span><button class="icon tipx" data-act="plandel" data-v="${i}" aria-label="מחיקה">${ICON('M6 6l12 12M18 6L6 18', 13, 2.4)}</button></div>`).join('')}<div class="cell"><input id="u-plan" class="tin" style="flex:1;text-align:right" placeholder="להוסיף משהו שעוזר לך" autocomplete="off"><button class="link" data-act="planadd">הוספה</button></div></div>
+  <button class="btn" style="margin-top:18px;background:#30D158" data-act="urgewon">עבר לי ✓</button>
+  ${S().ai && (!h.priv || S().aiPriv) ? `<button class="btn ghost" style="margin-top:10px" data-act="urgeai">לדבר עם דבי</button>` : ''}
+  <button class="link" style="display:block;margin:10px auto 0;font-size:15px;color:#ff6961" data-act="urgeslip">לא הצלחתי הפעם</button>`;
+}
+function urgeTick() { clearInterval(urgeT); urgeT = setInterval(() => { const el = document.getElementById('utime'); if (!el || ui.sheet?.kind !== 'urge') { clearInterval(urgeT); return; } const left = Math.max(0, ui.sheet.end - Date.now()); el.textContent = Math.floor(left / 60000) + ':' + pad(Math.floor(left % 60000 / 1000)); if (!left) { clearInterval(urgeT); buzz(40); el.textContent = 'הגל עבר?'; } }, 500); }
+
+/* ===== Private habits ===== */
+const PN = { m: null };
+function pnMap() { if (!PN.m) { try { PN.m = JSON.parse(localStorage.getItem('kav-pn') || '{}'); } catch (e) { PN.m = {}; } } return PN.m; }
+function pnSet(id, name) { const m = pnMap(); if (name) m[id] = name; else delete m[id]; lsSet('kav-pn', JSON.stringify(m)); }
+const vaultOpen = () => (ui.vaultUntil || 0) > Date.now();
+const realName = h => (h.priv && pnMap()[h.id]) || h.name;
+const pname = h => h.priv && !vaultOpen() ? h.name : realName(h);
+const isHiddenPriv = h => h.priv && h.privHide && !vaultOpen();
+async function vaultUnlock(then) {
+  if (vaultOpen()) return then && then();
+  if (!lockCfg().h) { ui.vaultUntil = Date.now() + 3 * 60e3; render(); return then && then(); }
+  const ok = await lockAsk('פתיחת הכספת', 'ההרגלים הפרטיים יוצגו ל־3 דקות'); if (!ok) return; ui.vaultUntil = Date.now() + 3 * 60e3; refresh(); then && then();
+  clearTimeout(ui.vaultT); ui.vaultT = setTimeout(() => { ui.vaultUntil = 0; refresh(); }, 3 * 60e3 + 200);
+}
+function vaultRow(hs) {
+  const P = habitsList().filter(h => h.priv), hid = P.filter(h => h.privHide), t = todayS();
+  if (!P.length) return '';
+  if (vaultOpen()) return `<button class="vrow open" data-act="vaultclose">${ICON('M7 11V8a5 5 0 0 1 9.6-2M5 11h14v10H5z', 15, 2.2)} הכספת פתוחה · לסגור</button>`;
+  const hd = hid.filter(h => scheduled(h, t)), dn = hd.filter(h => score(h, val(t, h.id), t) >= 1).length;
+  return `<button class="vrow" data-act="vault">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 15, 2.2)} ${hd.length ? `${hd.length === 1 ? 'הרגל אחד' : hd.length + ' הרגלים'} בכספת${dn ? ` · ${dn} סומנו` : ''}` : 'להציג שמות פרטיים'}</button>`;
+}
+
+/* ===== App lock ===== */
+function lockCfg() { try { return JSON.parse(localStorage.getItem('kav-lock') || '{}'); } catch (e) { return {}; } }
+function lockSave(o) { lsSet('kav-lock', JSON.stringify(o)); }
+async function sha(s) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; } }
+const bioPlug = () => CP().KavBio;
+async function bioOk() { try { const r = await bioPlug()?.available(); return !!r?.ok; } catch (e) { return false; } }
+async function bioAuth(title, sub) { try { const r = await bioPlug()?.auth({ title, subtitle: sub || '' }); return !!r?.ok; } catch (e) { return false; } }
+function setSecure(on) { try { bioPlug()?.setSecure({ on: !!on }); } catch (e) {} }
+const LK = { busy: false, res: null, buf: '', mode: '', tries: 0, until: 0 };
+function lockScreenHtml(title, sub, mode) {
+  const c = lockCfg();
+  return `<div class="lbox"><span class="flyglow">${BUD_SVG}</span><h2>${title}</h2><p class="small">${sub || ''}</p><div class="ldots" id="ldots">${[0, 1, 2, 3, 4, 5].slice(0, mode === 'set' || mode === 'set2' ? 6 : Math.max(4, c.len || 4)).map(() => '<i></i>').join('')}</div><p class="lerr" id="lerr"></p>
+  <div class="lpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-lk="${n}">${n}</button>`).join('')}<button data-lk="bio" class="${c.bio && mode !== 'set' && mode !== 'set2' ? '' : 'hid'}" aria-label="טביעת אצבע">${ICON('M12 11v3M8.5 7.5A5 5 0 0 1 17 11v2a9 9 0 0 1-1 4M7 11a5 5 0 0 1 .6-2.4M7 14v-3M10 21a14 14 0 0 1-3-7M14 21a11 11 0 0 0 1.5-5', 24, 2)}</button><button data-lk="0">0</button><button data-lk="del" aria-label="מחיקה">${ICON('M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4', 22, 2)}</button></div>
+  ${mode === 'set' || mode === 'set2' ? `<button class="link lok" data-lk="ok">אישור</button><button class="link" data-lk="cancel" style="margin-top:4px">ביטול</button>` : mode === 'ask' ? `<button class="link" data-lk="cancel">ביטול</button>` : `<button class="link lforgot" data-lk="forgot">שכחתי את הקוד</button>`}</div>`;
+}
+function lockShow(title, sub, mode) {
+  let el = document.getElementById('lock'); if (!el) { el = document.createElement('div'); el.id = 'lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  LK.mode = mode; LK.buf = ''; el.innerHTML = lockScreenHtml(title, sub, mode); el.classList.add('on'); document.body.classList.add('locked');
+}
+function lockHide() { const el = document.getElementById('lock'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } document.body.classList.remove('locked'); }
+function lockDots() { const d = document.querySelectorAll('#ldots i'); d.forEach((x, i) => x.classList.toggle('on', i < LK.buf.length)); }
+/* ask for the code (or fingerprint). Resolves true/false. mode: 'app' (cannot cancel) or 'ask' */
+function lockAsk(title, sub, mode = 'ask') {
+  return new Promise(res => { LK.res = res; lockShow(title, sub, mode); const c = lockCfg(); if (c.bio) setTimeout(() => lockTap('bio'), 350); });
+}
+async function lockTap(k) {
+  const c = lockCfg(), err = document.getElementById('lerr'), set = LK.mode === 'set' || LK.mode === 'set2';
+  if (k === 'cancel') { lockHide(); LK.res && LK.res(false); LK.res = null; return; }
+  if (k === 'bio') { if (!c.bio || set) return; const ok = await bioAuth(LK.mode === 'app' ? 'פתיחת Debi' : 'פתיחה', ''); if (ok) { lockHide(); LK.res && LK.res(true); LK.res = null; } return; }
+  if (k === 'forgot') return lockForgot();
+  if (k === 'del') { LK.buf = LK.buf.slice(0, -1); return lockDots(); }
+  if (k === 'ok') { if (!set) return; if (LK.buf.length < 4) { if (err) err.textContent = 'לפחות 4 ספרות'; return; } if (LK.mode === 'set') { LK.first = LK.buf; LK.buf = ''; lockShow('שוב, לאישור', 'מקלידים את אותו קוד שוב', 'set2'); return; } if (LK.buf !== LK.first) { LK.first = ''; lockShow('הקודים לא תאמו', 'מתחילים מחדש: קוד חדש של 4 עד 6 ספרות', 'set'); return; } const s0 = Math.random().toString(36).slice(2); const nc = { ...c, s: s0, h: await sha(s0 + LK.buf), len: LK.buf.length }; lockSave(nc); lockHide(); LK.res && LK.res(true); LK.res = null; return; }
+  if (!/^\d$/.test(k)) return; if (Date.now() < LK.until) { if (err) err.textContent = 'יותר מדי ניסיונות. רגע…'; return; }
+  if (LK.buf.length >= 6) return; LK.buf += k; lockDots(); buzz(5);
+  if (!set && LK.buf.length === (c.len || 4)) {
+    if (await sha(c.s + LK.buf) === c.h) { LK.tries = 0; lockHide(); LK.res && LK.res(true); LK.res = null; }
+    else { LK.tries++; LK.buf = ''; setTimeout(lockDots, 150); const box = document.querySelector('#lock .ldots'); box?.classList.add('shake'); setTimeout(() => box?.classList.remove('shake'), 500); if (err) err.textContent = LK.tries >= 5 ? 'יותר מדי ניסיונות. אפשר לנסות שוב בעוד 30 שניות' : 'הקוד לא נכון'; if (LK.tries >= 5) { LK.until = Date.now() + 30e3; LK.tries = 0; } buzz(40); }
+  }
+}
+function lockForgot() {
+  const el = document.getElementById('lock'); if (!el) return;
+  if (authUser?.email) { el.innerHTML = `<div class="lbox"><h2>שכחתי את הקוד</h2><p class="small" style="line-height:1.5">כדי לבטל את הנעילה מקלידים את הסיסמה של החשבון ${esc(authUser.email)}.</p><input id="lfpw" type="password" class="tin" style="width:100%;max-width:280px;margin:14px auto 6px;display:block;text-align:center" autocomplete="current-password" aria-label="סיסמת החשבון"><p class="lerr" id="lerr"></p><button class="btn" style="max-width:280px" data-lk="fpw">ביטול הנעילה</button><button class="link" data-lk="back" style="margin-top:8px">חזרה</button></div>`; return; }
+  el.innerHTML = `<div class="lbox"><h2>שכחתי את הקוד</h2><p class="small" style="line-height:1.6">בלי חשבון אין דרך לאפס את הקוד מתוך האפליקציה, כדי שאף אחד אחר לא יוכל לעקוף אותו. ${lockCfg().bio ? 'אפשר לפתוח בטביעת אצבע.' : 'האפשרות היחידה היא למחוק את נתוני האפליקציה בהגדרות הטלפון, וזה מוחק גם את ההרגלים.'}</p><button class="link" data-lk="back" style="margin-top:12px">חזרה</button></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('#lock [data-lk]'); if (!b) return; e.stopPropagation(); const k = b.dataset.lk;
+  if (k === 'back') { lockShow(LK.mode === 'app' ? 'Debi נעולה' : 'פתיחה', '', LK.mode || 'app'); return; }
+  if (k === 'fpw') { const pw = document.getElementById('lfpw')?.value || '', err = document.getElementById('lerr'); try { await KavFB.signIn(authUser.email, pw); lockSave({}); setSecure(false); lockHide(); LK.res && LK.res(true); LK.res = null; toast('הנעילה בוטלה. אפשר להגדיר קוד חדש בהגדרות'); } catch (x) { if (err) err.textContent = 'הסיסמה לא נכונה'; } return; }
+  lockTap(k);
+}, true);
+let lockBgAt = 0;
+function lockNeeded() { const c = lockCfg(); if (!c.on || !c.h) return false; const after = (c.after ?? 0) * 60e3; return !lockBgAt || Date.now() - lockBgAt >= after; }
+async function lockApp() { if (document.getElementById('lock')?.classList.contains('on')) return; if (!lockNeeded()) return; ui.vaultUntil = 0; await lockAsk('Debi נעולה', 'מקלידים את הקוד כדי לפתוח', 'app'); lockBgAt = 0; refresh(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { lockBgAt = Date.now(); ui.vaultUntil = 0; } else if (!window.Capacitor?.isNativePlatform?.()) lockApp(); });
+document.addEventListener('keydown', e => { if (!document.getElementById('lock')?.classList.contains('on')) return; if (/^\d$/.test(e.key)) { e.preventDefault(); lockTap(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); lockTap('del'); } else if (e.key === 'Enter') { e.preventDefault(); lockTap('ok'); } }, true);
+function sLock() {
+  const c = lockCfg();
+  return `<div class="group" style="margin-top:8px">
+  <div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>נעילת האפליקציה</span><small>${c.on ? 'קוד של ' + (c.len || 4) + ' ספרות' + (c.bio ? ' או טביעת אצבע' : '') : 'פותחים עם קוד' + (bioPlug() ? ' או טביעת אצבע' : '')}</small></span><button class="sw" role="switch" aria-checked="${!!c.on}" data-act="locktog" aria-label="נעילת האפליקציה"></button></div>
+  ${c.on ? `<div class="cell"><span class="grow">לנעול אחרי</span><div class="seg" style="width:220px">${[[0, 'מיד'], [1, 'דקה'], [5, '5 דק׳'], [15, '15 דק׳']].map(([k, l]) => `<button data-act="lockafter" data-v="${k}" aria-pressed="${(c.after ?? 0) === k}">${l}</button>`).join('')}</div></div>` : ''}
+  ${c.h && bioPlug() ? `<div class="cell"><span class="grow"><span>טביעת אצבע</span><small>במקום להקליד את הקוד</small></span><button class="sw" role="switch" aria-checked="${!!c.bio}" data-act="lockbio" aria-label="טביעת אצבע"></button></div>` : ''}
+  ${c.h ? `<button class="cell" data-act="lockchange"><span class="grow">שינוי הקוד</span>${CHEV}</button>` : ''}
+  ${bioPlug() ? `<div class="cell"><span class="grow"><span>הסתרה ממסך האפליקציות האחרונות</span><small>במעבר בין אפליקציות לא רואים מה כתוב ב־Debi</small></span><button class="sw" role="switch" aria-checked="${!!c.secure}" data-act="locksecure" aria-label="הסתרה"></button></div>` : ''}</div>
+  <p class="small" style="margin:8px 6px 0;line-height:1.5">הקוד נשמר רק בטלפון הזה, ולא עולה לחשבון. ${authUser ? 'אם תשכח אותו, אפשר לבטל את הנעילה עם הסיסמה של החשבון.' : 'בלי חשבון, אם שוכחים את הקוד ואין טביעת אצבע, אין דרך לפתוח.'}</p>
+  <p class="gh">הרגלים פרטיים</p><div class="group"><div class="cell" style="flex-direction:column;align-items:stretch;gap:4px"><span>איך זה עובד</span><small style="line-height:1.55">בעריכת הרגל מסמנים "הרגל פרטי". במסך ובהתראות יופיע שם אחר לבחירתך, ואפשר גם להסתיר אותו לגמרי בכספת. השם האמיתי נשמר רק בטלפון הזה, ולא נשלח לדבי, לחברים או לשרת.${c.h ? ' כדי לראות את השמות האמיתיים צריך את הקוד.' : ' כדאי להגדיר קוד, כדי שהשמות האמיתיים ייפתחו רק איתו.'}</small></div>
+  ${S().ai ? `<div class="cell"><span class="grow"><span>לשתף הרגלים פרטיים עם דבי</span><small>רק בשם האחר, לא בשם האמיתי</small></span><button class="sw" role="switch" aria-checked="${!!S().aiPriv}" data-act="sw" data-v="aiPriv" aria-label="לשתף עם דבי"></button></div>` : ''}</div>`;
+}
+async function lockSetup() { const ok = await new Promise(res => { LK.res = res; LK.first = ''; lockShow('קוד חדש', 'בוחרים קוד של 4 עד 6 ספרות', 'set'); }); return ok; }
 
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
 function specToDraft(s) {
@@ -2355,9 +2519,9 @@ function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none';
 })();
 function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); }
   if (ui.perBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const pid = ui.perBack; ui.perBack = null; draft = null; PVH = null; openSheet('period', { pid }); return; } if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'pair' ? sPair() : s.kind === 'join' ? sJoin() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'slip' ? sSlip() : s.kind === 'urge' ? sUrge() : s.kind === 'pair' ? sPair() : s.kind === 'join' ? sJoin() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
-  if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
+  if (h) { const d0 = JSON.parse(JSON.stringify({ ...h, color: colorOf(h) })); if (h.priv) { d0.alias = h.name; d0.name = realName(h); } return d0; }
   const n = habitsList().length;
   return { id: uid(), name: '', type: 'check', target: 1, unit: '', min: 1, max: 10, options: [], steps: [], days: [true, true, true, true, true, true, !S().shabbat], created: todayS(), order: Date.now(), remind: '', color: COLORS[n % COLORS.length], part: 'any', more: false };
 }
@@ -2457,6 +2621,8 @@ function sEdit() {
   return `<div class="snav"><button class="link s" data-act="close">ביטול</button><h2>${isNew ? 'הרגל חדש' : 'עריכת הרגל'}</h2><button class="link e" data-act="dsave">${isNew ? 'הוספה' : 'שמירה'}</button></div><button class="wswitch" data-act="wiz">${ICON('M8 10h8M8 14h5M4 5h16v12H8l-4 3z', 15, 2.2)} לבנות בשאלות פשוטות</button>
   <div style="--c:${d.color}">
   <div class="group" style="margin-top:12px"><div class="cell" style="padding:4px 16px"><button class="tile icpick" data-act="diconopen" style="width:40px;height:40px;border-radius:11px" aria-label="בחירת אייקון">${hIconSvg(d, 21, 2.1)}</button><input id="f-name" class="nameIn" type="text" data-act="dfield" data-v="name" value="${esc(d.name)}" placeholder="שם ההרגל" autocomplete="off" aria-label="שם ההרגל"></div><div class="colors" style="border-top:.5px solid var(--sep)">${COLORS.map(c => `<button style="background:${c};color:${c}" data-act="dcolor" data-v="${c}" aria-pressed="${d.color === c}" aria-label="צבע"></button>`).join('')}</div>${ui.sheet.ipick ? `<div class="icgrid" style="border-top:.5px solid var(--sep)"><button data-act="dicon" data-v="" aria-pressed="${!d.icon}" class="icauto">אוטומטי</button>${HICON_KEYS.map(k => `<button data-act="dicon" data-v="${k}" aria-pressed="${d.icon === k}" aria-label="${k}">${ICON(HICONS[k][0], 20, 2)}</button>`).join('')}</div>` : ''}</div>
+  <div class="group" style="margin-top:10px"><div class="cell"><span class="tile" style="--c:#8e8e93">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>הרגל פרטי</span><small>שם אחר במסך, בהתראות ובווידג׳ט. השם האמיתי רק בטלפון הזה</small></span><button class="sw" role="switch" aria-checked="${!!d.priv}" data-act="dpriv" aria-label="הרגל פרטי"></button></div>
+  ${d.priv ? `<div class="cell"><label class="grow" for="f-alias">השם שיופיע</label><input id="f-alias" class="tin" style="width:160px;text-align:right" type="text" value="${esc(d.alias || '')}" placeholder="הרגל פרטי" autocomplete="off"></div><div class="cell"><span class="grow">איפה הוא מופיע</span><div class="seg" style="width:210px"><button data-act="dprivhide" data-v="0" aria-pressed="${!d.privHide}">בשם האחר</button><button data-act="dprivhide" data-v="1" aria-pressed="${!!d.privHide}">רק בכספת</button></div></div>${!lockCfg().h ? `<div class="cell small" style="line-height:1.5">טיפ: אפשר להגדיר קוד בהגדרות, פרטיות ונעילה, ואז השם האמיתי ייפתח רק איתו.</div>` : ''}` : ''}</div>
   ${S().ai ? `<div class="group" style="margin-top:10px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="f-why" class="small">למה זה חשוב לך? (רק דבי רואה, לא חובה)</label><input id="f-why" class="tin" style="width:100%;text-align:right" type="text" data-act="dfield" data-v="why" value="${esc(d.why || '')}" placeholder="למשל: כדי להגיע רענן לסדר בוקר" autocomplete="off"></div></div>` : ''}
   ${isNew && S().ai && !ui.aiBack ? `<button class="group cell aidesc" data-act="ainew" style="margin-top:14px;width:100%"><span class="tile" style="--c:#FFD60A;border-radius:50%">${ICON(FLY, 17, 2)}</span><span class="grow"><span>לתאר במילים לדבי</span><small>מספרים מה רוצים, והיא בונה את ההרגל איתך</small></span>${CHEV}</button>` : ''}
   ${isNew ? `<p class="gh">הצעות</p><div class="sugg">${TEMPLATES.map((t, i) => `<button data-act="tpl" data-v="${i}"><span class="tile" style="width:24px;height:24px;border-radius:7px;--c:${COLORS[i % COLORS.length]}">${ICON(TYPES[t.type].i, 14, 2.2)}</span>${t.name}</button>`).join('')}</div>` : ''}
@@ -2466,7 +2632,7 @@ function sEdit() {
   ${goalEditor(d)}
   ${fieldsEditor(d)}
   ${whenHtml(d)}
-  ${isNew ? '' : `<div class="group" style="margin-top:22px"><button class="cell" data-act="${d.pair ? 'pair' : 'pairnew'}" data-v="${d.id}"><span class="tile" style="--c:#BF5AF2">${ICON(HICONS.people[0], 17, 2)}</span><span class="grow"><span>${d.pair ? 'ביחד עם חברים' : 'לעשות את זה עם חבר'}</span><small>${d.pair ? (others(d.pair).length ? others(d.pair).map(m => esc(m.name || 'חבר')).join(', ') : 'מחכה שחבר יצטרף · קוד ' + d.pair) : 'חברותא או חבר: רואים מי סימן ומעודדים'}</small></span>${CHEV}</button></div>`}
+  ${isNew || d.priv ? '' : `<div class="group" style="margin-top:22px"><button class="cell" data-act="${d.pair ? 'pair' : 'pairnew'}" data-v="${d.id}"><span class="tile" style="--c:#BF5AF2">${ICON(HICONS.people[0], 17, 2)}</span><span class="grow"><span>${d.pair ? 'ביחד עם חברים' : 'לעשות את זה עם חבר'}</span><small>${d.pair ? (others(d.pair).length ? others(d.pair).map(m => esc(m.name || 'חבר')).join(', ') : 'מחכה שחבר יצטרף · קוד ' + d.pair) : 'חברותא או חבר: רואים מי סימן ומעודדים'}</small></span>${CHEV}</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:28px"><button class="cell" style="justify-content:center;color:var(--l1)" data-act="archive" data-v="${d.id}">העברה לארכיון (שומר את ההיסטוריה)</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:10px">${ui.sheet.confirmDel ? `<div class="confirm"><span>למחוק את "${esc(d.name)}" ואת כל ההיסטוריה שלו?</span><button class="btn" style="background:#ff453a;color:#fff" data-act="ddel2">מחיקה</button><button class="btn2" style="color:var(--l1)" data-act="ddel0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="ddel">מחיקת ההרגל</button>`}</div>`}
   </div>`;
@@ -2504,7 +2670,7 @@ function render() {
   maybeTour(); setTimeout(budMount, 0);
   { let bn = document.getElementById('demobar'); document.body.classList.toggle('demo', !!ui.demo); if (ui.demo && !bn) { bn = document.createElement('button'); bn.id = 'demobar'; bn.dataset.act = 'demoexit'; bn.innerHTML = 'מצב הדגמה · <b>יציאה</b>'; document.body.appendChild(bn); } else if (!ui.demo && bn) bn.remove(); }
   v.innerHTML = ui.tab === 'calendar' ? vCalendar() : ui.tab === 'insights' ? vInsights() : ui.tab === 'settings' ? vSettings() : vToday();
-  if (ui.tab === 'today') dcarRestore();
+  if (ui.tab === 'today') { dcarRestore(); clearTimeout(ui.qmT); ui.qmT = setTimeout(quitCheckMs, 400); }
   if (treeIO) { treeIO.disconnect(); const tc = document.querySelector('.tree-card'); if (tc) treeIO.observe(tc); }
   chartObs.disconnect(); charts.forEach(c => { const el = document.getElementById(c.id); if (el) chartObs.observe(el); }); Object.keys(stocks).forEach(id => { const el = document.getElementById(id); if (el) chartObs.observe(el); }); drawCharts(); drawStocks();
 }
@@ -2539,7 +2705,7 @@ function setVal(d, hid, v, silent) {
 }
 
 /* ---------- events ---------- */
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const tb = e.target.closest('#tabs button'); if (tb) return go(tb.dataset.tab);
   if (e.target.id === 'sheet') return closeSheet();
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
@@ -2579,7 +2745,26 @@ document.addEventListener('click', e => {
     case 'wiz': try { localStorage.setItem('kav-editmode', 'wiz'); } catch (e) {} PV.v = {}; ui.sheet = { kind: 'wiz', step: store.habits[draft.id] || draft.name ? WSTEPS.length - 1 : 0 }; renderSheet(); $('#panel').scrollTop = 0; return;
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
-    case 'slip': return setVal(d, hid, val(d, hid) === 'slip' ? null : 'slip');
+    case 'slip': { const on = val(d, hid) !== 'slip', h0 = store.habits[hid], prev = on && h0 ? Math.floor(cleanSince(h0) / 864e5) : 0; const dy = dayOf(d); dy.sl = { ...(dy.sl || {}) }; if (on) dy.sl[hid] = { at: d === todayS() ? Date.now() : parse(d).getTime() + 12 * 36e5 }; else delete dy.sl[hid]; setVal(d, hid, on ? 'slip' : null, true); saveDay(d); if (on) openSheet('slip', { hid, d, prev }); return; }
+    case 'sliptr': { const s0 = ui.sheet; const dy = dayOf(s0.d); dy.sl = { ...(dy.sl || {}) }; const o = { ...(dy.sl[s0.hid] || {}) }, L = new Set(o.tr || []); L.has(v) ? L.delete(v) : L.add(v); o.tr = [...L]; dy.sl[s0.hid] = o; saveDay(s0.d); return renderSheet(); }
+    case 'slipdone': { const s0 = ui.sheet, x = (document.getElementById('s-plan')?.value || '').trim(); if (x && store.habits[s0.hid]) saveHabit({ ...store.habits[s0.hid], plan: [...(store.habits[s0.hid].plan || []), x.slice(0, 80)].slice(-8) }); closeSheet(); return toast('ממשיכים. יום חדש מתחיל עכשיו'); }
+    case 'slipundo': { const s0 = ui.sheet; const dy = dayOf(s0.d); if (dy.sl) delete dy.sl[s0.hid]; setVal(s0.d, s0.hid, null, true); saveDay(s0.d); closeSheet(); return toast('בוטל. הרצף שלך ממשיך'); }
+    case 'urge': { const h0 = store.habits[hid]; if (!h0) return; return openSheet('urge', { hid }); }
+    case 'urgego': ui.sheet.end = Date.now() + 10 * 60e3; renderSheet(); urgeTick(); return;
+    case 'urgewon': { const s0 = ui.sheet, t = todayS(), dy = dayOf(t); dy.ug = { ...(dy.ug || {}), [s0.hid]: +(dy.ug?.[s0.hid] || 0) + 1 }; saveDay(t); const tot = quitStats(store.habits[s0.hid], 365).urges; closeSheet(); chime(true); buzz(30); toast(`ניצחון! זה הדחף ה־${tot} שעברת`); try { budSay('עברת את הגל. זה בדיוק מה שבונה כוח.', { mood: 'party', big: true }); } catch (e) {} return; }
+    case 'urgeslip': { const s0 = ui.sheet, t = todayS(); closeSheet(); setTimeout(() => { const b = document.querySelector(`[data-act=slip][data-h="${s0.hid}"]`); if (val(t, s0.hid) !== 'slip') { if (b) b.click(); else { const h0 = store.habits[s0.hid]; const prev = Math.floor(cleanSince(h0) / 864e5); const dy = dayOf(t); dy.sl = { ...(dy.sl || {}), [s0.hid]: { at: Date.now() } }; setVal(t, s0.hid, 'slip', true); saveDay(t); openSheet('slip', { hid: s0.hid, d: t, prev }); } } }, 350); return; }
+    case 'urgeai': { const h0 = store.habits[ui.sheet.hid]; closeSheet(); openSheet('ai'); aiScroll(); return aiSend(`יש לי עכשיו דחף ל${h0?.name ? ' "' + h0.name + '"' : 'משהו שאני מנסה להימנע ממנו'}. תעזרי לי לעבור את הרגע הזה, בקצרה ובעדינות.`); }
+    case 'planadd': { const x = (document.getElementById('u-plan')?.value || '').trim(), h0 = store.habits[ui.sheet.hid]; if (!x || !h0) return; saveHabit({ ...h0, plan: [...(h0.plan || []), x.slice(0, 80)].slice(-8) }); return renderSheet(); }
+    case 'plandel': { const h0 = store.habits[ui.sheet.hid]; if (!h0) return; const P = [...(h0.plan || [])]; P.splice(+v, 1); saveHabit({ ...h0, plan: P }); return renderSheet(); }
+    case 'vault': return vaultUnlock();
+    case 'vaultclose': ui.vaultUntil = 0; return refresh();
+    case 'dpriv': { const n = document.getElementById('f-name'); if (n) draft.name = n.value; draft.priv = !draft.priv; if (draft.priv && !draft.alias) draft.alias = 'הרגל פרטי'; return renderSheet(); }
+    case 'dprivhide': { const n = document.getElementById('f-name'), a2 = document.getElementById('f-alias'); if (n) draft.name = n.value; if (a2) draft.alias = a2.value; draft.privHide = v === '1'; return renderSheet(); }
+    case 'locktog': { const c = lockCfg(); if (c.on) { const ok = await lockAsk('ביטול הנעילה', 'מקלידים את הקוד הנוכחי'); if (!ok) return; lockSave({}); setSecure(false); render(); return toast('הנעילה בוטלה'); } const ok = c.h ? true : await lockSetup(); if (!ok) return; const c2 = lockCfg(); c2.on = true; c2.after = c2.after ?? 0; if (await bioOk()) c2.bio = true; lockSave(c2); render(); return toast(c2.bio ? 'הנעילה פועלת. אפשר לפתוח בקוד או בטביעת אצבע' : 'הנעילה פועלת'); }
+    case 'lockafter': { const c = lockCfg(); c.after = +v; lockSave(c); return render(); }
+    case 'lockbio': { const c = lockCfg(); if (!c.bio) { if (!(await bioOk())) return toast('בטלפון הזה לא מוגדרת טביעת אצבע'); const ok = await bioAuth('הפעלת טביעת אצבע', ''); if (!ok) return; } c.bio = !c.bio; lockSave(c); return render(); }
+    case 'lockchange': { const ok = await lockAsk('הקוד הנוכחי', ''); if (!ok) return; const c = lockCfg(); lockSave({ ...c, h: '' }); const ok2 = await lockSetup(); if (!ok2) { lockSave(c); return; } const c2 = lockCfg(); lockSave({ ...c, s: c2.s, h: c2.h, len: c2.len }); render(); return toast('הקוד הוחלף'); }
+    case 'locksecure': { const c = lockCfg(); c.secure = !c.secure; lockSave(c); setSecure(c.secure); return render(); }
     case 'timer': {
       if (ui.timer && ui.timer.h === hid && ui.timer.d === d) { const add = (Date.now() - ui.timer.start) / 1000; ui.timer = null; try { localStorage.removeItem(KEY + '-timer'); } catch (x) {} return setVal(d, hid, Math.round((+val(d, hid) || 0) + add)); }
       if (ui.timer) { const o = ui.timer, add = (Date.now() - o.start) / 1000; dayOf(o.d).v[o.h] = Math.round((+val(o.d, o.h) || 0) + add); saveDay(o.d); }
@@ -2669,7 +2854,7 @@ document.addEventListener('click', e => {
     case 'signout': if (window.KavFB) KavFB.signOut(); store = { habits: {}, days: {}, settings: { ...DEF_SETTINGS }, tasks: [] }; cache(); ui.localMode = false; try { localStorage.removeItem(KEY + '-local'); } catch (x) {} return render();
     case 'tologin': ui.localMode = false; try { localStorage.removeItem(KEY + '-local'); } catch (x) {} return render();
     case 'new': return openEditor();
-    case 'edit': return openEditor(store.habits[hid]);
+    case 'edit': { const h0 = store.habits[hid]; if (h0?.priv && lockCfg().h && !vaultOpen()) return vaultUnlock(() => openEditor(store.habits[hid])); return openEditor(h0); }
     case 'close': return closeSheet();
     case 'day': return openSheet('day', { date: d, tab: el.dataset.tab2 || (d > todayS() ? 'journal' : 'perf') });
     case 'tab2': ui.sheet.tab = v; return renderSheet();
@@ -2733,7 +2918,8 @@ document.addEventListener('click', e => {
       const n = (document.getElementById('f-name')?.value || draft.name).trim();
       if (!n) { toast('צריך לתת להרגל שם'); document.getElementById('f-name')?.focus(); return; }
       draft.name = n; if (!draft.days.some(Boolean)) { toast('צריך לבחור לפחות יום אחד'); return; }
-      const isNew = !store.habits[draft.id], h2 = JSON.parse(JSON.stringify(draft)); delete h2.more; (h2.fields || []).forEach(f => { delete f._t; if (!f.name) f.name = TYPES[f.type].n; });
+      const isNew = !store.habits[draft.id], h2 = JSON.parse(JSON.stringify(draft)); delete h2.more;
+      if (h2.priv) { const al = (document.getElementById('f-alias')?.value ?? h2.alias ?? '').trim() || 'הרגל פרטי'; pnSet(h2.id, n); h2.name = al.slice(0, 40); delete h2.pair; delete h2.pairOwner; } else { if (store.habits[h2.id]?.priv) pnSet(h2.id, null); delete h2.privHide; } delete h2.alias; (h2.fields || []).forEach(f => { delete f._t; if (!f.name) f.name = TYPES[f.type].n; });
       h2.target = +h2.target || 1; h2.min = +h2.min; h2.max = +h2.max; if (h2.max <= h2.min) h2.max = h2.min + 1;
       if ((h2.type === 'choice' || h2.type === 'multi') && !h2.options.length) h2.options = ['א', 'ב'];
       if (h2.type === 'checklist' && !h2.steps.length) h2.steps = ['שלב 1'];
@@ -3249,7 +3435,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 37; /* KAV-WEB-VERSION */
+const WEB_V = 38; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -3306,7 +3492,7 @@ async function doSchedule() {
 let wT = 0;
 function scheduleWidget() { clearTimeout(wT); wT = setTimeout(pushWidget, 1500); }
 function widgetList() {
-  const wl = d => sortDay(dayHabits(d)).filter(h => !isWeekly(h) || SUCC(h, d) || weekCount(h, d) < (h.perWeek || 3)).map(h => { const v = val(d, h.id), sc = score(h, v, d), k = h.type === 'check' ? 'check' : h.type === 'counter' ? 'count' : 'open', T = +effH(h, d).target || 1;
+  const wl = d => sortDay(dayHabits(d)).filter(h => !(h.priv && h.privHide)).filter(h => !isWeekly(h) || SUCC(h, d) || weekCount(h, d) < (h.perWeek || 3)).map(h => { const v = val(d, h.id), sc = score(h, v, d), k = h.type === 'check' ? 'check' : h.type === 'counter' ? 'count' : 'open', T = +effH(h, d).target || 1;
     return { hid: h.id, name: h.name, color: colorOf(h), kind: k, done: sc >= 1, ...(k === 'count' ? { n: +v || 0, target: T, unit: h.unit || '' } : {}), sub: k === 'count' ? `${+v || 0}/${T}${h.unit ? ' ' + h.unit : ''}` : k === 'open' ? (sc > 0 && sc < 1 ? Math.round(sc * 100) + '%' : '') : (d === todayS() && streak(h) > 1 ? `רצף ${streak(h)}` : '') }; });
   const t = todayS(); return { dayStart: S().dayStart ?? 4, days: { [t]: wl(t), [addDays(t, 1)]: wl(addDays(t, 1)) } };
 }
@@ -3362,7 +3548,7 @@ function initNative() {
   if (Object.keys(store.habits).length) migrate11();
   const A = CP().App;
   if (A) A.addListener('backButton', () => { if (ui.sheet) { if (ui.sheet.fidx != null) { ui.sheet.fidx = null; renderSheet(); } else closeSheet(); } else if (ui.setPage) { ui.setPage = null; render(); } else if (ui.tab !== 'today') go('today'); else A.minimizeApp(); });
-  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; takeLockMarks(); calLoad(true); refresh(); setTimeout(snapDaily, 3000); checkUpdates(false); } else pushWidget(); });
+  if (A) A.addListener('appStateChange', s => { if (s.isActive) { runKey++; lockApp(); takeLockMarks(); calLoad(true); refresh(); setTimeout(snapDaily, 3000); checkUpdates(false); } else { lockBgAt = Date.now(); ui.vaultUntil = 0; pushWidget(); } });
   setTimeout(takeLockMarks, 800); setTimeout(calLoad, 1200);
   if (A) { try { A.addListener('appUrlOpen', d => setTimeout(() => deepLink(d.url), 350)); A.getLaunchUrl?.().then(r => { if (r?.url) setTimeout(() => deepLink(r.url), 900); }).catch(() => {}); } catch (e) {} }
   scheduleReminders(); scheduleWidget();
@@ -3376,7 +3562,7 @@ function start(data) {
   const t = location.hash.slice(1);
   if (['today', 'calendar', 'insights', 'settings'].includes(t)) ui.tab = t; else if (data?.tab) ui.tab = data.tab;
   if (data?.range) ui.range = data.range; ['itab', 'gran', 'metric', 'cmp', 'ma', 'fwd', 'fh', 'hsel', 'stock', 'candles'].forEach(k => { if (data?.[k] !== undefined) ui[k] = data[k]; }); if (data?.calMonth) ui.calMonth = data.calMonth;
-  render(); connect(); initNative(); setTimeout(snapDaily, 5000); if (window.__recovered) setTimeout(() => toast('הנתונים בטלפון נפגמו, ושוחזרו מהגיבוי האוטומטי של ' + fmtDate(window.__recovered)), 1500);
+  render(); connect(); initNative(); setTimeout(snapDaily, 5000); if (lockCfg().on) { lockApp(); if (lockCfg().secure) setTimeout(() => setSecure(true), 600); } if (window.__recovered) setTimeout(() => toast('הנתונים בטלפון נפגמו, ושוחזרו מהגיבוי האוטומטי של ' + fmtDate(window.__recovered)), 1500);
 }
 try { if (localStorage.getItem('kav-v1-local')) ui.localMode = true; } catch (e) {}
 try { if (localStorage.getItem('kav-demo') === '1' && localStorage.getItem('kav-dev') !== '1') { localStorage.removeItem('kav-demo'); localStorage.removeItem(KEY + '-demo'); } } catch (e) {}
