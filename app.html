@@ -71,6 +71,9 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .tchk[aria-pressed=true]{background:#30D158;border-color:#30D158}.tbody{text-align:right;color:var(--l1);display:flex;flex-direction:column;gap:2px;min-height:34px;justify-content:center;background:none;border:0;padding:0;font:inherit}
 .tbody small{color:var(--l2);font-size:13px}.tbody small.late{color:#ff453a}.trow.tdone .tbody span{text-decoration:line-through;color:var(--l2)}
 .tnew{gap:10px}.tnew input{flex:1;min-width:0}
+.newb{display:inline-block;font-size:11px;font-weight:700;color:#000;background:#FFD60A;border-radius:7px;padding:1px 6px;margin-inline-start:6px;vertical-align:2px}
+.tipc{margin-top:12px;border:.5px solid rgba(255,214,10,.28)}.tipc .tiph{color:#FFD60A;font-size:12px;font-weight:600;margin-bottom:2px}.tipx{color:var(--l2);width:30px;height:30px;flex:none}
+.newsc{margin-top:10px}.newsc .tile{--c:inherit}.gtry{font-size:14px;min-height:32px;white-space:nowrap;align-self:center}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -802,12 +805,13 @@ function vToday() {
   const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
-  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
+  let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="plusmenu" aria-label="הוספה: הרגל, משימה, חופשה">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button>${localStorage.getItem('kav-dev') === '1' ? '<button class="btn2" data-act="sample">טעינת נתוני דוגמה</button>' : ''}</div></section>`;
   const part0 = hc.filter(h => { const x = score(h, val(t, h.id), t); return x > 0 && x < 1; }).length, left = hc.length - done;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 && !part0 ? 'הקו מחכה לתחנה הראשונה' : (left === 1 ? 'עוד הרגל אחד להיום' : `עוד ${left} הרגלים להיום`) + (part0 && done ? ` · ${part0 === 1 ? 'אחד' : part0} בתהליך` : '');
   { const pp = periodOf(t); if (pp) { const off = habitsList().filter(h => !h.per && perMode(pp, h) === 'pause').length; out += `<button class="perbar" data-act="peropen" data-v="${pp.id || ''}">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 18, 2)}<span class="grow"><b>${esc(pp.name || 'חופשה')}</b> · עד ${fmtDate(pp.to)}<small>${off ? `${off} הרגלים בהפסקה, הם לא נספרים ולא פוגעים ברצף` : 'כל ההרגלים פעילים בתקופה הזו'}</small></span>${CHEV}</button>`; } }
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
+  out += tipCard();
   out += calCard(t);
   out += updCard();
   out += comebackCard();
@@ -1124,6 +1128,7 @@ function vSettings() {
   const s = S(), sw = (k, t, c, ic, note) => `<div class="cell"><span class="tile${ic === FLY ? ' tlogo' : ''}" style="--c:${c}">${ic === FLY ? BUD_SVG : ICON(ic, 17, 2)}</span><span class="grow"><span id="l-${k}">${t}</span>${note ? `<small>${note}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${!!s[k]}" aria-labelledby="l-${k}" data-act="sw" data-v="${k}"></button></div>`;
   const fri = addDays(todayS(), (5 - parse(todayS()).getDay() + 7) % 7), rt = restTimes(fri), sat = restTimes(addDays(fri, 1));
   return `<header class="nav"><div><p class="sub">${authUser ? 'מסונכרן לחשבון שלך' : 'שמור בטלפון הזה'}</p><h1>הגדרות</h1></div></header>
+  <div class="group" style="margin-top:8px"><button class="cell" data-act="guide"><span class="tile" style="--c:#BF5AF2">${ICON('M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z', 17, 2)}</span><span class="grow"><span>מה אפשר לעשות ב־Debi ${newB('guide')}</span><small>כל היכולות, עם כפתור "לנסות"</small></span>${CHEV}</button><button class="cell" data-act="newsall"><span class="tile" style="--c:#FF9F0A">${ICON('M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z', 17, 2)}</span><span class="grow"><span>מה חדש</span><small>מה נוסף בעדכונים האחרונים</small></span>${CHEV}</button></div>
   <p class="gh">חשבון</p><div class="group">${authUser ? `<div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span dir="ltr" style="text-align:right">${esc(authUser.email || '')}</span><small>הנתונים מסונכרנים בכל מכשיר שתתחבר בו</small></span></div><button class="cell red" style="justify-content:center" data-act="signout">התנתקות</button>` : `<button class="cell" data-act="tologin"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span>התחברות או יצירת חשבון</span><small>כרגע הנתונים שמורים רק בטלפון הזה</small></span>${CHEV}</button>`}</div>
   <p class="gh">צבע הקו</p><div class="group"><div class="cell"><div class="sws">${COLORS.map(c => `<button style="background:${c};color:${c}" data-act="accent" data-v="${c}" aria-pressed="${s.accent === c}" aria-label="צבע"></button>`).join('')}</div></div></div>
   <p class="gh">שבת ולוח עברי</p><div class="group">${sw('shabbat', 'מצב שמירת שבת', '#5E5CE6', 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', 'הרגלים חדשים לא כוללים שבת, וחגים מתנהגים כמו שבת. יום בלי הרגלים לא שובר רצף')}
@@ -1132,7 +1137,7 @@ function vSettings() {
   <p class="gh">ימים ורצפים</p><div class="group"><div class="cell"><span class="tile" style="--c:#FF9F0A">${ICON('M12 3v3M12 18v3M5 12H3M21 12h-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 17, 2)}</span><span class="grow"><label for="dstart">היום מתחלף בשעה</label><small>סימון אחרי חצות נספר ליום הקודם</small></span><select id="dstart" class="sel" data-act="dstart">${[0, 2, 3, 4, 5, 6].map(x => `<option value="${x}" ${(s.dayStart ?? 4) === x ? 'selected' : ''}>${pad(x)}:00</option>`).join('')}</select></div>
   ${sw('grace', 'ימי חסד', '#30D158', 'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 'כל 7 ימי הצלחה נותנים יום חסד אחד (עד 3) שמגן על הרצף')}
   ${periods().map(f => { const hs = habitsList().filter(h => !h.per), k = m => hs.filter(h => perMode(f, h) === m).length, own = habitsList().filter(h => h.per && h.per === f.id).length; return `<button class="cell" data-act="peropen" data-v="${f.id || ''}"><span class="tile" style="--c:#64D2FF">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 17, 2)}</span><span class="grow"><span>${esc(f.name || 'חופשה')} · <span dir="ltr">${fmtDate(f.from)} – ${fmtDate(f.to)}</span></span><small>${[k('keep') && k('keep') + ' ממשיכים', k('lite') && k('lite') + ' בקטן', k('pause') && k('pause') + ' בהפסקה', own && own + ' רק לתקופה'].filter(Boolean).join(' · ') || 'בלי הרגלים'}</small></span>${CHEV}</button>`; }).join('')}
-  <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
+  <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת ${newB('per')}</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   ${calSettings(sw)}
   <p class="gh">חוויה</p><div class="group">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
@@ -1626,13 +1631,112 @@ function taskItems() {
 function calSettings(sw) {
   const P = calPlug();
   if (!P) return `<p class="gh">יומן</p><div class="group"><div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>חיבור ליומן של הטלפון</span><small>זמין בגרסה החדשה של האפליקציה</small></span></div></div>`;
-  if (!S().cal) return `<p class="gh">יומן</p><div class="group"><button class="cell" data-act="calconn"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>חיבור ליומן של הטלפון</span><small>גם יומן גוגל, בלי התחברות. האירועים נשארים בטלפון</small></span>${CHEV}</button></div>`;
+  if (!S().cal) return `<p class="gh">יומן</p><div class="group"><button class="cell" data-act="calconn"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>חיבור ליומן של הטלפון ${newB('cal')}</span><small>גם יומן גוגל, בלי התחברות. האירועים נשארים בטלפון</small></span>${CHEV}</button></div>`;
   const W = (CAL.cals || []).filter(x => x.write);
   if (!CAL.cals) setTimeout(calCals, 50);
   return `<p class="gh">יומן</p><div class="group"><div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>היומן מחובר</span><small>${CAL.err === 'perm' ? 'אין הרשאה ליומן. צריך לאשר בהגדרות הטלפון' : CAL.err ? 'שגיאה: ' + esc(CAL.err) : (() => { const up = CAL.evs.filter(e => e.end > Date.now()).sort((a, b) => a.start - b.start); return up.length ? 'הבא: ' + up.slice(0, 2).map(e => esc((evDays(e)[0] === todayS() ? 'היום' : dLbl(evDays(e)[0])) + ' ' + (e.allDay ? '' : hm(e.start) + ' ') + e.t)).join(' · ') : 'לא מצאתי אירועים בחודשיים הקרובים'; })()}</small></span><button class="link" style="font-size:15px;min-height:32px" data-act="calref">רענון</button><button class="link red" style="font-size:15px;min-height:32px" data-act="caloff">ניתוק</button></div>
   ${sw('calRem', 'תזכורות חכמות', '#0A84FF', 'M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'תזכורת שנופלת באמצע אירוע זזה לסוף שלו')}
   ${S().ai ? sw('calAI', 'דבי רואה את היומן', '#FFD60A', FLY, 'שמות האירועים נשלחים לדבי כשאתה מדבר איתה') : ''}
   ${W.length > 1 ? `<div class="cell"><span class="grow"><label for="calw">אירועים חדשים נכנסים ל</label></span><select id="calw" class="sel" data-act="calw">${W.map(c => `<option value="${c.id}" ${String(c.id) === String(S().calW) ? 'selected' : ''}>${esc(c.name || c.account || 'יומן')}</option>`).join('')}</select></div>` : ''}</div>`;
+}
+
+/* ===== Discoverability: + menu, what's new, tips, guide, "new" badges ===== */
+const usedL = () => { try { return JSON.parse(localStorage.getItem('kav-used') || '{}'); } catch (e) { return {}; } };
+function markUsed(k) { const u = usedL(); if (u[k]) return; u[k] = todayS(); lsSet('kav-used', JSON.stringify(u)); }
+const isUsed = k => !!usedL()[k];
+const newB = k => isUsed('nb-' + k) ? '' : '<span class="newb">חדש</span>';
+const NEWS = [
+  { v: 26, k: 'lock', c: '#30D158', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'מסמנים ממסך הנעילה', b: 'בתזכורת יש כפתור "✓ עשיתי", ובטיימר "▶ להתחיל". לא צריך לפתוח את הטלפון.' },
+  { v: 28, k: 'per', c: '#64D2FF', i: 'M3 20h18M5 20l7-14 7 14M12 6V3', t: 'חופשות ותקופות מיוחדות', b: 'בוחרים תאריכים, ולכל הרגל: ממשיך, בקטן או בהפסקה. מה שבהפסקה לא פוגע ברצף.', a: 'pernew', l: 'להגדיר חופשה' },
+  { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
+  { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
+  { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 32, k: 'plus', c: '#FF9F0A', i: 'M12 5v14M5 12h14', t: 'הפלוס עושה יותר', b: 'כפתור הפלוס למעלה פותח עכשיו: הרגל, משימה, חופשה או בקשה מדבי.' },
+  { v: 32, k: 'guide', c: '#BF5AF2', i: 'M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z', t: 'מה אפשר לעשות ב־Debi', b: 'מדריך קצר לכל היכולות, עם כפתור "לנסות" ליד כל אחת. בהגדרות, למעלה.', a: 'guide', l: 'לפתוח את המדריך' }
+];
+const NEWS_MAX = Math.max(...NEWS.map(n => n.v));
+const newsFor = () => { const seen = +(lsGet('kav-news') || 0); return NEWS.filter(n => n.v > seen && (!n.ai || S().ai) && (!n.cal || calPlug())); };
+function sNews() {
+  const L = ui.sheet.items || newsFor();
+  return `<div class="snav"><span></span><h2>מה חדש</h2><button class="link e" data-act="newsdone">סגירה</button></div>
+  <div class="aihello" style="padding:6px 0 14px"><span class="flyglow">${BUD_SVG}</span><p>היי, הוספנו כמה דברים מאז הפעם הקודמת. דקה אחת, ואתה מכיר הכל.</p></div>
+  ${L.map(n => `<div class="group newsc" style="--c:${n.c}"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile${n.i === FLY ? ' tlogo' : ''}">${n.i === FLY ? BUD_SVG : ICON(n.i, 17, 2.1)}</span><span class="grow"><span style="font-weight:600">${n.t}</span><small style="line-height:1.5;margin-top:3px">${n.b}</small>${n.a ? `<button class="link" style="font-size:15px;min-height:34px;align-self:flex-start" data-act="newsgo" data-v="${n.a}">${n.l}</button>` : ''}</span></div></div>`).join('')}
+  <button class="btn" style="margin-top:14px" data-act="newsdone">הבנתי, תודה</button>`;
+}
+function maybeNews() {
+  if (ui.demo || ui.newsShown || ui.sheet || !lsGet('kav-tour') || !habitsList().length) return false;
+  const L = newsFor(); if (!L.length) return false; ui.newsShown = true; openSheet('news', { items: L }); return true;
+}
+/* + menu */
+function sPlus() {
+  const it = [['new', 'הרגל חדש', 'משהו שחוזר: כל יום או כמה פעמים בשבוע', '#FF9F0A', 'M12 5v14M5 12h14'], ['tshow', 'משימה', 'משהו חד פעמי, עם תאריך ותזכורת אם רוצים', '#30D158', 'M9 11l3 3 8-8M20 12v7H4V5h11'], ['pernew', 'חופשה או תקופה', 'ימים שבהם הסדר משתנה, בלי לשבור רצף', '#64D2FF', 'M3 20h18M5 20l7-14 7 14M12 6V3'], ...(S().ai ? [['ai', 'לבקש מדבי', 'לכתוב מה צריך, והיא תעשה', '#FFD60A', FLY]] : [])];
+  return `<div class="snav"><span></span><h2>מה להוסיף?</h2><button class="link e" data-act="close">ביטול</button></div><div class="group">${it.map(([a, t, s, c, i]) => `<button class="cell" data-act="plusgo" data-v="${a}" style="--c:${c}"><span class="tile${i === FLY ? ' tlogo' : ''}">${i === FLY ? BUD_SVG : ICON(i, 17, 2.2)}</span><span class="grow"><span>${t}</span><small>${s}</small></span>${CHEV}</button>`).join('')}</div>`;
+}
+/* guide */
+const GUIDE = [
+  ['הרגלים', [['סוגים שונים של הרגלים', 'וי או איקס, כמה פעמים, טיימר, שעה, דירוג, בחירה, שלבים ועוד. אפשר להוסיף שדות, כמו "כמה זמן" ו"איך היה".', 'new', 'הרגל חדש'], ['מה נחשב הצלחה', 'בעריכת הרגל קובעים יעד, חובה, בונוס ומה נספר. ככה האחוזים מדויקים.', 'manage', 'לבחור הרגל'], ['סדר, חלקי היום וארכיון', 'גוררים הרגלים בין בוקר, צהריים וערב. הרגל שנגמר עובר לארכיון עם כל ההיסטוריה.', 'manage', 'לסדר'], ['X פעמים בשבוע', 'הרגל שלא חייב כל יום, למשל אימון 3 פעמים בשבוע.', 'new', 'לנסות']]],
+  ['ביום יום', [['מסמנים ממסך הנעילה', 'בתזכורת יש "✓ עשיתי", "+1" או "▶ להתחיל" לטיימר. לא צריך לפתוח את הטלפון.', null], ['שכחת לסמן אתמול?', 'בלוח השנה לוחצים על כל יום ומסמנים בדיעבד.', 'tabcal', 'ללוח השנה'], ['יומן ומצב רוח', 'משפט קצר בערב ומצב הרוח של היום. דבי לומדת מזה, אם תרצה.', 'journal', 'לכתוב היום'], ['ימי חסד', 'כל 7 ימי הצלחה נותנים יום חסד שמגן על הרצף.', 'tabset', 'להגדרות']]],
+  ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
+  ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
+  ['דבי', [['לבקש ממנה לעשות דברים', 'לסמן, לבנות ולשנות הרגלים, משימות, חופשות, הגדרות, וגם אירועים ביומן. כל שינוי מחכה לאישור.', 'ai', 'לדבר איתה'], ['ניתוח עומק', 'דבי קוראת את כל הנתונים ומסבירה מה עובד, מה תוקע ומה לנסות השבוע.', 'aian', 'לנתח'], ['דבי מלווה', 'הגחלילית הקטנה בפינה. לחיצה פותחת את דבי, לחיצה ארוכה פותחת תפריט.', 'tabset', 'להגדרות']]],
+  ['העץ והתובנות', [['העץ שלך', 'גדל מכל יום טוב ונובל לאט כשמפספסים. לחיצה עליו מראה כמה עוד לשלב הבא.', 'tree', 'לראות את העץ'], ['תובנות ומדד', 'מה משפיע על מה, באיזה יום אתה הכי חזק, והמגמה לאורך זמן.', 'tabins', 'לתובנות'], ['ווידג׳ט על מסך הבית', 'לחיצה ארוכה על מסך הבית של הטלפון, ווידג׳טים, ואז Debi.', null]]],
+  ['נתונים', [['גיבוי', 'שמירת כל הנתונים לוואטסאפ או למייל, ושחזור בכל טלפון.', 'backup', 'לשמור גיבוי']]]
+];
+function sGuide() {
+  return `<div class="snav"><span></span><h2>מה אפשר לעשות</h2><button class="link e" data-act="close">סיום</button></div>
+  ${GUIDE.map(([g, rows]) => `<p class="gh">${g}</p><div class="group">${rows.filter(r => !(r[2] === 'ai' || r[2] === 'aian') || S().ai).filter(r => r[2] !== 'calconn' || (calPlug() && !S().cal)).map(([t, b, a, l]) => `<div class="cell" style="align-items:flex-start"><span class="grow"><span style="font-weight:600">${t}</span><small style="line-height:1.5;margin-top:3px">${b}</small></span>${a ? `<button class="link gtry" data-act="guidego" data-v="${a}">${l}</button>` : ''}</div>`).join('')}</div>`).join('')}
+  <button class="btn ghost" style="margin-top:16px" data-act="guidego" data-v="tour">לראות שוב את ההדרכה הראשונה</button>`;
+}
+function goFeature(a) {
+  markUsed('nb-' + ({ pernew: 'per', calconn: 'cal', guide: 'guide', tshow: 'tasks' }[a] || a));
+  const C = () => { if (ui.sheet) closeSheet(); };
+  switch (a) {
+    case 'new': C(); return openEditor();
+    case 'tshow': C(); markUsed('tasks'); if (ui.tab !== 'today') go('today'); ui.tshow = true; render(); return setTimeout(() => { const i = document.getElementById('tnew'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120);
+    case 'pernew': { C(); const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+    case 'ai': C(); markUsed('ai'); openSheet('ai'); return aiScroll();
+    case 'aian': C(); ui.itab = 'ai'; go('insights'); return aiAnalyze();
+    case 'calconn': C(); go('settings'); return calConnect();
+    case 'manage': C(); return openSheet('manage');
+    case 'tree': C(); markUsed('tree'); return openSheet('tree');
+    case 'journal': C(); return openSheet('day', { date: todayS(), tab: 'journal' });
+    case 'backup': C(); return doBackup();
+    case 'guide': C(); return openSheet('guide');
+    case 'tour': C(); return openTour(0);
+    case 'tabcal': C(); return go('calendar');
+    case 'tabins': C(); return go('insights');
+    case 'tabset': C(); return go('settings');
+  }
+}
+/* contextual tips, at most one a day */
+function tipPick() {
+  const t = todayS(), wd = parse(t).getDay(), hs = habitsList(), seen = (() => { try { return JSON.parse(localStorage.getItem('kav-tips') || '{}'); } catch (e) { return {}; } })();
+  const age = Object.keys(store.days).filter(d => d <= t).length, ok = (id, gap) => !seen[id] || (gap && seen[id] < addDays(t, -gap));
+  if (!hs.length || age < 2 || ui.demo) return null;
+  const C = [];
+  if (ok('vac', 30) && (wd === 4 || wd === 5) && !periods().some(p => p.to >= t)) C.push({ id: 'vac', t: 'נוסע בסוף השבוע? אפשר להגדיר חופשה, והרצף לא יישבר.', a: 'pernew', l: 'להגדיר חופשה' });
+  { const u = hs.filter(h => !h.remind && !isWeekly(h)).map(h => ({ h, u: usualTime(h) })).find(x => x.u && x.u.n >= 5); if (u && ok('rem-' + u.h.id)) { const [hh, mm] = (u.u.txt.match(/\d\d:\d\d/) || [''])[0].split(':').map(Number); if (!isNaN(hh)) { const m = Math.max(0, hh * 60 + mm - 10), tt = pad(Math.floor(m / 60)) + ':' + pad(Math.floor(m % 60 / 5) * 5); C.push({ id: 'rem-' + u.h.id, t: `את <b>${esc(u.h.name)}</b> אתה עושה בדרך כלל בסביבות ${u.u.txt}. להוסיף תזכורת ב־${tt}? היא תגיע עם כפתור "עשיתי" במסך הנעילה.`, a: 'tiprem', v: u.h.id + '|' + tt, l: 'כן, להוסיף' }); } } }
+  if (ok('tasks') && !TK().length && age >= 3) C.push({ id: 'tasks', t: 'יש דברים חד פעמיים שצריך לזכור? אפשר להוסיף משימות ליד ההרגלים, עם תזכורת.', a: 'tshow', l: 'להוסיף משימה' });
+  if (ok('cal') && !S().cal && calPlug() && age >= 3) C.push({ id: 'cal', t: 'אפשר לחבר את היומן של הטלפון, ואז אדע מה יש לך היום ואזיז תזכורות שנופלות באמצע פגישה.', a: 'calconn', l: 'לחבר יומן' });
+  if (ok('ai') && S().ai && !isUsed('ai') && !ai.msgs.length && age >= 2) C.push({ id: 'ai', t: 'אפשר לבקש ממני לעשות דברים: "תסמני שתיתי 3 כוסות", "תבני לי הרגל של קריאה", "אני בחופשה עד ראשון".', a: 'ai', l: 'לנסות' });
+  if (ok('lock') && hs.some(h => h.remind) && age >= 4) C.push({ id: 'lock', t: 'ידעת? בתזכורת במסך הנעילה יש כפתור "עשיתי". מסמנים בלי לפתוח את הטלפון.' });
+  if (ok('tree') && !isUsed('tree') && age >= 5) C.push({ id: 'tree', t: 'העץ שלך גדל מכל יום טוב. לחיצה עליו מראה כמה עוד לשלב הבא.', a: 'tree', l: 'לראות את העץ' });
+  if (ok('journal') && age >= 7 && ![...Array(14)].some((_, i) => store.days[addDays(t, -i)]?.journal)) C.push({ id: 'journal', t: 'משפט אחד ביומן בערב עוזר לראות מה באמת משפיע על הימים שלך.', a: 'journal', l: 'לכתוב עכשיו' });
+  if (ok('widget') && age >= 6) C.push({ id: 'widget', t: 'אפשר לשים את העץ על מסך הבית: לחיצה ארוכה על מסך הבית, ווידג׳טים, ואז Debi.' });
+  if (ok('backup') && !authUser && age >= 14) C.push({ id: 'backup', t: 'הנתונים שלך שמורים רק בטלפון הזה. כדאי לשמור גיבוי מדי פעם.', a: 'backup', l: 'לשמור גיבוי' });
+  if (ok('guide') && !isUsed('nb-guide') && age >= 8) C.push({ id: 'guide', t: 'יש מדריך קצר לכל מה שאפשר לעשות באפליקציה, עם כפתור "לנסות" ליד כל דבר.', a: 'guide', l: 'לפתוח' });
+  return C[0] || null;
+}
+function tipToday() {
+  const t = todayS(); let st = null; try { st = JSON.parse(localStorage.getItem('kav-tipday') || 'null'); } catch (e) {}
+  if (st && st.d === t) return st.gone ? null : st.tip;
+  const tip = tipPick(); lsSet('kav-tipday', JSON.stringify({ d: t, tip, gone: !tip })); if (tip) tipSeen(tip.id); return tip;
+}
+function tipSeen(id) { let s = {}; try { s = JSON.parse(localStorage.getItem('kav-tips') || '{}'); } catch (e) {} s[id] = todayS(); lsSet('kav-tips', JSON.stringify(s)); }
+function tipGone() { let st = null; try { st = JSON.parse(localStorage.getItem('kav-tipday') || 'null'); } catch (e) {} if (st) { st.gone = true; lsSet('kav-tipday', JSON.stringify(st)); } }
+function tipCard() {
+  const p = tipToday(); if (!p) return '';
+  return `<div class="group tipc"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><small class="tiph">טיפ מדבי</small><span style="line-height:1.5;font-size:15px">${p.t}</span>${p.a ? `<button class="link" style="font-size:15px;min-height:34px;align-self:flex-start" data-act="tipgo" data-v="${esc(p.a)}" ${p.v ? `data-d="${esc(p.v)}"` : ''}>${p.l}</button>` : ''}</span><button class="icon tipx" data-act="tipx" aria-label="סגירת הטיפ">${ICON('M6 6l12 12M18 6L6 18', 14, 2.4)}</button></div></div>`;
 }
 
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
@@ -1701,6 +1805,7 @@ function maybeTour() {
     tourT = null; if (document.getElementById('tour') || ui.sheet || (!authUser && !ui.localMode)) return;
     if (!lsGet('kav-tour') && !habitsList().length) return openTour(0);
     if (!lsGet('kav-fly-intro') && !S().ai) return openTour(TOUR_N - 1);
+    maybeNews();
   }, 1200);
 }
 function openTour(i) {
@@ -1724,7 +1829,7 @@ function tourSlide(i) {
     <p class="small" style="margin-top:-4px">כשמשתמשים בה, ההרגלים נשלחים ל־Gemini של Google. היומן לא נשלח אלא אם תבחר. אפשר להדליק ולכבות בהגדרות.</p>
     <div class="tnav"><button class="btn" style="background:#FFD60A" data-tour="flyon">${S().ai && S().buddy ? 'מעולה, יאללה' : 'להדליק את דבי'}</button><button class="link" data-tour="flylater">${S().ai || S().buddy ? 'לכבות את דבי' : 'אולי אחר כך'}</button></div></div>`;
 }
-function tourDone() { lsSet('kav-tour', '1'); lsSet('kav-fly-intro', '1'); const el = document.getElementById('tour'); if (el) { el.classList.remove('on'); setTimeout(() => el.remove(), 300); } }
+function tourDone() { if (!habitsList().length) lsSet('kav-news', String(NEWS_MAX)); lsSet('kav-tour', '1'); lsSet('kav-fly-intro', '1'); const el = document.getElementById('tour'); if (el) { el.classList.remove('on'); setTimeout(() => el.remove(), 300); } }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-tour]'); if (!b) return; const el = document.getElementById('tour'), i = +el.dataset.i, a = b.dataset.tour;
   if (a === 'next') { buzz(6); return openTour(i + 1); }
@@ -1912,6 +2017,7 @@ function budScreen() {
       const top = [...hs].map(h => [h, streak(h)]).filter(x => score(x[0], val(t, x[0].id), t) < 1).sort((a, b) => b[1] - a[1])[0];
       budSay(`${g}. ${now.length ? `עכשיו זה הזמן של ${esc(now[0].name)}${now.length > 1 ? ` ועוד ${now.length - 1}` : ''}.` : `נשארו ${left} להיום.`}${top && top[1] > 2 ? ` אל תשבור את הרצף של ${esc(top[0].name)}, ${top[1]} ימים.` : ''}`, { force: true });
     });
+    if (ui.tab === 'today') setTimeout(() => budOnce('tip', () => { const p = tipToday(); if (p) budSay(p.t, { act: p.a && p.a !== 'tiprem' ? 'tipgo' : null, v: p.a, actL: p.l, ms: 9000 }); }), 9500);
     if (ui.tab === 'insights') budOnce('ins', () => { const box = document.createElement('div'); try { box.innerHTML = iReport(habitsList(), rangeDates()); } catch (e) {} const f = [...box.querySelectorAll('.cell.find p')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).find(x => x.length > 30); if (f) budSay(f.slice(0, 160), S().ai ? { act: 'aian', actL: 'ניתוח עומק' } : {}); });
     if (ui.tab === 'calendar') budOnce('cal', () => { const best = [...Array(30)].map((_, i) => addDays(t, -i)).map(d => [d, dayScore(d)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0]; if (best && best[1] >= 1) budSay(`היום הכי טוב שלך החודש: ${fmtDate(best[0])}. לחיצה על יום מראה מה קרה בו.`); });
   }, 700);
@@ -1998,7 +2104,7 @@ let draft = null;
 function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none'; ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); }
   if (ui.perBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const pid = ui.perBack; ui.perBack = null; draft = null; PVH = null; openSheet('period', { pid }); return; } if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : sDay()); $('#panel').scrollTop = y; }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
   const n = habitsList().length;
@@ -2235,18 +2341,27 @@ document.addEventListener('click', e => {
     case 'freeze': { const a = document.getElementById('fz-from')?.value, b = document.getElementById('fz-to')?.value; if (!a || !b) return; S().freeze = [...(S().freeze || []), a <= b ? { from: a, to: b } : { from: b, to: a }]; saveSettings(); toast('החופשה נשמרה. הרצפים מוגנים'); return render(); }
     case 'unfreeze': { S().freeze = (S().freeze || []).filter((_, i) => i !== +v); saveSettings(); return render(); }
     case 'manage': return openSheet('manage');
-    case 'pernew': { const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+    case 'pernew': { markUsed('nb-per'); const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
     case 'peropen': { let p = periods().find(f => f.id === v); if (!p && !v) { p = periods().find(f => !f.id); if (p) { p.id = uid(); saveSettings(); } } if (!p) return; return openSheet('period', { pid: p.id }); }
     case 'permode': { perRead(); const p = perCur(); if (!p) return; p.rules = p.rules || {}; habitsList().filter(h => !h.per && !p.rules[h.id]).forEach(h => p.rules[h.id] = { m: 'pause' }); p.rules[el.dataset.h] = { ...(p.rules[el.dataset.h] || {}), m: v }; saveSettings(); return renderSheet(); }
     case 'perdone': return closeSheet();
     case 'perdel': { const p = perCur(); if (!p || !confirm(`למחוק את "${p.name || 'חופשה'}"?`)) return; habitsList().filter(h => h.per === p.id).forEach(h => saveHabit({ ...h, archived: true })); S().freeze = periods().filter(f => f !== p); saveSettings(); ui.sheet = { kind: 'x' }; closeSheet(); scheduleReminders(); return toast('התקופה נמחקה'); }
     case 'perhabit': { perRead(); saveSettings(); const pid = ui.sheet.pid; openEditor(null); draft.per = pid; draft.days = [true, true, true, true, true, true, !S().shabbat]; ui.perBack = pid; return renderSheet(); }
     case 'peredith': { perRead(); saveSettings(); const pid = ui.sheet.pid; openEditor(store.habits[v]); ui.perBack = pid; return; }
-    case 'ai': openSheet('ai'); aiScroll(); return;
+    case 'ai': markUsed('ai'); openSheet('ai'); aiScroll(); return;
     case 'ainew': { ui.aiBack = false; openSheet('ai'); if (!ai.msgs.length || ai.msgs[ai.msgs.length - 1].r !== 'a' || !/הרגל/.test(ai.msgs[ai.msgs.length - 1].t)) { ai.msgs.push({ r: 'a', t: 'ספר לי במילים שלך מה אתה רוצה להתחיל לעשות, ולמה. אני אעזור להגדיר את זה כך שיהיה ברור מתי זה נחשב הצלחה.', chips: ['להתחיל לקום מוקדם', 'לשתות יותר מים', 'פחות טלפון לפני השינה'] }); renderSheet(); } setTimeout(() => $('#aiin')?.focus(), 200); return; }
     case 'aidiag': return aiDiag();
     case 'agok': return agApprove(+v);
-    case 'tshow': ui.tshow = true; render(); setTimeout(() => document.getElementById('tnew')?.focus(), 50); return;
+    case 'plusmenu': return openSheet('plus');
+    case 'plusgo': return goFeature(v);
+    case 'guide': markUsed('nb-guide'); return openSheet('guide');
+    case 'guidego': return goFeature(v);
+    case 'newsgo': lsSet('kav-news', String(NEWS_MAX)); return goFeature(v);
+    case 'newsdone': lsSet('kav-news', String(NEWS_MAX)); return closeSheet();
+    case 'newsall': return openSheet('news', { items: NEWS.filter(n => (!n.ai || S().ai) && (!n.cal || calPlug())).slice().reverse() });
+    case 'tipx': tipGone(); return render();
+    case 'tipgo': { tipGone(); if (v === 'tiprem') { const [id, tt] = (d || '').split('|'), h2 = store.habits[id]; if (h2) { saveHabit({ ...h2, remind: tt }); scheduleReminders(); toast(`תזכורת ל${h2.name} ב־${tt}`); } return render(); } return goFeature(v); }
+    case 'tshow': markUsed('tasks'); ui.tshow = true; render(); setTimeout(() => document.getElementById('tnew')?.focus(), 50); return;
     case 'tasks': return openSheet('tasks');
     case 'tadd': { const i = document.getElementById('tnew'), x = (i?.value || '').trim(); if (!x) { i?.focus(); return; } const o = taskParse(x); if (!o.t) return; taskAdd(o); buzz(10); if (ui.sheet) renderSheet(); else render(); setTimeout(() => document.getElementById('tnew')?.focus(), 30); return; }
     case 'tdone': { const k = TK().find(x => x.id === v); if (!k) return; k.done = k.done ? null : Date.now(); saveTasks(); if (k.done) { chime(false); buzz(15); toast('בוצע: ' + k.t, () => { k.done = null; saveTasks(); ui.sheet ? renderSheet() : render(); }); } ui.sheet ? renderSheet() : render(); return; }
@@ -2255,7 +2370,7 @@ document.addEventListener('click', e => {
     case 'tdel': { const L = TK(), i = L.findIndex(x => x.id === v); if (i < 0) return; const [k] = L.splice(i, 1); saveTasks(); closeSheet(); toast('המשימה נמחקה', () => { TK().splice(i, 0, k); saveTasks(); render(); }); return; }
     case 'tclean': { const keep = TK().filter(k => !k.done); const gone = TK().length - keep.length; store.tasks = keep; saveTasks(); renderSheet(); return toast(`נוקו ${gone} משימות שבוצעו`); }
     case 'tcal': { const k = TK().find(x => x.id === v); if (!k || k.cal) return; const at = parse(k.due), [hh, mm] = (k.time || '09:00').split(':').map(Number); at.setHours(hh, mm, 0, 0); const o = k.time ? { title: k.t, start: at.getTime(), end: at.getTime() + 30 * 60e3, desc: k.note || '' } : { title: k.t, allDay: true, start: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()), end: Date.UTC(at.getFullYear(), at.getMonth(), at.getDate() + 1), desc: k.note || '' }; calAdd(o).then(id => { k.cal = id; saveTasks(); toast('נוסף ליומן'); if (ui.sheet?.kind === 'task') renderSheet(); }).catch(e => toast(e.message || 'לא הצלחתי להוסיף ליומן')); return; }
-    case 'calconn': return calConnect();
+    case 'calconn': markUsed('nb-cal'); return calConnect();
     case 'caloff': return calOff();
     case 'calref': calLoad(true).then(() => { render(); toast(CAL.err ? 'לא הצלחתי לקרוא את היומן' : 'היומן רוענן'); }); return;
     case 'calvacno': { S().calSkip = [...(S().calSkip || []), v].slice(-40); saveSettings(); return render(); }
@@ -2320,7 +2435,7 @@ document.addEventListener('click', e => {
     case 'candles': ui.candles = v === '1'; return render();
     case 'sma': ui.sma = !ui.sma; return render();
     case 'svol': ui.svol = !ui.svol; return render();
-    case 'tree': return openSheet('tree');
+    case 'tree': markUsed('tree'); return openSheet('tree');
     case 'treetap': return treeTap();
     case 'limb': return limbTap(v);
     case 'sw': S()[v] = !S()[v]; saveSettings(); render(); if (v === 'buddy' && S().buddy) { budMount(); budSay('היי! אני כאן. לחיצה עליי, וגם לחיצה ארוכה לתפריט. אפשר לגרור אותי לכל מקום.', { force: true, mood: 'happy' }); } return;
@@ -2861,7 +2976,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 31; /* KAV-WEB-VERSION */
+const WEB_V = 32; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
