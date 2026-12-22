@@ -239,6 +239,7 @@ body.budpad #view{padding-bottom:70px}
 .wkb div i.lo{background:var(--c3)}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 body.demo #view{padding-top:38px}
+#force{position:fixed;inset:0;z-index:200;background:#000;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}#force .fbox{max-width:340px;display:flex;flex-direction:column;align-items:center;gap:10px}#force h2{font-size:26px;font-weight:700}#force p{color:var(--l2);line-height:1.55}#force .btn{margin-top:10px;min-width:220px}
 #demobar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;background:#FFD60A;color:#000;font-size:13px;font-weight:600;padding:6px 14px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .tlogo{background:#000!important;border:.5px solid rgba(255,214,10,.35)}.tlogo .bsvg{width:26px;height:26px}
 .heatd{display:grid;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;font-size:10px;color:var(--l3);line-height:12px;text-align:center;min-width:12px}
@@ -778,7 +779,7 @@ function vToday() {
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
   let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
-  if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button><button class="btn2" data-act="sample">טעינת נתוני דוגמה</button></div></section>`;
+  if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button>${localStorage.getItem('kav-dev') === '1' ? '<button class="btn2" data-act="sample">טעינת נתוני דוגמה</button>' : ''}</div></section>`;
   const part0 = hc.filter(h => { const x = score(h, val(t, h.id), t); return x > 0 && x < 1; }).length, left = hc.length - done;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 && !part0 ? 'הקו מחכה לתחנה הראשונה' : (left === 1 ? 'עוד הרגל אחד להיום' : `עוד ${left} הרגלים להיום`) + (part0 && done ? ` · ${part0 === 1 ? 'אחד' : part0} בתהליך` : '');
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
@@ -1108,7 +1109,7 @@ function vSettings() {
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   <p class="gh">חוויה</p><div class="group">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   ${ui.demo || lsGet('kav-dev') === '1' ? `<p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'שנתיים של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>` : ''}
-  <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button><button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button></div>
+  <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button>${localStorage.getItem('kav-dev') === '1' ? `<button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button>` : ''}</div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
 }
@@ -2402,7 +2403,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 24; /* KAV-WEB-VERSION */
+const WEB_V = 25; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2418,20 +2419,26 @@ async function checkUpdates(manual) {
         const h = await (await fetch(UPD + '/app.html?v=' + j.web, { cache: 'no-store' })).text();
         if (h.includes('KAV-APP') && h.length > 50000) { localStorage.setItem('kav_web', JSON.stringify({ v: j.web, html: h })); localStorage.removeItem('kav_web_bad'); }
       }
-      toast('יש עדכון חדש לאפליקציה', () => location.reload());
-      const el = $('#toast'); const b = el.querySelector('.tundo'); if (b) b.textContent = 'לעדכן עכשיו';
+      let tried = 0; try { tried = +(sessionStorage.getItem('kav-upd-try-' + j.web) || 0); } catch (e) {}
+      let ok = false; try { const st2 = JSON.parse(localStorage.getItem('kav_web') || 'null'); ok = st2 && st2.v >= j.web && localStorage.getItem('kav_web_bad') !== String(st2.v); } catch (e) {}
+      if (ok && tried < 2) { try { sessionStorage.setItem('kav-upd-try-' + j.web, tried + 1); } catch (e) {} forceScreen('web'); setTimeout(() => location.reload(), 900); return; }
     }
     upd = j.apk && j.apk.code > nativeCode ? j.apk : null;
-    if (upd) render();
-    else if (manual && !(j.web > WEB_V)) toast('יש לך את הגרסה הכי חדשה');
+    if (upd) { render(); forceScreen('apk'); } else { forceScreen(null); if (manual && !(j.web > WEB_V)) toast('יש לך את הגרסה הכי חדשה'); }
   } catch (e) { if (manual) toast('אין חיבור לשרת העדכונים. אם יש סינון, ייתכן שהוא חוסם'); }
+}
+function forceScreen(kind) {
+  let el = document.getElementById('force'); if (!kind) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'force'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  el.innerHTML = kind === 'web' ? `<div class="fbox"><div class="alogo">${BUD_SVG}</div><h2>מעדכנת את Debi…</h2><p>רק שנייה, ההרגלים שלך שמורים.</p></div>`
+    : `<div class="fbox"><div class="alogo">${BUD_SVG}</div><h2>יש גרסה חדשה</h2><p>כדי להמשיך להשתמש ב־Debi צריך לעדכן לגרסה ${esc(upd?.name || '')}.${upd?.notes ? '<br>' + esc(upd.notes) : ''}</p><button class="btn" data-act="apkinstall" ${updBusy ? 'disabled' : ''}>${updBusy ? 'מוריד…' : 'לעדכן עכשיו'}</button><p class="small" style="margin-top:12px">ההרגלים והנתונים נשמרים. אם הטלפון מבקש, אשר "התקנה ממקור זה", חזור לכאן ולחץ שוב.</p><button class="link" data-act="chkupd" style="margin-top:4px">בדיקה שוב</button></div>`;
 }
 async function installApk() {
   const U = CP().KavUpdater; if (!U || !upd || updBusy) return;
-  updBusy = true; render(); toast('מוריד את העדכון…');
+  updBusy = true; render(); if (upd) forceScreen('apk'); toast('מוריד את העדכון…');
   try { const r = await U.install({ url: UPD + '/kav.apk?v=' + upd.code }); if (r?.status === 'permission') toast('אשר "התקנה ממקור זה", חזור ולחץ שוב על עדכון'); }
   catch (e) { toast('ההורדה נכשלה. נסה שוב, או בקש את הקובץ בוואטסאפ'); }
-  updBusy = false; render();
+  updBusy = false; render(); if (upd) forceScreen('apk');
 }
 const updCard = () => upd ? `<div class="group" style="margin-top:12px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2.2)}</span><span class="grow"><span>יש גרסה חדשה לאפליקציה</span><small>גרסה ${esc(upd.name || '')}${upd.notes ? ' · ' + esc(upd.notes) : ''}</small></span><button class="pill" style="background:#30D158;color:#000;font-weight:600" data-act="apkinstall" ${updBusy ? 'disabled' : ''}>${updBusy ? 'מוריד…' : 'עדכון'}</button></div></div>` : '';
 /* ---------- native: reminders, widget, back button, backup ---------- */
@@ -2499,6 +2506,7 @@ function start(data) {
   render(); connect(); initNative();
 }
 try { if (localStorage.getItem('kav-v1-local')) ui.localMode = true; } catch (e) {}
+try { if (localStorage.getItem('kav-demo') === '1' && localStorage.getItem('kav-dev') !== '1') { localStorage.removeItem('kav-demo'); localStorage.removeItem(KEY + '-demo'); } } catch (e) {}
 try { if (localStorage.getItem('kav-demo') === '1') { const o = JSON.parse(localStorage.getItem(KEY + '-demo') || 'null'); if (o) { ui.demo = true; store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) } }; } } } catch (e) {}
 let authUser = null, authReady = false, subs = [];
 function connect() {
