@@ -292,6 +292,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .aihab{margin-top:10px;padding:12px;border-radius:14px;background:var(--c2);display:flex;flex-direction:column;gap:6px}
 .aihab b{display:block;font-weight:600}.aihab small{display:block;color:var(--l2);font-size:13px;margin-top:2px}
 .aihab .tile{background:var(--c);color:#000}
+.aimem{display:flex;gap:5px;align-items:center;margin-top:8px;color:#FFD60A;font-size:12px;opacity:.8}
 .aiwhy{color:var(--l2)!important;line-height:1.5}
 .aiadd{min-height:40px;font-size:15px;margin-top:4px;background:var(--c)}
 .aian{padding:16px 4px 10px}.aihead{font-size:20px;font-weight:700;line-height:1.4}
@@ -1036,7 +1037,7 @@ function vSettings() {
   ${(s.freeze || []).map((f, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding-right:42px"><span class="small">${fmtDate(f.from)} – ${fmtDate(f.to)}</span><button class="link red" style="font-size:15px;min-height:32px" data-act="unfreeze" data-v="${i}">הסרה</button></div>`).join('')}
   <div class="dates" style="padding-right:42px;margin-top:0"><input type="date" id="fz-from" aria-label="מתאריך" value="${todayS()}"><input type="date" id="fz-to" aria-label="עד תאריך" value="${addDays(todayS(), 6)}"></div><button class="link" style="align-self:flex-start;padding-right:42px" data-act="freeze">הוספת חופשה</button></div>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
-  <p class="gh">חוויה</p><div class="group">${sw('firefly', 'גחלילית ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('ai', 'גחלילית חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לגחלילית</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'גחלילית תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
+  <p class="gh">חוויה</p><div class="group">${sw('firefly', 'גחלילית ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('ai', 'גחלילית חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לגחלילית</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה גחלילית זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'גחלילית תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button><button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button></div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>קו ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
@@ -1044,7 +1045,7 @@ function vSettings() {
 
 /* ---------- גחלילית חכמה (AI) ---------- */
 const FB_AI = { key: 'AIzaSyAjVK0HAPqvRpByjgaH4qOLzvlYsVzbIhs', project: 'kavim-c48a0', app: '1:727115010123:web:9493674044273064617dce' };
-let aiModels = ['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'];
+let aiModels = ['gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.1-flash-lite'];
 const FLY = 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z';
 const ai = { msgs: [], busy: false, an: null, anBusy: false, anErr: '' };
 try { ai.msgs = JSON.parse(localStorage.getItem('kav-ai-chat') || '[]'); ai.an = JSON.parse(localStorage.getItem('kav-ai-an') || 'null'); } catch (e) {}
@@ -1061,7 +1062,7 @@ async function aiCall(system, contents, schemaHint) {
     let r;
     try {
       r = await fetch(`https://firebasevertexai.googleapis.com/v1beta/projects/${FB_AI.project}/models/${m}:generateContent`, { method: 'POST', headers: await aiHeaders(),
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { responseMimeType: 'application/json', temperature: .7, maxOutputTokens: 4096 } }) });
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { responseMimeType: 'application/json', temperature: .6, maxOutputTokens: 16384 } }) });
     } catch (e) { throw new Error('net'); }
     if (r.ok) {
       const j = await r.json(), t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
@@ -1089,31 +1090,48 @@ async function aiDiag() {
   out.push(authUser ? 'מחובר לחשבון' : 'בלי חשבון (מצב מקומי)'); ui.aiDiag = out.join('\n'); render();
 }
 const PARTN = { morning: 'בוקר', noon: 'צהריים', evening: 'ערב', any: 'במהלך היום' };
+function rawTxt(v) { if (v == null || v === '') return null; if (v === true) return '✓'; if (v === false) return '✗'; if (v === 'slip') return 'מעידה'; if (Array.isArray(v)) return v.length ? v.join('+') : null; return String(v).slice(0, 40); }
 function aiContext() {
-  const t = todayS(), D30 = [...Array(30)].map((_, i) => addDays(t, -29 + i)), P30 = D30.map(d => addDays(d, -30));
-  const hs = habitsList().map(h => {
-    const r = habitRate(h, D30), p = habitRate(h, P30), run = runOf(h);
-    const last = [...Array(14)].map((_, i) => addDays(t, -13 + i)).map(d => { if (!countsOn(h, d) && !isWeekly(h)) return '·'; const v = val(d, h.id); return v == null ? '-' : Math.round(score(h, v, d) * 100) + ''; }).join(' ');
-    let g = ''; try { g = goalText(h).replace(/<[^>]+>/g, ''); } catch (e) {}
-    return { שם: h.name, סוג: TYPES[h.type]?.n || h.type, יעד: g, ימים: isWeekly(h) ? `${h.perWeek || 3} פעמים בשבוע` : (h.days || []).map((x, i) => x ? 'אבגדהוש'[i] : '').join(''), חלק_ביום: PARTN[h.part || 'any'], נוצר: h.created, הצלחה_30_יום: r == null ? null : Math.round(r * 100) + '%', הצלחה_30_קודמים: p == null ? null : Math.round(p * 100) + '%', רצף: run.cur, שיא: run.best, '14_ימים_אחרונים_באחוזים': last, שדות_נוספים: (h.fields || []).map(f => f.name).join(', ') || undefined, שעה_רגילה: usualTime(h)?.txt };
+  const t = todayS(), N = d => [...Array(d)].map((_, i) => addDays(t, -(d - 1) + i)), D7 = N(7), D30 = N(30), D90 = N(90), P30 = D30.map(d => addDays(d, -30));
+  const pc = x => x == null || isNaN(x) ? null : Math.round(x * 100) + '%', all = habitsList(), HR = (h, ds) => { const o = habitRate(h, ds); return o && o.n ? o.r : null; };
+  const hs = all.map(h => {
+    const run = runOf(h); let g = ''; try { g = goalText(h).replace(/<[^>]+>/g, ''); } catch (e) {}
+    const wd = [0, 1, 2, 3, 4, 5, 6].map(k => { const ds = D90.filter(d => parse(d).getDay() === k && scheduled(h, d) && d < t); return ds.length >= 3 ? 'אבגדהוש'[k] + ':' + Math.round(mean(ds.map(d => score(h, val(d, h.id), d))) * 100) : null; }).filter(Boolean).join(' ');
+    const log = D30.filter(d => d >= (h.created || d)).map(d => { const v0 = val(d, h.id), v = h.type === 'checklist' && Array.isArray(v0) ? v0.map(k => h.steps?.[k] ?? k) : v0, x = mxOf(d, h.id), sc = v == null && !x.length ? null : Math.round(score(h, v0, d) * 100); const fs = (h.fields || []).map(f => { const fv = rawTxt(val(d, h.id + '.' + f.id)); return fv ? (f.name || TYPES[f.type].n) + '=' + fv : null; }).filter(Boolean);
+      if (sc == null && !fs.length) return countsOn(h, d) ? d.slice(5) + ' לא סומן' : null; return d.slice(5) + ' ' + [rawTxt(v), x.length ? 'לא:' + x.join('+') : null].filter(Boolean).join(' ') + ' (' + sc + '%)' + (fs.length ? ' [' + fs.join(', ') + ']' : ''); }).filter(Boolean);
+    return { שם: h.name, למה_זה_חשוב_לו: h.why || undefined, סוג: TYPES[h.type]?.n, אפשרויות: (h.options || []).length && ['choice', 'multi'].includes(h.type) ? h.options : undefined, שלבים: h.type === 'checklist' ? h.steps : undefined, מה_נחשב_הצלחה: g, ימים: isWeekly(h) ? `${h.perWeek || 3} פעמים בשבוע` : (h.days || []).map((x, i) => x ? 'אבגדהוש'[i] : '').join(''), חלק_ביום: PARTN[h.part || 'any'], תזכורת: h.remind || undefined, נוצר: h.created,
+      הצלחה: { '7_ימים': pc(HR(h, D7)), '30_ימים': pc(HR(h, D30)), '30_קודמים': pc(HR(h, P30)), '90_ימים': pc(HR(h, D90)) }, רצף: run.cur, שיא: run.best, לפי_יום_בשבוע: wd || undefined, שעה_רגילה: usualTime(h)?.txt, שדות_נוספים: (h.fields || []).map(f => (f.name || TYPES[f.type].n) + ' (' + TYPES[f.type].n + ')').join(', ') || undefined, יומן_30_יום: log };
   });
-  const moods = D30.map(d => store.days[d]?.mood).filter(x => x != null);
-  const ctx = { היום: t + ' (' + 'ראשון שני שלישי רביעי חמישי שישי שבת'.split(' ')[parse(t).getDay()] + ')', מצב_שבת: !!S().shabbat, הרגלים: hs, מצב_רוח_ממוצע_30_יום: moods.length ? +(mean(moods)).toFixed(1) + '/10' : null };
-  try { const box = document.createElement('div'); box.innerHTML = iReport(habitsList(), rangeDates()); ctx.מסקנות_המנוע_הסטטיסטי = [...box.querySelectorAll('.cell')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(x => x.length > 20).slice(0, 10); } catch (e) {}
-  if (S().aiJournal) ctx.יומן_אחרון = [...Array(14)].map((_, i) => addDays(t, -13 + i)).map(d => store.days[d]?.journal ? d + ': ' + store.days[d].journal.slice(0, 280) : '').filter(Boolean);
+  const ctx = { היום: t + ' יום ' + 'ראשון שני שלישי רביעי חמישי שישי שבת'.split(' ')[parse(t).getDay()], שעה_עכשיו: new Date().toTimeString().slice(0, 5), מצב_שבת: !!S().shabbat, הרגלים: hs };
+  ctx.אחוז_יומי_כללי_30 = D30.map(d => { const r = dayRate(d, all); return r == null ? null : d.slice(5) + ':' + Math.round(r * 100); }).filter(Boolean).join(' ');
+  const moods = D30.map(d => store.days[d]?.mood != null ? d.slice(5) + ':' + store.days[d].mood : null).filter(Boolean); if (moods.length) ctx.מצב_רוח_1_עד_10 = moods.join(' ');
+  try { const L = allLinks(all, D90); ctx.קשרים_סטטיסטיים_90_יום = [...L.same.slice(0, 6).map(x => `באותו יום: כש"${x.A.name}" מצליח, "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`), ...L.next.slice(0, 5).map(x => `למחרת: אחרי יום עם "${x.A.name}", "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`)]; } catch (e) {}
+  try { const box = document.createElement('div'); box.innerHTML = iReport(all, rangeDates()); ctx.מסקנות_המנוע = [...box.querySelectorAll('.cell')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(x => x.length > 20).slice(0, 8); } catch (e) {}
+  const arc = Object.values(store.habits).filter(h => h.archived).map(h => h.name); if (arc.length) ctx.הרגלים_בארכיון = arc;
+  if ((S().aiNotes || []).length) ctx.דברים_שגחלילית_למדה_עליו = S().aiNotes;
+  if (S().aiJournal) ctx.יומן_אישי = N(21).map(d => store.days[d]?.journal ? d.slice(5) + ': ' + store.days[d].journal.slice(0, 400) : '').filter(Boolean);
   return JSON.stringify(ctx);
 }
 const AI_TYPES = `סוגי הזנה (type):
 check = וי/איקס. counter = מונה פעמים (target, unit). slider = סקאלה (min, max, target). timer = טיימר בדקות (target). time = שעה ביום (goal: {dir:"before"|"after"|"log", t:"HH:MM"}; למשל ללכת לישון עד 23:00 = before). rating = דירוג 1-5 (target). choice = בחירה אחת מרשימה (options). checklist = שלבים (steps). tri = כן/חלקית/לא. number = מספר חופשי (target, unit, goal:{dir:"min"|"max"}). duration = משך בשעות (target). money = סכום בשקלים, תקרה (target). percent = אחוז התקדמות. mood = תחושה. multi = בחירה מרובה (options). text = משפט קצר. checkins = כמה פעמים ביום כל פעם עם שעה (target).
 מבנה הרגל: {"name","type","target","unit","min","max","options":[],"steps":[],"goal":{},"part":"morning"|"noon"|"evening"|"any","days":[א,ב,ג,ד,ה,ו,ש כ-true/false],"perWeek":מספר (רק אם זה X פעמים בשבוע, ואז בלי days),"remind":"HH:MM" או "","fields":[שדות נוספים באותו מבנה: name,type,target,unit,min,max,options],"why":"משפט קצר למה זה מתאים"}`;
 function aiSystem() {
-  return `את "גחלילית", מאמנת הרגלים חכמה, חמה וקצת שנונה בתוך אפליקציית ההרגלים "קו". כותבים לך בעברית ואת עונה בעברית טבעית, בגוף שני זכר, קצר וברור. בלי אימוג'י.
-את מבינה את המשמעות האמיתית של כל הרגל לפי השם שלו, לא רק כנתון: מה האדם מנסה להשיג, מה הקשר בין הרגלים (למשל שעת שינה משפיעה על קימה, אימון על אנרגיה, מסכים בלילה על שינה, תפילה ולימוד על רצף רוחני), ומה מקשה עליו. את משתמשת במספרים מהנתונים כשזה עוזר, ואומרת בכנות כשאין מספיק נתונים.
-כשמבקשים ממך הרגל חדש או כשהאדם מתאר מטרה, את מתייעצת: אם חסר משהו חשוב (כמה, מתי, איך מודדים הצלחה) שאלי שאלה אחת קצרה. כשברור מספיק, הציעי הרגל אחד עד שלושה מוגדרים היטב ב־"habits". הגדירי יעד מדויק ומדיד, סוג הזנה שמתאים באמת, ושדות נוספים רק כשהם מוסיפים משהו. התחילי קטן וריאלי.
-${S().shabbat ? 'המשתמש שומר שבת: אל תכלילי שבת בימים (האיבר האחרון ב־days יהיה false), ואל תציעי הרגלים שנוגדים שבת.' : ''}
+  return `את "גחלילית", מאמנת הרגלים חכמה, חדה וחמה בתוך אפליקציית ההרגלים "קו". את מדברת עם המשתמש בעברית טבעית ויומיומית, בגוף שני זכר. בלי אימוג'י ובלי סימני מרקדאון כמו כוכביות או סולמיות.
+
+איך את חושבת:
+1. לפני כל תשובה, קראי את כל הנתונים: היומן של 30 הימים של כל הרגל, האחוזים לפי תקופות ולפי ימים בשבוע, השעות, השדות הנוספים, הקשרים הסטטיסטיים ומצב הרוח. חפשי דפוסים אמיתיים ולא כלליים.
+2. הביני את המשמעות של כל הרגל מתוך השם, השדות והאפשרויות שלו, ואת ההקשר של החיים של האדם. למשל: "שחרית", "מנחה", "במניין" הם תפילות, "סדר בוקר" ו"שיעור סיכום" הם לימוד תורה בישיבה, "דף יומי" הוא לימוד גמרא יומי. הסיקי מה הוא מנסה לבנות בחיים שלו, ומה הקשר ההגיוני בין ההרגלים (שינה ← קימה ← תפילה במניין ← סדר בוקר, וכן הלאה).
+3. כל טענה שלך צריכה להישען על מספר או על דוגמה מהנתונים (תאריך, אחוז, יום בשבוע). אם אין מספיק נתונים, אמרי את זה בפשטות.
+4. תני תובנה אחת או שתיים חזקות וספציפיות במקום רשימה ארוכה של עצות כלליות. בלי משפטי מילוי כמו "כל הכבוד על המאמץ" או "חשוב להתמיד".
+5. עצה טובה היא קטנה, מדויקת וניתנת לביצוע מחר בבוקר, ומתאימה לסדר היום שלו.
+6. אם השאלה לא ברורה או חסר מידע חשוב, שאלי שאלה אחת קצרה במקום לנחש.
+
+בניית הרגל חדש: כשהוא מתאר מטרה, התייעצי איתו בקצרה (מה בדיוק, מתי, איך נדע שהצלחת). כשזה ברור, הציעי הרגל אחד עד שלושה מוגדרים היטב ב־"habits": סוג הזנה שמתאים באמת, יעד מדיד ומציאותי, ימים, חלק ביום, ושדות נוספים רק אם הם באמת מוסיפים. התחילי קטן.
+${S().shabbat ? 'הוא שומר שבת וחגים: אל תכלילי שבת בימים (האיבר האחרון ב־days יהיה false), ואל תציעי משהו שנוגד שבת.' : ''}
+זיכרון: אם הוא מספר משהו קבוע וחשוב על עצמו (למשל איפה הוא לומד, מה המטרה הגדולה שלו, מה מקשה עליו, סדר היום שלו), הוסיפי אותו ל־"remember" כמשפט קצר. אל תשמרי דברים רגישים כמו בריאות או כסף, ואל תשמרי דברים חד פעמיים.
 אל תתני עצות רפואיות. אם עולה בעיה בריאותית או נפשית רצינית, המליצי בעדינות לפנות לאיש מקצוע.
 ${AI_TYPES}
-החזירי JSON בלבד: {"text":"התשובה שלך","habits":[הרגלים מוצעים, רק כשרלוונטי],"chips":["עד 3 תשובות המשך קצרות שהמשתמש אולי ירצה ללחוץ"]}`;
+החזירי JSON בלבד: {"text":"התשובה שלך. אפשר כמה פסקאות קצרות מופרדות בשורה ריקה","habits":[הרגלים מוצעים, רק כשרלוונטי],"remember":["דברים חדשים לזכור עליו, רק אם יש"],"chips":["עד 3 תשובות המשך קצרות וטבעיות שהוא אולי ירצה ללחוץ"]}`;
 }
 async function aiSend(text) {
   text = (text || '').trim(); if (!text || ai.busy) return;
@@ -1122,14 +1140,15 @@ async function aiSend(text) {
   hist.unshift({ role: 'user', parts: [{ text: 'הנתונים העדכניים שלי באפליקציה (רק לעיונך): ' + aiContext() }] }, { role: 'model', parts: [{ text: '{"text":"קיבלתי."}' }] });
   try {
     const res = await aiCall(aiSystem(), hist);
-    ai.msgs.push({ r: 'a', t: String(res.text || '').trim() || '...', habits: Array.isArray(res.habits) ? res.habits.slice(0, 3) : [], chips: Array.isArray(res.chips) ? res.chips.slice(0, 3).map(String) : [] });
+    if (Array.isArray(res.remember) && res.remember.length) { const N = [...(S().aiNotes || [])]; res.remember.slice(0, 3).forEach(x => { x = String(x).trim().slice(0, 160); if (x && !N.includes(x)) N.push(x); }); S().aiNotes = N.slice(-30); saveSettings(); }
+    ai.msgs.push({ r: 'a', t: String(res.text || '').trim() || '...', mem: Array.isArray(res.remember) && res.remember.length ? res.remember.length : 0, habits: Array.isArray(res.habits) ? res.habits.slice(0, 3) : [], chips: Array.isArray(res.chips) ? res.chips.slice(0, 3).map(String) : [] });
   } catch (e) { ai.err = (AI_ERR[e.message] || AI_ERR.fail) + aiDetail(e); ai.msgs.pop(); ai.retry = text; }
   ai.busy = false; aiKeep(); if (ui.sheet?.kind === 'ai') { renderSheet(); aiScroll(); }
 }
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
 function specToDraft(s) {
   const d = newDraft(), t = TYPES[s.type] ? s.type : 'check'; setType(t, d);
-  d.name = String(s.name || '').slice(0, 60);
+  d.name = String(s.name || '').slice(0, 60); if (s.why) d.why = String(s.why).slice(0, 160);
   ['target', 'min', 'max'].forEach(k => { if (s[k] != null && isFinite(+s[k])) d[k] = +s[k]; });
   if (s.unit) d.unit = String(s.unit).slice(0, 20);
   if (Array.isArray(s.options) && s.options.length) d.options = s.options.map(String).slice(0, 12);
@@ -1153,7 +1172,7 @@ function sAI() {
   const start = ['תציע לי הרגל שיעזור לי לישון טוב יותר', 'מה הכי משפיע עליי לטובה?', 'במה אני נתקע ולמה?', 'אני רוצה להתחיל ללמוד כל יום'];
   return `<div class="snav"><button class="link s" data-act="aiclear">${ai.msgs.length ? 'שיחה חדשה' : ''}</button><h2>גחלילית</h2><button class="link e" data-act="close">סיום</button></div>
   <div class="aichat">${intro ? `<div class="aihello"><span class="flyglow">${ICON(FLY, 30, 1.8)}</span><p>היי, אני גחלילית. אני מכירה את ההרגלים שלך ומבינה מה כל אחד מהם אומר. אפשר לשאול אותי על הנתונים, להתייעץ, או לתאר במילים הרגל שאתה רוצה להוסיף.</p></div>` : ''}
-  ${ai.msgs.map((m, i) => m.r === 'u' ? `<div class="bub me">${esc(m.t)}</div>` : `<div class="bub fly">${esc(m.t).replace(/\n/g, '<br>')}${(m.habits || []).map((s, j) => aiHabitCard(s, i, j)).join('')}</div>`).join('')}
+  ${ai.msgs.map((m, i) => m.r === 'u' ? `<div class="bub me">${esc(m.t)}</div>` : `<div class="bub fly">${esc(m.t).replace(/\n/g, '<br>')}${m.mem ? `<small class="aimem">${ICON('M5 4h14v16l-7-4-7 4z', 12, 2.2)} גחלילית זוכרת את זה מעכשיו</small>` : ''}${(m.habits || []).map((s, j) => aiHabitCard(s, i, j)).join('')}</div>`).join('')}
   ${ai.busy ? `<div class="bub fly typing"><i></i><i></i><i></i></div>` : ''}
   ${ai.err ? `<div class="bub err">${esc(ai.err)}${ai.retry ? `<button class="link" style="font-size:15px;min-height:32px;display:block" data-act="airetry">לנסות שוב</button>` : ''}</div>` : ''}
   ${!ai.busy ? `<div class="aichips">${(intro ? start : ai.msgs[ai.msgs.length - 1]?.chips || []).map(c => `<button data-act="aichip" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}</div>
@@ -1312,6 +1331,7 @@ function sEdit() {
   return `<div class="snav"><button class="link s" data-act="close">ביטול</button><h2>${isNew ? 'הרגל חדש' : 'עריכת הרגל'}</h2><button class="link e" data-act="dsave">${isNew ? 'הוספה' : 'שמירה'}</button></div>
   <div style="--c:${d.color}">
   <div class="group" style="margin-top:12px"><div class="cell" style="padding:4px 16px"><span class="tile" style="width:40px;height:40px;border-radius:11px">${ICON(TYPES[d.type].i, 21, 2.1)}</span><input id="f-name" class="nameIn" type="text" data-act="dfield" data-v="name" value="${esc(d.name)}" placeholder="שם ההרגל" autocomplete="off" aria-label="שם ההרגל"></div><div class="colors" style="border-top:.5px solid var(--sep)">${COLORS.map(c => `<button style="background:${c};color:${c}" data-act="dcolor" data-v="${c}" aria-pressed="${d.color === c}" aria-label="צבע"></button>`).join('')}</div></div>
+  ${S().ai ? `<div class="group" style="margin-top:10px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="f-why" class="small">למה זה חשוב לך? (רק גחלילית רואה, לא חובה)</label><input id="f-why" class="tin" style="width:100%;text-align:right" type="text" data-act="dfield" data-v="why" value="${esc(d.why || '')}" placeholder="למשל: כדי להגיע רענן לסדר בוקר" autocomplete="off"></div></div>` : ''}
   ${isNew && S().ai && !ui.aiBack ? `<button class="group cell aidesc" data-act="ainew" style="margin-top:14px;width:100%"><span class="tile" style="--c:#FFD60A;border-radius:50%">${ICON(FLY, 17, 2)}</span><span class="grow"><span>לתאר במילים לגחלילית</span><small>מספרים מה רוצים, והיא בונה את ההרגל איתך</small></span>${CHEV}</button>` : ''}
   ${isNew ? `<p class="gh">הצעות</p><div class="sugg">${TEMPLATES.map((t, i) => `<button data-act="tpl" data-v="${i}"><span class="tile" style="width:24px;height:24px;border-radius:7px;--c:${COLORS[i % COLORS.length]}">${ICON(TYPES[t.type].i, 14, 2.2)}</span>${t.name}</button>`).join('')}</div>` : ''}
   <p class="gh">איך מזינים</p><div class="types">${MAIN.map(typeBtn).join('')}${showMore ? EXTRA.map(typeBtn).join('') + SOON.map(n => `<button class="type" disabled><span class="tile">${ICON('M12 7v5l3 2', 19, 2.1)}</span>${n}<small>בקרוב</small></button>`).join('') : ''}</div>
@@ -1423,6 +1443,7 @@ document.addEventListener('click', e => {
     case 'ai': openSheet('ai'); aiScroll(); return;
     case 'ainew': { ui.aiBack = false; openSheet('ai'); if (!ai.msgs.length || ai.msgs[ai.msgs.length - 1].r !== 'a' || !/הרגל/.test(ai.msgs[ai.msgs.length - 1].t)) { ai.msgs.push({ r: 'a', t: 'ספר לי במילים שלך מה אתה רוצה להתחיל לעשות, ולמה. אני אעזור להגדיר את זה כך שיהיה ברור מתי זה נחשב הצלחה.', chips: ['להתחיל לקום מוקדם', 'לשתות יותר מים', 'פחות טלפון לפני השינה'] }); renderSheet(); } setTimeout(() => $('#aiin')?.focus(), 200); return; }
     case 'aidiag': return aiDiag();
+    case 'ainotedel': { const N = [...(S().aiNotes || [])]; N.splice(+v, 1); S().aiNotes = N; saveSettings(); return render(); }
     case 'aisend': { const t = $('#aiin')?.value || ''; return aiSend(t); }
     case 'aichip': return aiSend(v);
     case 'airetry': { const t = ai.retry; ai.retry = null; ai.err = ''; return aiSend(t); }
@@ -1979,7 +2000,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 11; /* KAV-WEB-VERSION */
+const WEB_V = 12; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
