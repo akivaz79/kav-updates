@@ -1393,7 +1393,9 @@ function sWiz() {
     b = `<h3 class="wq">${isNew ? 'הכול מוכן' : esc(d.name)}</h3><div class="group"><div class="cell sline" style="flex-direction:column;align-items:stretch;gap:8px"><span style="line-height:1.55">${st.t}</span>${st.ex.length ? `<div class="exs">${st.ex.map(([l, x]) => `<span><small>${esc(l)}</small><b class="n">${Math.round(x * 100)}%</b></span>`).join('')}</div>` : ''}</div></div>
     <div class="group" style="margin-top:12px">${sec.map(([sk, sl, sv]) => `<button class="cell" data-act="wjump" data-v="${sk}"><span class="grow"><small style="color:var(--l2)">${sl}</small><span>${sv}</span></span><span class="small" style="color:var(--acc)">שינוי</span></button>`).join('')}</div>
     ${S().ai ? `<div class="group" style="margin-top:10px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="f-why" class="small">למה זה חשוב לך? (רק גחלילית רואה, לא חובה)</label><input id="f-why" class="tin" style="width:100%;text-align:right" type="text" data-act="dfield" data-v="why" value="${esc(d.why || '')}" placeholder="למשל: כדי להגיע רענן לסדר בוקר" autocomplete="off"></div></div>` : ''}
-    <div class="wnav"><button class="btn" data-act="dsave">${isNew ? 'להוסיף לקו' : 'שמירה'}</button></div>`;
+    <div class="wnav"><button class="btn" data-act="dsave">${isNew ? 'להוסיף לקו' : 'שמירה'}</button></div>
+    ${isNew ? '' : `<div class="group" style="margin-top:28px"><button class="cell" style="justify-content:center;color:var(--l1)" data-act="archive" data-v="${d.id}">העברה לארכיון (שומר את ההיסטוריה)</button></div>
+    <div class="group" style="margin-top:10px">${s.confirmDel ? `<div class="confirm"><span>למחוק את "${esc(d.name)}" ואת כל ההיסטוריה שלו?</span><button class="btn" style="background:#ff453a;color:#fff" data-act="ddel2">מחיקה</button><button class="btn2" style="color:var(--l1)" data-act="ddel0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="ddel">מחיקת ההרגל</button>`}</div>`}`;
   }
   return nav + `<div style="--c:${d.color}">${k !== 'name' && k !== 'type' ? wPreview(d) : ''}${b}</div>`;
 }
@@ -1403,7 +1405,7 @@ function openEditor(h, step) { draft = newDraft(h); PV.v = {}; if (editMode() ==
 /* ---------- sheets ---------- */
 let draft = null;
 function openSheet(kind, opts = {}) { ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
-function closeSheet() { if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; render(); }
+function closeSheet() { if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
 function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
@@ -1626,7 +1628,7 @@ document.addEventListener('click', e => {
     case 'aian': if (ui.sheet) closeSheet(); ui.itab = 'ai'; if (ui.tab !== 'insights') go('insights'); return aiAnalyze();
     case 'aiadd': { const [mi, hi] = v.split('.').map(Number), sp = ai.msgs[mi]?.habits?.[hi]; if (!sp) return; draft = specToDraft(sp); ui.aiBack = true; PV.v = {}; if (editMode() === 'form') openSheet('edit'); else openSheet('wiz', { step: WSTEPS.length - 1 }); return; }
     case 'mv': { const L = document.getElementById('mlist'), el = L?.querySelector(`[data-hid="${hid}"]`); if (!el) return; if (+v < 0) { const pv = el.previousElementSibling; if (!pv || pv === L.firstElementChild) return; L.insertBefore(el, pv); } else { const nx = el.nextElementSibling; if (!nx) return; L.insertBefore(nx, el); } saveOrderFromDom(); renderSheet(); const e2 = document.querySelector(`#mlist [data-hid="${hid}"] [data-act=mv][data-v="${v}"]`); if (e2) e2.focus(); return; }
-    case 'archive': { const h2 = store.habits[v]; if (!h2) return; saveHabit({ ...h2, archived: true }); toast(`${h2.name} עבר לארכיון`, () => { saveHabit({ ...store.habits[v], archived: false }); refresh(); }); scheduleReminders(); if (ui.sheet?.kind === 'edit') return closeSheet(); return refresh(); }
+    case 'archive': { const h2 = store.habits[v]; if (!h2) return; saveHabit({ ...h2, archived: true }); toast(`${h2.name} עבר לארכיון`, () => { saveHabit({ ...store.habits[v], archived: false }); refresh(); }); scheduleReminders(); if (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz') return closeSheet(); return refresh(); }
     case 'unarchive': { const h2 = store.habits[v]; if (!h2) return; const c = { ...h2 }; delete c.archived; saveHabit(c); scheduleReminders(); return refresh(); }
     case 'backup': return doBackup();
     case 'restore': return openSheet('restore');
@@ -1845,7 +1847,7 @@ function score(h, v, d) {
   if (d === undefined || (h.combo !== 'avg' && h.combo !== 'all') || !hasRecipe(h)) return p;
   return recipeScore(h, recipe(h, v, d));
 }
-function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.'); const h = store.habits[a] || (PVH && PVH.id === a ? PVH : null); if (!h) return {}; if (!b) return { h, f: h }; const f = (h.fields || []).find(x => x.id === b); return f ? { h, f: { ...f, id: key, name: f.name || TYPES[f.type].n } } : { h }; }
+function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.'); const h = store.habits[a] || (PVH && PVH.id === a && ui.sheet?.kind === 'wiz' ? PVH : null); if (!h) return {}; if (!b) return { h, f: h }; const f = (h.fields || []).find(x => x.id === b); return f ? { h, f: { ...f, id: key, name: f.name || TYPES[f.type].n } } : { h }; }
 function fval(F, d) {
   const v = val(d, F.id); if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
   if (F.type === 'rating') return v + '/5'; if (F.type === 'mood') return MOODW[v - 1]; if (F.type === 'timer') return clock(v);
@@ -2174,7 +2176,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 15; /* KAV-WEB-VERSION */
+const WEB_V = 16; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
