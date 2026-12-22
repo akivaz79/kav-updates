@@ -109,6 +109,23 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .wnav{margin-top:22px}
 .wpv{margin:10px 0 4px;padding:10px 0 2px;border-radius:20px;background:rgba(255,255,255,.025);border:.5px dashed rgba(255,255,255,.12)}.wpv .lrow .rail{display:none}
 .wswitch{display:flex;gap:6px;align-items:center;margin:8px auto 0;color:var(--acc);font-size:15px;min-height:36px}
+#bud{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;touch-action:none;animation:bfloat 4.5s ease-in-out infinite}
+#bud .bbody{width:62px;height:62px;display:block;filter:drop-shadow(0 0 12px rgba(255,214,10,.45))}
+.bsvg{width:62px;height:62px;overflow:visible}
+.bwings{transform-origin:32px 24px;animation:bwing .18s ease-in-out infinite alternate}
+@keyframes bwing{to{transform:scaleY(.55)}}
+.bhalo{animation:bglow 2.6s ease-in-out infinite}@keyframes bglow{50%{opacity:.55}}
+.beyes{transform-origin:32px 27px;animation:bblink 4.2s infinite}@keyframes bblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes bfloat{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,-7px)}50%{transform:translate(2px,-3px)}75%{transform:translate(4px,-8px)}}
+#bud[data-m=happy] .bsvg{animation:bhop .5s ease 2}#bud[data-m=party] .bsvg{animation:bspin .9s cubic-bezier(.3,.7,.4,1.4)}#bud[data-m=party] .bhalo,#bud[data-m=happy] .bhalo{animation:none;opacity:1;transform:scale(1.25);transform-origin:32px 40px}
+#bud[data-m=soft] .bmouth{d:path("M29 33 Q32 32 35 33")}#bud[data-m=soft] .bsvg{animation:bsad 1.2s ease}
+#bud[data-m=talk] .bmouth{animation:btalk .25s infinite alternate}
+@keyframes bhop{50%{transform:translateY(-10px) scale(1.06)}}@keyframes bspin{to{transform:rotate(360deg) scale(1)}50%{transform:rotate(180deg) scale(1.25)}}@keyframes bsad{50%{transform:translateY(4px) rotate(-6deg)}}@keyframes btalk{to{transform:scaleY(1.8);transform-origin:32px 33px}}
+.bsay{position:absolute;bottom:70px;right:0;width:max-content;max-width:min(270px,calc(100vw - 40px));padding:10px 14px;border-radius:18px 18px 4px 18px;background:#1c1c1e;border:.5px solid rgba(255,214,10,.35);color:var(--l1);font-size:15px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;transform:translateY(6px) scale(.96);transform-origin:bottom right;pointer-events:none;transition:all .25s cubic-bezier(.2,.9,.25,1.2)}
+#bud.l .bsay{right:auto;left:0;border-radius:18px 18px 18px 4px;transform-origin:bottom left}
+.bsay.on{opacity:1;transform:none;pointer-events:auto}
+.bact{display:block;margin-top:8px;color:#FFD60A;font-weight:600;font-size:15px;min-height:30px}
+.bmenu{display:flex;flex-direction:column;gap:2px;margin-top:6px}.bmenu button{text-align:right;min-height:36px;color:#FFD60A;font-size:15px}
 .mxl{display:flex;flex-direction:column;gap:2px;width:100%}
 .mxr .grow{flex:1}
 .mxr{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:.5px solid var(--sep)}.mxr:last-child{border-bottom:0}
@@ -481,7 +498,7 @@ const TEMPLATES = [
 
 /* ---------- store ---------- */
 const KEY = 'kav-v1';
-const DEF_SETTINGS = { id: 'settings', accent: '#FF9F0A', shabbat: true, city: 'jerusalem', hebrew: true, firefly: true, ai: false, aiJournal: false, sound: true, haptics: true, dayStart: 4, grace: true, freeze: [], wkSeen: '' };
+const DEF_SETTINGS = { id: 'settings', accent: '#FF9F0A', shabbat: true, city: 'jerusalem', hebrew: true, firefly: true, ai: false, buddy: false, buddyTalk: 'mid', aiJournal: false, sound: true, haptics: true, dayStart: 4, grace: true, freeze: [], wkSeen: '' };
 let store = { habits: {}, days: {}, settings: { ...DEF_SETTINGS } };
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) } }; } } catch (e) {}
 const S = () => store.settings;
@@ -1052,7 +1069,7 @@ function vSettings() {
   ${(s.freeze || []).map((f, i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding-right:42px"><span class="small">${fmtDate(f.from)} – ${fmtDate(f.to)}</span><button class="link red" style="font-size:15px;min-height:32px" data-act="unfreeze" data-v="${i}">הסרה</button></div>`).join('')}
   <div class="dates" style="padding-right:42px;margin-top:0"><input type="date" id="fz-from" aria-label="מתאריך" value="${todayS()}"><input type="date" id="fz-to" aria-label="עד תאריך" value="${addDays(todayS(), 6)}"></div><button class="link" style="align-self:flex-start;padding-right:42px" data-act="freeze">הוספת חופשה</button></div>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
-  <p class="gh">חוויה</p><div class="group">${sw('firefly', 'גחלילית ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('ai', 'גחלילית חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לגחלילית</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה גחלילית זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'גחלילית תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
+  <p class="gh">חוויה</p><div class="group">${sw('firefly', 'גחלילית ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'גחלילית מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'גחלילית חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לגחלילית</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה גחלילית זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'גחלילית תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button><button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button></div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>קו ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
@@ -1305,17 +1322,17 @@ function successText(h) {
   [...it].filter(x => x.w > 0 || x.req).sort((a, b) => (b.req - a.req) || (b.w - a.w)).slice(0, 3).forEach(x => ex.push(['בלי ' + x.n, calc([x])]));
   return { t, ex };
 }
+function prioRows(d) {
+  const O = optList(d), parts = (O && O.length ? O.map(o => ['o:' + o, o]) : [['main', d.name || 'ההרגל עצמו']]).concat((d.fields || []).map(f => [f.id, f.name || TYPES[f.type].n]));
+  const L = [['no', 'לא משנה'], ['bonus', 'בונוס'], ['norm', 'נספר'], ['req', 'חובה']];
+  return parts.map(([pk, pn]) => `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:600">${esc(pn)}</span><div class="seg" style="width:100%">${L.map(([lv, ll]) => `<button data-act="wimp" data-v="${esc(pk)}|${lv}" aria-pressed="${wLevel(d, pk) === lv}">${ll}</button>`).join('')}</div></div>`).join('')
+    + ((d.req || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span>ואם חסר משהו שהוא חובה, כמה זה שווה?</span><div class="seg" style="width:100%">${[[0, 'כלום'], [25, 'רבע'], [50, 'חצי'], [75, 'רוב']].map(([v, l]) => `<button data-act="rcap" data-v="${v}" aria-pressed="${(d.cap ?? 50) === v}">${l}</button>`).join('')}</div></div>` : '');
+}
 function recipeEditor(d) {
   if (!hasRecipe(d)) return '';
-  const c = d.combo === 'avg' || d.combo === 'all' ? d.combo : 'primary', st = successText(d);
-  let out = `<p class="gh">איך מחשבים הצלחה</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${[['primary', 'רק ההרגל עצמו'], ['avg', 'לפי כל מה שסימנתי']].concat(c === 'all' ? [['all', 'הכול חובה']] : []).map(([k, l]) => `<button data-act="combo" data-v="${k}" aria-pressed="${c === k}">${l}</button>`).join('')}</div></div>`;
+  const st = successText(d);
+  let out = `<p class="gh">מה הכי חשוב לך</p><div class="group"><div class="cell"><span class="small" style="line-height:1.5">"נספר" הוא חלק רגיל מההצלחה, "בונוס" מוסיף קצת, ו"חובה" אומר שבלי זה אין הצלחה מלאה.</span></div>${prioRows(d)}`;
   if (d.type === 'check' && (d.fields || []).length) out += `<div class="cell"><span class="grow" id="l-xoff">כשמסמנים ✗, לבטל את השדות הנוספים<br><span class="small">הדירוג והשדות האחרים נמחקים ומוסתרים באותו יום</span></span><button class="sw" role="switch" aria-labelledby="l-xoff" aria-checked="${d.xoff !== false}" data-act="dxoff"></button></div>`;
-  if (c === 'avg') {
-    const it = recipe(d, null, null).concat([]), all = (() => { const O = optList(d), o = []; if (O && O.length) O.forEach(x => o.push({ k: 'o:' + x, n: x, w: d.ow?.[x] ?? 100 })); else o.push({ k: 'main', n: d.name || 'ההרגל עצמו', w: d.wm ?? 100 }); (d.fields || []).forEach(f => o.push({ k: f.id, n: f.name || TYPES[f.type].n, w: f.w ?? 100 })); return o; })();
-    const W = all.reduce((a, x) => a + x.w, 0) || 1;
-    out += all.map(x => { const rq = (d.req || []).includes(x.k); return `<div class="cell rec"><span class="grow"><span>${esc(x.n)}</span><small>${x.w ? `שווה ${Math.round(x.w / W * 100)}% מההצלחה` : 'לא נספר'}</small></span><button class="pill rq" data-act="rreq" data-v="${esc(x.k)}" aria-pressed="${rq}">חובה</button><span class="stp"><button data-act="rw" data-v="${esc(x.k)}|-1" aria-label="פחות">−</button><b>${WLV[wIdx(x.w)][1]}</b><button data-act="rw" data-v="${esc(x.k)}|1" aria-label="יותר">+</button></span></div>`; }).join('');
-    if ((d.req || []).length) out += `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span class="small">בלי משהו שסימנת כחובה, ההרגל מקבל לכל היותר</span><div class="seg" style="width:100%">${[0, 25, 50, 75].map(k => `<button data-act="rcap" data-v="${k}" aria-pressed="${(d.cap ?? 50) === k}">${k}%</button>`).join('')}</div></div>`;
-  }
   out += `<div class="cell sline" style="flex-direction:column;align-items:stretch;gap:8px"><span style="line-height:1.55">${st.t}</span>${st.ex.length ? `<div class="exs">${st.ex.map(([l, s]) => `<span><small>${esc(l)}</small><b class="n">${Math.round(s * 100)}%</b></span>`).join('')}</div>` : ''}</div>`;
   if (S().ai) { const R = ui.sheet.rec || {}; out += R.open ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><label for="rec-in" class="small">תסביר במילים מה נחשב הצלחה בהרגל הזה</label><textarea id="rec-in" class="tin" rows="2" style="width:100%;text-align:right;min-height:64px;padding:10px" placeholder="למשל: הכי חשוב שהתפללתי במניין. איכות טובה זה בונוס">${esc(R.text || '')}</textarea>${R.err ? `<small style="color:#ff8a80">${esc(R.err)}</small>` : ''}${R.note ? `<small style="color:#FFD60A">${esc(R.note)}</small>` : ''}<button class="btn" style="background:#FFD60A;min-height:44px;font-size:16px" data-act="recai" ${R.busy ? 'disabled' : ''}>${R.busy ? 'גחלילית חושבת…' : 'שגחלילית תגדיר'}</button></div>` : `<button class="cell" data-act="recopen"><span class="tile" style="--c:#FFD60A;border-radius:50%">${ICON(FLY, 16, 2)}</span><span class="grow"><span>להסביר לגחלילית במילים</span><small>והיא תגדיר את החישוב בשבילך</small></span>${CHEV}</button>`; }
   return out + '</div>';
@@ -1402,9 +1419,69 @@ function sWiz() {
 const editMode = () => { try { return localStorage.getItem('kav-editmode') || 'wiz'; } catch (e) { return 'wiz'; } };
 function openEditor(h, step) { draft = newDraft(h); PV.v = {}; if (editMode() === 'form') return openSheet('edit'); openSheet('wiz', { step: step ?? (h ? WSTEPS.length - 1 : 0) }); }
 
+/* ---------- גחלילית מלווה (companion) ---------- */
+const bud = { el: null, said: {}, last: 0, hideUntil: 0, t: null, pos: null };
+try { bud.pos = JSON.parse(localStorage.getItem('kav-bud-pos') || 'null'); bud.said = JSON.parse(sessionStorage.getItem('kav-bud-said') || '{}'); } catch (e) {}
+const budOn = () => S().buddy && Date.now() > bud.hideUntil && (authUser || ui.localMode);
+const BUD_SVG = `<svg viewBox="0 0 64 64" class="bsvg" aria-hidden="true"><defs><radialGradient id="bglow"><stop offset="0" stop-color="#FFE45C" stop-opacity=".95"/><stop offset=".45" stop-color="#FFD60A" stop-opacity=".35"/><stop offset="1" stop-color="#FFD60A" stop-opacity="0"/></radialGradient></defs><circle class="bhalo" cx="32" cy="40" r="26" fill="url(#bglow)"/><g class="bwings"><ellipse cx="20" cy="22" rx="11" ry="6" transform="rotate(-25 20 22)" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="1"/><ellipse cx="44" cy="22" rx="11" ry="6" transform="rotate(25 44 22)" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="1"/></g><ellipse cx="32" cy="28" rx="11" ry="10" fill="#1c1c1e" stroke="#fff" stroke-width="1.6"/><ellipse class="btail" cx="32" cy="43" rx="9" ry="10" fill="#FFD60A"/><g class="beyes"><ellipse cx="28" cy="27" rx="2.2" ry="2.8" fill="#fff"/><ellipse cx="36" cy="27" rx="2.2" ry="2.8" fill="#fff"/></g><path class="bmouth" d="M29 32 Q32 34.5 35 32" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M28 18 Q25 11 21 10 M36 18 Q39 11 43 10" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>`;
+function budMount() {
+  if (!budOn() || ui.sheet) { if (bud.el) bud.el.style.display = 'none'; return; }
+  if (!bud.el) {
+    const el = document.createElement('div'); el.id = 'bud'; el.innerHTML = `<div class="bsay" role="status" aria-live="polite"></div><button class="bbody" aria-label="גחלילית">${BUD_SVG}</button>`; document.body.appendChild(el); bud.el = el;
+    let st = null; const B = el.querySelector('.bbody');
+    B.addEventListener('pointerdown', e => { st = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false, ox: el.offsetLeft, oy: el.offsetTop }; B.setPointerCapture?.(e.pointerId); });
+    B.addEventListener('pointermove', e => { if (!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y; if (Math.abs(dx) + Math.abs(dy) > 8) st.moved = true; if (st.moved) { el.style.left = Math.max(4, Math.min(innerWidth - 70, st.ox + dx)) + 'px'; el.style.top = Math.max(40, Math.min(innerHeight - 150, st.oy + dy)) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto'; } });
+    B.addEventListener('pointerup', () => { if (!st) return; const m = st.moved, long = Date.now() - st.t > 600; st = null; if (m) { bud.pos = { l: el.offsetLeft, t: el.offsetTop }; try { localStorage.setItem('kav-bud-pos', JSON.stringify(bud.pos)); } catch (e) {} return; } if (long) return budMenu(); budTap(); });
+  }
+  bud.el.style.display = ''; if (bud.pos) { bud.el.style.left = Math.min(bud.pos.l, innerWidth - 70) + 'px'; bud.el.style.top = Math.min(bud.pos.t, innerHeight - 150) + 'px'; bud.el.style.right = 'auto'; bud.el.style.bottom = 'auto'; }
+}
+function budMood(m) { if (!bud.el) return; bud.el.dataset.m = m; clearTimeout(bud.mt); bud.mt = setTimeout(() => { if (bud.el) bud.el.dataset.m = ''; }, 2600); }
+function budSay(text, o = {}) {
+  if (!budOn() || !bud.el || ui.sheet) return; const lvl = S().buddyTalk || 'mid';
+  if (!o.force && lvl === 'quiet' && !o.big) return;
+  if (!o.force && Date.now() - bud.last < (lvl === 'chatty' ? 4000 : 9000) && !o.big) return;
+  bud.last = Date.now(); const b = bud.el.querySelector('.bsay'); bud.el.classList.toggle('l', bud.el.getBoundingClientRect().left < innerWidth / 2 - 31);
+  b.innerHTML = `${text}${o.act ? `<button class="bact" data-act="${o.act}" ${o.v ? `data-v="${esc(o.v)}"` : ''}>${o.actL}</button>` : ''}`; b.classList.add('on');
+  budMood(o.mood || 'talk'); clearTimeout(bud.t); bud.t = setTimeout(() => b.classList.remove('on'), o.ms || Math.min(9000, 2600 + text.length * 55));
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const budOnce = (k, f) => { const t = todayS(); if (bud.said[k] === t) return; bud.said[k] = t; try { sessionStorage.setItem('kav-bud-said', JSON.stringify(bud.said)); } catch (e) {} f(); };
+function budScreen() {
+  if (!budOn()) return; budMount(); const t = todayS(), hs = dayHabits(t), done = hs.filter(h => score(h, val(t, h.id), t) >= 1), hr = new Date().getHours();
+  setTimeout(() => {
+    if (ui.tab === 'today') budOnce('hello', () => {
+      if (!hs.length) return budSay('היי, אני גחלילית. בוא נוסיף הרגל ראשון?', { act: 'new', actL: 'להוסיף הרגל', force: true });
+      const left = hs.length - done.length, part = hr < 12 ? 'morning' : hr < 17 ? 'noon' : 'evening', now = hs.filter(h => (h.part || 'any') === part && score(h, val(t, h.id), t) < 1);
+      const g = hr < 5 ? 'לילה טוב' : hr < 12 ? 'בוקר טוב' : hr < 17 ? 'צהריים טובים' : hr < 21 ? 'ערב טוב' : 'לילה טוב';
+      if (!left) return budSay(`${g}. הכול כבר סגור היום. איזה יום.`, { mood: 'happy', force: true });
+      const top = [...hs].map(h => [h, streak(h)]).filter(x => score(x[0], val(t, x[0].id), t) < 1).sort((a, b) => b[1] - a[1])[0];
+      budSay(`${g}. ${now.length ? `עכשיו זה הזמן של ${esc(now[0].name)}${now.length > 1 ? ` ועוד ${now.length - 1}` : ''}.` : `נשארו ${left} להיום.`}${top && top[1] > 2 ? ` אל תשבור את הרצף של ${esc(top[0].name)}, ${top[1]} ימים.` : ''}`, { force: true });
+    });
+    if (ui.tab === 'insights') budOnce('ins', () => { const box = document.createElement('div'); try { box.innerHTML = iReport(habitsList(), rangeDates()); } catch (e) {} const f = [...box.querySelectorAll('.cell')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).find(x => x.length > 30); if (f) budSay(f.slice(0, 160), S().ai ? { act: 'aian', actL: 'ניתוח עומק' } : {}); });
+    if (ui.tab === 'calendar') budOnce('cal', () => { const best = [...Array(30)].map((_, i) => addDays(t, -i)).map(d => [d, dayScore(d)]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1])[0]; if (best && best[1] >= 1) budSay(`היום הכי טוב שלך החודש: ${fmtDate(best[0])}. לחיצה על יום מראה מה קרה בו.`); });
+  }, 700);
+}
+function budReact(h, before, after, v, d) {
+  if (!budOn() || d !== todayS()) return;
+  if (after >= 1 && before < 1) { const st = streak(h); budMood('happy'); const all = dayScore(d) >= 1;
+    if (all) return budSay(pick(['יום שלם! כל הקו דולק.', 'סגרת הכול. אני זוהרת בשבילך.', 'כל ההרגלים של היום, וי. ככה בונים חיים.']), { mood: 'party', big: true });
+    if ([3, 7, 14, 21, 30, 50, 100].includes(st)) return budSay(`${esc(h.name)}: ${st} ימים ברצף. זה כבר לא מקרה.`, { mood: 'party', big: true });
+    return budSay(pick([`${esc(h.name)}, וי.`, 'יפה.', 'עוד נקודת אור.', `${esc(h.name)} נדלק.`, 'ככה.', 'קדימה, הבא בתור.']));
+  }
+  if (v === false || (Array.isArray(v) && !v.length)) { budMood('soft'); return budSay(pick(['קורה. מחר יום חדש.', 'רשמתי. כנות זה גם הרגל.', 'לא נורא. העיקר שענית.'])); }
+  if (after > 0 && after < 1) { budMood('talk'); budSay(`${esc(h.name)}: ${Math.round(after * 100)}%. עוד קצת וזה מלא.`); }
+}
+function budTap() {
+  budMood('happy');
+  if (S().ai) return go(ui.tab), openSheet('ai'), aiScroll();
+  const t = todayS(), hs = dayHabits(t), left = hs.filter(h => score(h, val(t, h.id), t) < 1);
+  budSay(left.length ? `נשארו ${left.length}: ${left.slice(0, 3).map(h => esc(h.name)).join(', ')}${left.length > 3 ? '…' : ''}` : 'הכול סגור להיום.', { force: true, act: 'budmenu', actL: 'עוד' });
+}
+function budMenu() { budSay('מה תרצה?', { force: true, ms: 8000 }); const b = bud.el.querySelector('.bsay'); b.insertAdjacentHTML('beforeend', `<div class="bmenu"><button data-act="budhide">שקט לשעה</button><button data-act="budtalk">${{ quiet: 'שקטה', mid: 'רגילה', chatty: 'פטפטנית' }[S().buddyTalk || 'mid']} · לשנות</button>${S().ai ? '<button data-act="ai">לדבר איתי</button>' : ''}<button data-act="budoff">להסתיר</button></div>`); }
+
 /* ---------- sheets ---------- */
 let draft = null;
-function openSheet(kind, opts = {}) { ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none'; ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
 function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
@@ -1536,12 +1613,12 @@ function render() {
   const v = $('#view'), gate = !authUser && !ui.localMode;
   $('#tabs').style.display = gate ? 'none' : '';
   if (gate) { v.innerHTML = vAuth(); return; }
-  maybeTour();
+  maybeTour(); setTimeout(budMount, 0);
   v.innerHTML = ui.tab === 'calendar' ? vCalendar() : ui.tab === 'insights' ? vInsights() : ui.tab === 'settings' ? vSettings() : vToday();
   chartObs.disconnect(); charts.forEach(c => { const el = document.getElementById(c.id); if (el) chartObs.observe(el); }); Object.keys(stocks).forEach(id => { const el = document.getElementById(id); if (el) chartObs.observe(el); }); drawCharts(); drawStocks();
 }
 function refresh() { if (ui.sheet) renderSheet(); render(); }
-function go(tab) { ui.tab = tab; if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); render(); scrollTo(0, 0); }
+function go(tab) { setTimeout(budScreen, 50); ui.tab = tab; if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); render(); scrollTo(0, 0); }
 
 /* ---------- value changes ---------- */
 function nodeAt(hid) { const n = document.querySelector(`${ui.sheet ? '#panel' : '#view'} [data-row="${hid}"] .node`); if (!n) return null; const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }
@@ -1557,7 +1634,7 @@ function setVal(d, hid, v, silent) {
   const after = score(h, val(d, h.id), d);
   if (after >= 1 && before < 1 && d === todayS()) { const n = new Date(); day.t = { ...(day.t || {}), [h.id]: pad(n.getHours()) + ':' + pad(n.getMinutes()) }; saveDay(d); }
   if (after >= 1 && before < 1) checkMilestone(h);
-  refresh(); scheduleWidget(); scheduleReminders();
+  refresh(); try { if (!silent) budReact(h, before, after, String(hid).indexOf('.') < 0 ? v : null, d); } catch (e) {} scheduleWidget(); scheduleReminders();
   if (!silent && ((before >= 1) !== (after >= 1) || (v == null && prevV !== undefined))) toast(after >= 1 ? `${h.name}: הושלם` : `${h.name}: עודכן`, () => setVal(d, hid, prevV ?? null, true));
   if (after >= 1 && before < 1) {
     buzz(15); chime(false);
@@ -1588,6 +1665,11 @@ document.addEventListener('click', e => {
     case 'recopen': ui.sheet.rec = { open: true }; renderSheet(); setTimeout(() => document.getElementById('rec-in')?.focus(), 50); return;
     case 'recai': return recAI();
     case 'noop': return;
+    case 'budmenu': return budMenu();
+    case 'budlvl': S().buddyTalk = v; saveSettings(); return render();
+    case 'budhide': bud.hideUntil = Date.now() + 36e5; if (bud.el) bud.el.style.display = 'none'; toast('גחלילית תחזור בעוד שעה'); return;
+    case 'budtalk': { const o = ['quiet', 'mid', 'chatty'], c = S().buddyTalk || 'mid'; S().buddyTalk = o[(o.indexOf(c) + 1) % 3]; saveSettings(); return budSay({ quiet: 'אהיה שקטה. רק ברגעים הגדולים.', mid: 'רגילה. אדבר כשיש משהו לומר.', chatty: 'פטפטנית! אגיב על כל דבר.' }[S().buddyTalk], { force: true }); }
+    case 'budoff': S().buddy = false; saveSettings(); if (bud.el) bud.el.style.display = 'none'; toast('אפשר להחזיר אותה בהגדרות'); return render();
     case 'wnext': { if (ui.sheet.back && WSTEPS[ui.sheet.step] !== 'name') { ui.sheet.back = false; ui.sheet.step = WSTEPS.length - 1; renderSheet(); $('#panel').scrollTop = 0; return; } if (WSTEPS[ui.sheet.step] === 'name') { const n = ($('#f-name')?.value || '').trim(); if (!n) { toast('צריך לתת להרגל שם'); $('#f-name')?.focus(); return; } draft.name = n; if (ui.sheet.back) { ui.sheet.back = false; ui.sheet.step = WSTEPS.length - 1; renderSheet(); return; } } return wGo(1); }
     case 'wback': return wGo(-1);
     case 'wjump': ui.sheet.step = WSTEPS.indexOf(v); ui.sheet.back = true; renderSheet(); $('#panel').scrollTop = 0; return;
@@ -1674,7 +1756,7 @@ document.addEventListener('click', e => {
     case 'sma': ui.sma = !ui.sma; return render();
     case 'svol': ui.svol = !ui.svol; return render();
     case 'tree': return openSheet('tree');
-    case 'sw': S()[v] = !S()[v]; saveSettings(); return render();
+    case 'sw': S()[v] = !S()[v]; saveSettings(); render(); if (v === 'buddy' && S().buddy) { budMount(); budSay('היי! אני כאן. לחיצה עליי, וגם לחיצה ארוכה לתפריט. אפשר לגרור אותי לכל מקום.', { force: true, mood: 'happy' }); } return;
     case 'accent': S().accent = v; saveSettings(); return render();
     case 'csv': return copyCsv();
     case 'sample': loadSample(); toast('נוספו נתוני דוגמה'); return go('today');
@@ -2176,7 +2258,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 16; /* KAV-WEB-VERSION */
+const WEB_V = 17; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
