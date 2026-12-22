@@ -2225,7 +2225,7 @@ function buildTree(seed) {
   }
   grow(200, 380, (R() - .5) * .08, 92, 0, 0);
   const roots = []; for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6 - .5) * 2.2 + (R() - .5) * .3, l = 26 + R() * 34; roots.push({ x: 200, y: 380, ex: 200 + Math.sin(a) * l * 1.6, ey: 380 - Math.cos(a) * l * .55, cx: 200 + Math.sin(a) * l * .5, cy: 380 + l * .35, b: i * .15 }); }
-  const leaves = []; B.forEach((b, i) => { if (b.depth >= 5 && b.kids === 0) for (let j = 0; j < 3; j++) leaves.push({ i, t: .55 + R() * .45, a: Math.atan2(b.ey - b.y, b.ex - b.x) + (R() - .5) * 2.4, s: 3 + R() * 3 }); });
+  const leaves = []; B.forEach((b, i) => { if (b.depth >= 3) for (let j = 0; j < (b.kids === 0 ? 3 : 1); j++) leaves.push({ i, t: .55 + R() * .45, a: Math.atan2(b.ey - b.y, b.ex - b.x) + (R() - .5) * 2.4, s: 4.5 + R() * 4 }); });
   return treeCache[seed] = { B, roots, leaves, maxB };
 }
 function quadPart(b, f) { const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; return `M${b.x.toFixed(1)} ${b.y.toFixed(1)}Q${(b.x + (b.cx - b.x) * f).toFixed(1)} ${(b.y + (b.cy - b.y) * f).toFixed(1)} ${qx.toFixed(1)} ${qy.toFixed(1)}`; }
@@ -2234,16 +2234,16 @@ function treeDeco() {
   d.f = Math.min(d.f, 40); d.fr = Math.min(d.fr, 14); d.b = Math.min(d.b, 3); return d;
 }
 function treeExtras(T, clock, G, deco, season, W, ink, anim) {
-  let s = ''; const R = rng32(4242), tips = T.B.filter(b => b.kids === 0 && b.depth >= 4 && clamp01(clock - b.birth) >= 1);
+  let s = ''; const R = rng32(4242), tips = T.B.filter(b => b.depth >= 3 && clamp01(clock - b.birth) >= 1 && (b.kids === 0 || b.birth >= clock - 2.4));
   const fade = (i) => anim ? `style="opacity:0;animation:fade .7s ${(1.8 + i * .03).toFixed(2)}s forwards"` : '';
   const ground = n => { for (let i = 0; i < n; i++) { const x = 120 + R() * 160, y = 381 + R() * 5, a = R() * 6, dx = Math.cos(a) * 3.5, dy = Math.sin(a) * 1.5; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2).toFixed(1)} ${(-1.5).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2).toFixed(1)} 1.5 ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="${ink}" stroke-width=".5" opacity=".55"/>`; } };
   if (G > .12) ground(Math.round(W * 34 + (season === 'autumn' ? 10 : 0)));
   if (!tips.length || W > .6) return s;
   const pick = n => { const out = []; for (let i = 0; i < n && tips.length; i++) out.push(tips[Math.floor(R() * tips.length)]); return out; };
   const nf = deco.f + (season === 'spring' ? 10 : 0);
-  pick(nf).forEach((b, i) => { const x = b.ex, y = b.ey; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + i; s += `<circle cx="${(x + Math.cos(a) * 1.9).toFixed(1)}" cy="${(y + Math.sin(a) * 1.9).toFixed(1)}" r="1.15" fill="none" stroke="#fff" stroke-width=".45" ${fade(i)}/>`; } });
-  pick(deco.fr).forEach((b, i) => { const x = b.ex, y = b.ey + 4; s += `<path d="M${b.ex.toFixed(1)} ${b.ey.toFixed(1)}L${x.toFixed(1)} ${(y - 2.4).toFixed(1)}" stroke="#fff" stroke-width=".4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="none" stroke="#fff" stroke-width=".7" ${fade(i + 20)}/>`; });
-  pick(deco.b).forEach((b, i) => { const x = (b.x + b.ex) / 2, y = (b.y + b.ey) / 2 - 3; s += `<path d="M${(x - 5).toFixed(1)} ${(y - 1).toFixed(1)}q2.5 -3 5 0q2.5 -3 5 0" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" ${fade(i + 40)}/>`; });
+  pick(nf).forEach((b, i) => { const x = b.ex, y = b.ey; let f = `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#FFD60A" opacity=".18"/>`; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + i; f += `<circle cx="${(x + Math.cos(a) * 2.9).toFixed(1)}" cy="${(y + Math.sin(a) * 2.9).toFixed(1)}" r="1.9" fill="none" stroke="#fff" stroke-width=".7"/>`; } f += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.1" fill="#FFD60A"/>`; s += `<g ${fade(i)}>${f}</g>`; });
+  pick(deco.fr).forEach((b, i) => { const x = b.ex, y = b.ey + 4; s += `<path d="M${b.ex.toFixed(1)} ${b.ey.toFixed(1)}L${x.toFixed(1)} ${(y - 2.4).toFixed(1)}" stroke="#fff" stroke-width=".4"/><g ${fade(i + 20)}><circle cx="${x.toFixed(1)}" cy="${(y + 1.4).toFixed(1)}" r="4" fill="#FF9F0A" opacity=".22"/><circle cx="${x.toFixed(1)}" cy="${(y + 1.4).toFixed(1)}" r="3.8" fill="none" stroke="#fff" stroke-width=".9"/></g>`; });
+  pick(deco.b).forEach((b, i) => { const x = (b.x + b.ex) / 2, y = (b.y + b.ey) / 2 - 3; s += `<path d="M${(x - 5).toFixed(1)} ${(y - 1).toFixed(1)}q3.5 -4.5 7 0q3.5 -4.5 7 0" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" ${fade(i + 40)}/>`; });
   if (deco.s) { const top = T.B.reduce((a, b) => b.ey < a.ey ? b : a, T.B[0]); const x = top.ex, y = top.ey - 16; s += `<path d="M${x} ${y - 5}L${x + 1.3} ${y - 1.3}L${x + 5} ${y}L${x + 1.3} ${y + 1.3}L${x} ${y + 5}L${x - 1.3} ${y + 1.3}L${x - 5} ${y}L${x - 1.3} ${y - 1.3}Z" fill="none" stroke="#fff" stroke-width=".6" ${fade(60)}/>`; }
   return s;
 }
@@ -2268,7 +2268,7 @@ function treeSvg(p, recent, o = {}) {
     const thick = .45 + G * 1.1;
     T.B.forEach(b0 => { const f = clamp01(clock - b0.birth); if (f <= 0) return; const b = W > .02 ? { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } : b0; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); s += line(quadPart(b, f), Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), Math.max(.45, 1 - b.depth * .05), b.birth * .12); });
     const leafK = (season === 'winter' ? .8 : season === 'autumn' ? .85 : 1) * (1 - W * .9);
-    if (recent >= .35 && G > .12 && leafK > .05) { const step = Math.max(1, Math.round(1 / leafK)); const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? step : step * 2) === 0).slice(0, 420).map(l => { const b0 = T.B[l.i]; return W > .02 ? { ...l, _b: { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } } : l; }); lv.forEach((l, i) => { const b = l._b || T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="${ink}" stroke-width=".55" opacity=".8" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
+    if (recent >= .35 && G > .06 && leafK > .05) { const step = Math.max(1, Math.round(1 / leafK)); const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? step : step * 2) === 0).slice(0, 420).map(l => { const b0 = T.B[l.i]; return W > .02 ? { ...l, _b: { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } } : l; }); lv.forEach((l, i) => { const b = l._b || T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="${season === 'autumn' ? 'rgba(255,159,10,.18)' : season === 'spring' ? 'rgba(48,209,88,.16)' : 'rgba(255,255,255,.07)'}" stroke="${ink}" stroke-width=".7" opacity=".9" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
     s += treeExtras(T, clock, G, deco, season, W, ink, anim);
   }
   let vb = '150 330 100 70';
@@ -2347,7 +2347,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 21; /* KAV-WEB-VERSION */
+const WEB_V = 22; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
