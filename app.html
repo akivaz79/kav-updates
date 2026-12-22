@@ -53,7 +53,7 @@ h1,h2,h3,p{margin:0}
 .sw::after{content:"";position:absolute;top:2px;right:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s cubic-bezier(.3,.7,.4,1.2)}
 .sw[aria-checked=true]{background:#30d158}
 .sw[aria-checked=true]::after{transform:translateX(-20px)}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:linear-gradient(to left,var(--c,var(--acc)) var(--p,50%),var(--fill) var(--p,50%));outline:none;margin:14px 0 10px;cursor:pointer}
+input[type=range]{touch-action:pan-y;-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:linear-gradient(to left,var(--c,var(--acc)) var(--p,50%),var(--fill) var(--p,50%));outline:none;margin:14px 0 10px;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 .5px 4px rgba(0,0,0,.12),0 6px 13px rgba(0,0,0,.12)}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
 .tin[type=time]{min-width:118px;padding:6px 6px}
@@ -120,6 +120,7 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .lerr{min-height:20px;color:#ff6961;font-size:14px;margin:0 0 6px}.lpad{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin:6px 0 14px;direction:ltr}
 .lpad button{width:76px;height:76px;border-radius:50%;background:var(--c1);color:var(--l1);font-size:28px;font-weight:500;display:grid;place-items:center;border:0;transition:transform .1s,background .1s}.lpad button:active{transform:scale(.92);background:var(--c2)}.lpad button.hid{visibility:hidden}
 .lforgot,.lok{font-size:15px}
+.dmap{margin-top:8px}.dmap .tile{--c:inherit}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -576,10 +577,10 @@ const TYPES = {
   multi: { n: 'בחירה מרובה', ex: 'כמה תגיות ביחד', i: 'M4 7h6M4 12h10M4 17h7M17 15l2 2 3-4', options: ['ירקות', 'חלבון', 'פרי'] },
   text: { n: 'טקסט קצר', ex: 'משפט אחד ביום', i: 'M4 7h16M4 12h12M4 17h8' },
   checkins: { n: 'כמה פעמים ביום', ex: 'כל פעם נרשמת עם השעה', i: 'M12 8v4l2.5 1.5M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M18 3l3 3', target: 3, unit: 'פעמים' },
-  quit: { n: 'הרגל להפסקה', ex: 'ספירת ימים נקיים', i: 'M5 5l14 14M12 3a9 9 0 1 0 0.01 0' }
+  quit: { n: 'להפסיק משהו', ex: 'ספירת ימים נקיים', i: 'M5 5l14 14M12 3a9 9 0 1 0 0.01 0' }
 };
-const MAIN = ['check', 'counter', 'slider', 'timer', 'time', 'rating', 'choice', 'checklist', 'checkins'];
-const EXTRA = ['tri', 'number', 'duration', 'money', 'percent', 'mood', 'multi', 'text', 'quit'];
+const MAIN = ['check', 'quit', 'counter', 'slider', 'timer', 'time', 'rating', 'choice', 'checklist', 'checkins'];
+const EXTRA = ['tri', 'number', 'duration', 'money', 'percent', 'mood', 'multi', 'text'];
 const SOON = ['תמונה', 'הקלטה קולית', 'מיקום', 'צעדים ושינה מהטלפון', 'סטים וחזרות', 'אנרגיה × נעימות'];
 const MOODW = ['כבד', 'נמוך', 'סביר', 'טוב', 'מואר'];
 const TEMPLATES = [
@@ -1202,7 +1203,7 @@ function vSettings() {
   <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת ${newB('per')}</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   ${calSettings(sw)}
-  <p class="gh">חוויה</p><div class="group"><button class="cell" data-act="setpage" data-v="home"><span class="tile" style="--c:#64D2FF">${ICON('M4 5h16v14H4zM4 10h16M10 10v9', 17, 2)}</span><span class="grow"><span>מסך היום</span><small>מה מופיע במסך הראשי</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="debi"><span class="tile tlogo" style="--c:#FFD60A">${BUD_SVG}</span><span class="grow"><span>דבי</span><small>חכמה, מלווה, ביומן ומה היא זוכרת</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="lock"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>פרטיות ונעילה</span><small>${lockCfg().on ? 'נעולה בקוד' : 'קוד או טביעת אצבע, והרגלים פרטיים'}</small></span>${CHEV}</button>${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
+  <p class="gh">חוויה</p><div class="group"><button class="cell" data-act="setpage" data-v="home"><span class="tile" style="--c:#64D2FF">${ICON('M4 5h16v14H4zM4 10h16M10 10v9', 17, 2)}</span><span class="grow"><span>מסך היום</span><small>מה מופיע במסך הראשי</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="debi"><span class="tile tlogo" style="--c:#FFD60A">${BUD_SVG}</span><span class="grow"><span>דבי</span><small>חכמה, מלווה, ביומן ומה היא זוכרת</small></span>${CHEV}</button><button class="cell" data-act="setpage" data-v="lock"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>פרטיות ונעילה</span><small>${lockCfg().on ? 'נעולה בקוד · ' : ''}לאן המידע הולך, נעילה והרגלים פרטיים</small></span>${CHEV}</button>${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
   <div class="group" style="margin-top:22px"><button class="cell" data-act="setpage" data-v="data"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>נתונים וגיבוי</span><small>גיבוי, שחזור, ייצוא ומחיקה</small></span>${CHEV}</button></div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
 }
@@ -1717,7 +1718,7 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
-  { v: 38, k: 'priv', c: '#0A84FF', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'פרטיות, נעילה והרגלי הימנעות', b: 'נעילת האפליקציה בקוד או בטביעת אצבע. הרגל פרטי עם שם אחר, או מוסתר בכספת. ובהרגלי הימנעות: זמן נקי, יעדים, כפתור "יש לי דחף" ותיעוד עדין של מעידות.', a: 'tabset', l: 'להגדרות' },
+  { v: 38, k: 'priv', c: '#0A84FF', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'פרטיות, נעילה והרגלי הימנעות', b: 'נעילת האפליקציה בקוד או בטביעת אצבע. הרגל פרטי עם שם אחר, או מוסתר בכספת. ובהרגלים של להפסיק משהו: זמן נקי, יעדים, כפתור "קשה לי עכשיו" ותיעוד עדין של מעידות.', a: 'tabset', l: 'להגדרות' },
   { v: 37, k: 'pair', c: '#BF5AF2', i: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.3 2.4 3.5 5.2', t: 'עושים הרגל ביחד', b: 'חברותא או חבר: בעריכת הרגל לוחצים "לעשות את זה עם חבר" ושולחים לו קוד. רואים מי סימן היום, רצף משותף, ושולחים עידוד. החבר רואה רק את ההרגל הזה.', a: 'tabset', l: 'הבנתי' },
   { v: 36, k: 'widget', c: '#30D158', i: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 16l2 2 4-4', t: 'מסמנים ממסך הבית', b: 'ווידג׳ט חדש עם ההרגלים של היום ו־✓ ליד כל אחד. מוסיפים: לחיצה ארוכה על מסך הבית, ווידג׳טים, Debi, ואז Debi · היום. ולחיצה ארוכה על האייקון של Debi פותחת קיצורים: משימה, הרגל, דבי.', native: 8 },
   { v: 35, k: 'look', c: '#64D2FF', i: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 15l.8 1.7 1.7.8-1.7.8L19 20l-.8-1.7-1.7-.8 1.7-.8z', t: 'מראה חדש', b: 'מסך ראשי שקט יותר (מחליקים את הכרטיס של דבי), אייקון לכל הרגל, מצב בהיר, טקסט גדול, וסגירת חלונות בהחלקה למטה.', a: 'tabset', l: 'לבחור מראה' },
@@ -1747,7 +1748,7 @@ function sPlus() {
 const GUIDE = [
   ['הרגלים', [['סוגים שונים של הרגלים', 'וי או איקס, כמה פעמים, טיימר, שעה, דירוג, בחירה, שלבים ועוד. אפשר להוסיף שדות, כמו "כמה זמן" ו"איך היה".', 'new', 'הרגל חדש'], ['מה נחשב הצלחה', 'בעריכת הרגל קובעים יעד, חובה, בונוס ומה נספר. ככה האחוזים מדויקים.', 'manage', 'לבחור הרגל'], ['סדר, חלקי היום וארכיון', 'גוררים הרגלים בין בוקר, צהריים וערב. הרגל שנגמר עובר לארכיון עם כל ההיסטוריה.', 'manage', 'לסדר'], ['X פעמים בשבוע', 'הרגל שלא חייב כל יום, למשל אימון 3 פעמים בשבוע.', 'new', 'לנסות']]],
   ['ביום יום', [['מסמנים ממסך הנעילה', 'בתזכורת יש "✓ עשיתי", "+1" או "▶ להתחיל" לטיימר. לא צריך לפתוח את הטלפון.', null], ['שכחת לסמן אתמול?', 'בלוח השנה לוחצים על כל יום ומסמנים בדיעבד.', 'tabcal', 'ללוח השנה'], ['יומן ומצב רוח', 'משפט קצר בערב ומצב הרוח של היום. דבי לומדת מזה, אם תרצה.', 'journal', 'לכתוב היום'], ['ימי חסד', 'כל 7 ימי הצלחה נותנים יום חסד שמגן על הרצף.', 'tabset', 'להגדרות']]],
-  ['פרטיות', [['נעילת האפליקציה', 'קוד של 4 עד 6 ספרות, או טביעת אצבע. אפשר גם להסתיר את התוכן ממסך האפליקציות האחרונות.', 'tabset', 'להגדרות'], ['הרגל פרטי', 'בעריכת הרגל: "הרגל פרטי". מופיע בשם אחר, או רק בכספת. השם האמיתי לא יוצא מהטלפון.', 'manage', 'לבחור הרגל'], ['הרגלי הימנעות', 'זמן נקי בימים ושעות, יעד הבא, "יש לי דחף" עם נשימה ותזכורת למה זה חשוב לך, ותיעוד של מעידות שעוזר להבין מה מוביל אליהן.', null]]],
+  ['פרטיות', [['נעילת האפליקציה', 'קוד של 4 עד 6 ספרות, או טביעת אצבע. אפשר גם להסתיר את התוכן ממסך האפליקציות האחרונות.', 'tabset', 'להגדרות'], ['הרגל פרטי', 'בעריכת הרגל: "הרגל פרטי". מופיע בשם אחר, או רק בכספת. השם האמיתי לא יוצא מהטלפון.', 'manage', 'לבחור הרגל'], ['להפסיק משהו', 'זמן נקי בימים ושעות, היעד הבא, "קשה לי עכשיו" עם נשימה ותזכורת למה זה חשוב לך, ותיעוד של מעידות שעוזר להבין מה מוביל אליהן.', null]]],
   ['ביחד', [['הרגל משותף עם חבר', 'בעריכת הרגל: "לעשות את זה עם חבר". שולחים קוד, ורואים מי סימן היום, רצף משותף ועידודים. צריך חשבון.', 'new', 'לבחור הרגל'], ['להצטרף לחבר', 'קיבלת קוד? בפלוס שבמסך הראשי: "להצטרף לחבר".', 'join', 'להצטרף']]],
   ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
@@ -2009,7 +2010,7 @@ async function problemReport() {
 
 /* ===== Quit habits 2.0 ===== */
 const QMS = [1, 3, 7, 14, 21, 30, 60, 90, 180, 365];
-const TRIG = ['שעמום', 'בדידות', 'לחץ', 'עייפות', 'לילה', 'מסך', 'כעס', 'עצב', 'ויכוח', 'חברה'];
+const TRIG = ['שעמום', 'לחץ', 'עייפות', 'רעב', 'כעס', 'עצב', 'אנשים מסביב', 'מתוך הרגל'];
 function lastSlip(h) { let d = todayS(); const c = h.created || '2000-01-01'; for (let n = 0; n < 3000 && d >= c; n++, d = addDays(d, -1)) if (val(d, h.id) === 'slip') return d; return null; }
 function cleanSince(h) { const d = lastSlip(h), sl = d ? store.days[d]?.sl?.[h.id] : null; const from = d ? (sl?.at || parse(addDays(d, 1)).getTime()) : parse(h.created || todayS()).getTime(); return Math.max(0, Date.now() - from); }
 function cleanTxt(ms) { const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5); return dd ? `${dd === 1 ? 'יום' : dd + ' ימים'}${hh && dd < 30 ? ' ו־' + hh + ' שע׳' : ''}` : hh ? `${hh} שעות` : 'פחות משעה'; }
@@ -2034,14 +2035,14 @@ function quitCheckMs() {
 }
 function quitExpand(h, d) {
   if (d !== todayS()) return ''; const st = quitStats(h), ms = cleanSince(h), dd = Math.floor(ms / 864e5), nx = nextMs(dd), best = Math.max(runOf(h).best || 0, dd);
-  return `<div class="qx"><div class="qbar"><i style="width:${nx ? Math.round(dd / nx * 100) : 100}%"></i></div><small>${dd === 0 ? `עוד ${Math.max(1, 24 - Math.floor(ms / 36e5))} שעות ליום נקי ראשון` : nx ? `עוד ${nx - dd === 1 ? 'יום אחד' : nx - dd + ' ימים'} ליעד של ${nx} ימים` : 'מעבר לשנה'} · שיא ${best} · ${st.clean}/${st.tot} נקיים ב־30 יום${st.urges ? ` · ${st.urges} דחפים ניצחת` : ''}</small><button class="pill qurge" data-act="urge" data-h="${h.id}">יש לי דחף</button></div>`;
+  return `<div class="qx"><div class="qbar"><i style="width:${nx ? Math.round(dd / nx * 100) : 100}%"></i></div><small>${dd === 0 ? `עוד ${Math.max(1, 24 - Math.floor(ms / 36e5))} שעות ליום נקי ראשון` : nx ? `עוד ${nx - dd === 1 ? 'יום אחד' : nx - dd + ' ימים'} ליעד של ${nx} ימים` : 'מעבר לשנה'} · שיא ${best} · ${st.clean}/${st.tot} נקיים ב־30 יום${st.urges ? ` · ${st.urges === 1 ? 'פעם אחת' : st.urges + ' פעמים'} החזקת מעמד` : ''}</small><button class="pill qurge" data-act="urge" data-h="${h.id}">קשה לי עכשיו</button></div>`;
 }
 function sSlip() {
   const h = store.habits[ui.sheet.hid], d = ui.sheet.d; if (!h) return ''; const sl = store.days[d]?.sl?.[h.id] || {}, st = quitStats(h), prev = ui.sheet.prev || 0;
   return `<div class="snav"><span></span><h2>מעידה</h2><button class="link e" data-act="slipdone">סיום</button></div>
   <div class="aihello" style="padding:4px 0 12px"><span class="flyglow">${BUD_SVG}</span><p style="line-height:1.6">זה קורה, וזה חלק מהדרך. ${prev ? `${prev === 1 ? 'היום' : 'ה־' + prev + ' ימים'} הנקיים שעברו לא נמחקים: הם נשארים ניצחון.` : ''} ב־30 הימים האחרונים: <b>${st.clean} מתוך ${st.tot}</b> נקיים.</p></div>
-  <p class="gh">מה היה שם? (לא חובה, רק אתה רואה)</p><div class="group"><div class="cell"><div class="pills" style="flex-wrap:wrap">${TRIG.map(k => `<button class="pill" data-act="sliptr" data-v="${k}" aria-pressed="${(sl.tr || []).includes(k)}">${k}</button>`).join('')}</div></div></div>
-  <p class="gh">מה יעזור בפעם הבאה?</p><div class="group"><div class="cell"><input id="s-plan" class="tin" style="width:100%;text-align:right" placeholder="למשל: לצאת לסיבוב, להשאיר את הטלפון בחוץ" autocomplete="off"></div></div>
+  <p class="gh">מה היה שם? (לא חובה, רק אתה רואה)</p><div class="group"><div class="cell"><div class="pills" style="flex-wrap:wrap">${[...TRIG, ...(h.trig || [])].map(k => `<button class="pill" data-act="sliptr" data-v="${esc(k)}" aria-pressed="${(sl.tr || []).includes(k)}">${esc(k)}</button>`).join('')}</div></div><div class="cell"><input id="s-trig" class="tin" style="flex:1;text-align:right" placeholder="משהו אחר" autocomplete="off" aria-label="סיבה אחרת"><button class="link" data-act="trigadd">הוספה</button></div></div>
+  <p class="gh">מה יעזור בפעם הבאה?</p><div class="group"><div class="cell"><input id="s-plan" class="tin" style="width:100%;text-align:right" placeholder="למשל: לשתות מים, לצאת לסיבוב, להתקשר למישהו" autocomplete="off"></div></div>
   ${(h.plan || []).length ? `<p class="small" style="margin:8px 6px 0">כבר כתבת: ${h.plan.map(esc).join(' · ')}</p>` : ''}
   ${quitPattern(h) ? `<div class="group tipc" style="margin-top:14px"><div class="cell" style="gap:12px"><span class="tile tlogo">${BUD_SVG}</span><span class="grow small" style="line-height:1.5">${quitPattern(h)} אולי כדאי להכין משהו לרגעים האלה.</span></div></div>` : ''}
   <button class="btn" style="margin-top:16px" data-act="slipdone">ממשיכים</button><button class="link" style="display:block;margin:8px auto 0;font-size:15px" data-act="slipundo">טעות, לא מעדתי</button>`;
@@ -2049,10 +2050,10 @@ function sSlip() {
 let urgeT = 0;
 function sUrge() {
   const h = store.habits[ui.sheet.hid]; if (!h) return ''; const nm = pname(h), left = Math.max(0, (ui.sheet.end || 0) - Date.now()), started = !!ui.sheet.end;
-  return `<div class="snav"><span></span><h2>יש לי דחף</h2><button class="link e" data-act="close">סגירה</button></div>
+  return `<div class="snav"><span></span><h2>קשה לי עכשיו</h2><button class="link e" data-act="close">סגירה</button></div>
   <div class="urge"><div class="ubreath"><i></i><b>נושמים</b></div>
   <p class="utime n" id="utime">${started ? Math.floor(left / 60000) + ':' + pad(Math.floor(left % 60000 / 1000)) : '10:00'}</p>
-  <p style="line-height:1.6;color:var(--l2);text-align:center;margin:0 10px">דחף הוא כמו גל. הוא עולה, מגיע לשיא ונעלם, בדרך כלל תוך 10 עד 15 דקות. לא צריך להילחם בו, רק לחכות שיעבור. נשימה פנימה כשהעיגול גדל, החוצה כשהוא קטן.</p>
+  <p style="line-height:1.6;color:var(--l2);text-align:center;margin:0 10px">הרצון הזה הוא כמו גל. הוא עולה, מגיע לשיא ונחלש, בדרך כלל תוך כמה דקות. לא צריך להילחם בו, רק לחכות שיעבור. נשימה פנימה כשהעיגול גדל, החוצה כשהוא קטן.</p>
   ${!started ? `<button class="btn" style="margin-top:14px" data-act="urgego">להתחיל 10 דקות</button>` : ''}</div>
   ${realWhy(h) ? `<p class="gh">למה אתה עושה את זה</p><div class="group"><div class="cell" style="line-height:1.5">${esc(realWhy(h))}</div></div>` : ''}
   <p class="gh">מה עוזר לך</p><div class="group">${(h.plan || []).map((p, i) => `<div class="cell"><span class="grow">${esc(p)}</span><button class="icon tipx" data-act="plandel" data-v="${i}" aria-label="מחיקה">${ICON('M6 6l12 12M18 6L6 18', 13, 2.4)}</button></div>`).join('')}<div class="cell"><input id="u-plan" class="tin" style="flex:1;text-align:right" placeholder="להוסיף משהו שעוזר לך" autocomplete="off"><button class="link" data-act="planadd">הוספה</button></div></div>
@@ -2142,9 +2143,17 @@ function lockNeeded() { const c = lockCfg(); if (!c.on || !c.h) return false; co
 async function lockApp() { if (document.getElementById('lock')?.classList.contains('on')) return; if (!lockNeeded()) return; ui.vaultUntil = 0; await lockAsk('Debi נעולה', 'מקלידים את הקוד כדי לפתוח', 'app'); lockBgAt = 0; refresh(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { lockBgAt = Date.now(); ui.vaultUntil = 0; } else if (!window.Capacitor?.isNativePlatform?.()) lockApp(); });
 document.addEventListener('keydown', e => { if (!document.getElementById('lock')?.classList.contains('on')) return; if (/^\d$/.test(e.key)) { e.preventDefault(); lockTap(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); lockTap('del'); } else if (e.key === 'Enter') { e.preventDefault(); lockTap('ok'); } }, true);
+function dataMap() {
+  const box = (c, ic, t, items) => `<div class="group dmap" style="--c:${c}"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile">${ICON(ic, 17, 2)}</span><span class="grow"><span style="font-weight:600">${t}</span><small style="line-height:1.6;margin-top:3px">${items}</small></span></div></div>`;
+  return `<p class="gh">לאן המידע שלך הולך</p>
+  ${box('#30D158', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 'נשאר רק בטלפון', 'השמות האמיתיים של הרגלים פרטיים ו"למה זה חשוב" שלהם · קוד הנעילה · האירועים מהיומן של הטלפון · הגיבויים האוטומטיים')}
+  ${box('#0A84FF', 'M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.4 1.6A4 4 0 0 1 17 18z', authUser ? 'נשמר בחשבון שלך (Firebase)' : 'נשמר בחשבון, רק אם תתחבר', `${authUser ? '' : 'כרגע אתה בלי חשבון, אז שום דבר לא יוצא מהטלפון. אם תתחבר: '}ההרגלים, הסימונים, מצב הרוח, היומן האישי, המשימות, החופשות וההגדרות. כך זה לא הולך לאיבוד ועובד בכל טלפון. הרגל פרטי נשמר שם רק בשם האחר. מי שמנהל את Firebase של האפליקציה יכול טכנית לראות את המידע הזה.`)}
+  ${S().ai ? box('#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'נשלח לדבי (Gemini של Google)', `רק כשאתה כותב לה או לוחץ על ניתוח: מה שכתבת, ההרגלים הרגילים ו־30 הימים האחרונים שלהם, מצב רוח, משימות וחופשות${S().cal && S().calAI !== false ? ', האירועים של השבוע מהיומן' : ''}${S().aiJournal ? ', היומן האישי' : ''}. ${S().aiJournal ? '' : 'היומן האישי לא נשלח. '}הרגלים פרטיים לא נשלחים${S().aiPriv ? ', חוץ מהשם האחר והמספרים' : ''}. Google יכולה לשמור את השיחות ולהשתמש בהן לשיפור המוצרים שלה.`) : ''}
+  ${box('#BF5AF2', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5', 'החברים רואים', 'רק בהרגל שעשית איתם ביחד: השם שלך, שם ההרגל, אם סימנת ב־3 השבועות האחרונים, והעידודים. שום דבר אחר.')}`;
+}
 function sLock() {
   const c = lockCfg();
-  return `<div class="group" style="margin-top:8px">
+  return `${dataMap()}<p class="gh">נעילה</p><div class="group">
   <div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', 17, 2)}</span><span class="grow"><span>נעילת האפליקציה</span><small>${c.on ? 'קוד של ' + (c.len || 4) + ' ספרות' + (c.bio ? ' או טביעת אצבע' : '') : 'פותחים עם קוד' + (bioPlug() ? ' או טביעת אצבע' : '')}</small></span><button class="sw" role="switch" aria-checked="${!!c.on}" data-act="locktog" aria-label="נעילת האפליקציה"></button></div>
   ${c.on ? `<div class="cell"><span class="grow">לנעול אחרי</span><div class="seg" style="width:220px">${[[0, 'מיד'], [1, 'דקה'], [5, '5 דק׳'], [15, '15 דק׳']].map(([k, l]) => `<button data-act="lockafter" data-v="${k}" aria-pressed="${(c.after ?? 0) === k}">${l}</button>`).join('')}</div></div>` : ''}
   ${c.h && bioPlug() ? `<div class="cell"><span class="grow"><span>טביעת אצבע</span><small>במקום להקליד את הקוד</small></span><button class="sw" role="switch" aria-checked="${!!c.bio}" data-act="lockbio" aria-label="טביעת אצבע"></button></div>` : ''}
@@ -2714,7 +2723,10 @@ function setVal(d, hid, v, silent) {
 }
 
 /* ---------- events ---------- */
+let lastScrollAt = 0; addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { passive: true, capture: true });
+const DATA_ACTS = new Set(['toggle', 'xmark', 'inc', 'set', 'multi', 'step', 'slip', 'checkin', 'mxv', 'mxx', 'now', 'timer', 'tdone', 'urge', 'snaprest']);
 document.addEventListener('click', async e => {
+  { const el0 = e.target.closest('[data-act]'); if (el0 && DATA_ACTS.has(el0.dataset.act) && Date.now() - lastScrollAt < 300) { e.preventDefault(); return; } }
   const tb = e.target.closest('#tabs button'); if (tb) return go(tb.dataset.tab);
   if (e.target.id === 'sheet') return closeSheet();
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
@@ -2755,14 +2767,15 @@ document.addEventListener('click', async e => {
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'slip': { const on = val(d, hid) !== 'slip', h0 = store.habits[hid], prev = on && h0 ? Math.floor(cleanSince(h0) / 864e5) : 0; const dy = dayOf(d); dy.sl = { ...(dy.sl || {}) }; if (on) dy.sl[hid] = { at: d === todayS() ? Date.now() : parse(d).getTime() + 12 * 36e5 }; else delete dy.sl[hid]; setVal(d, hid, on ? 'slip' : null, true); saveDay(d); if (on) openSheet('slip', { hid, d, prev }); return; }
+    case 'trigadd': { const x = (document.getElementById('s-trig')?.value || '').trim().slice(0, 24), s0 = ui.sheet, h0 = store.habits[s0.hid]; if (!x || !h0) return; if (!TRIG.includes(x) && !(h0.trig || []).includes(x)) saveHabit({ ...h0, trig: [...(h0.trig || []), x].slice(-8) }); const dy = dayOf(s0.d); dy.sl = { ...(dy.sl || {}) }; const o = { ...(dy.sl[s0.hid] || {}) }; o.tr = [...new Set([...(o.tr || []), x])]; dy.sl[s0.hid] = o; saveDay(s0.d); return renderSheet(); }
     case 'sliptr': { const s0 = ui.sheet; const dy = dayOf(s0.d); dy.sl = { ...(dy.sl || {}) }; const o = { ...(dy.sl[s0.hid] || {}) }, L = new Set(o.tr || []); L.has(v) ? L.delete(v) : L.add(v); o.tr = [...L]; dy.sl[s0.hid] = o; saveDay(s0.d); return renderSheet(); }
     case 'slipdone': { const s0 = ui.sheet, x = (document.getElementById('s-plan')?.value || '').trim(); if (x && store.habits[s0.hid]) saveHabit({ ...store.habits[s0.hid], plan: [...(store.habits[s0.hid].plan || []), x.slice(0, 80)].slice(-8) }); closeSheet(); return toast('ממשיכים. יום חדש מתחיל עכשיו'); }
     case 'slipundo': { const s0 = ui.sheet; const dy = dayOf(s0.d); if (dy.sl) delete dy.sl[s0.hid]; setVal(s0.d, s0.hid, null, true); saveDay(s0.d); closeSheet(); return toast('בוטל. הרצף שלך ממשיך'); }
     case 'urge': { const h0 = store.habits[hid]; if (!h0) return; return openSheet('urge', { hid }); }
     case 'urgego': ui.sheet.end = Date.now() + 10 * 60e3; renderSheet(); urgeTick(); return;
-    case 'urgewon': { const s0 = ui.sheet, t = todayS(), dy = dayOf(t); dy.ug = { ...(dy.ug || {}), [s0.hid]: +(dy.ug?.[s0.hid] || 0) + 1 }; saveDay(t); const tot = quitStats(store.habits[s0.hid], 365).urges; closeSheet(); chime(true); buzz(30); toast(`ניצחון! זה הדחף ה־${tot} שעברת`); try { budSay('עברת את הגל. זה בדיוק מה שבונה כוח.', { mood: 'party', big: true }); } catch (e) {} return; }
+    case 'urgewon': { const s0 = ui.sheet, t = todayS(), dy = dayOf(t); dy.ug = { ...(dy.ug || {}), [s0.hid]: +(dy.ug?.[s0.hid] || 0) + 1 }; saveDay(t); const tot = quitStats(store.habits[s0.hid], 365).urges; closeSheet(); chime(true); buzz(30); toast(tot === 1 ? 'החזקת מעמד. כל הכבוד' : `החזקת מעמד, בפעם ה־${tot}`); try { budSay('עברת את הגל. זה בדיוק מה שבונה כוח.', { mood: 'party', big: true }); } catch (e) {} return; }
     case 'urgeslip': { const s0 = ui.sheet, t = todayS(); closeSheet(); setTimeout(() => { const b = document.querySelector(`[data-act=slip][data-h="${s0.hid}"]`); if (val(t, s0.hid) !== 'slip') { if (b) b.click(); else { const h0 = store.habits[s0.hid]; const prev = Math.floor(cleanSince(h0) / 864e5); const dy = dayOf(t); dy.sl = { ...(dy.sl || {}), [s0.hid]: { at: Date.now() } }; setVal(t, s0.hid, 'slip', true); saveDay(t); openSheet('slip', { hid: s0.hid, d: t, prev }); } } }, 350); return; }
-    case 'urgeai': { const h0 = store.habits[ui.sheet.hid]; closeSheet(); openSheet('ai'); aiScroll(); return aiSend(`יש לי עכשיו דחף ל${h0?.name ? ' "' + h0.name + '"' : 'משהו שאני מנסה להימנע ממנו'}. תעזרי לי לעבור את הרגע הזה, בקצרה ובעדינות.`); }
+    case 'urgeai': { const h0 = store.habits[ui.sheet.hid]; closeSheet(); openSheet('ai'); aiScroll(); return aiSend(`קשה לי עכשיו להחזיק ב${h0?.name ? '"' + h0.name + '"' : 'משהו שאני מנסה להימנע ממנו'}. תעזרי לי לעבור את הרגע הזה, בקצרה ובעדינות.`); }
     case 'planadd': { const x = (document.getElementById('u-plan')?.value || '').trim(), h0 = store.habits[ui.sheet.hid]; if (!x || !h0) return; saveHabit({ ...h0, plan: [...(h0.plan || []), x.slice(0, 80)].slice(-8) }); return renderSheet(); }
     case 'plandel': { const h0 = store.habits[ui.sheet.hid]; if (!h0) return; const P = [...(h0.plan || [])]; P.splice(+v, 1); saveHabit({ ...h0, plan: P }); return renderSheet(); }
     case 'vault': return vaultUnlock();
@@ -2942,6 +2955,11 @@ document.addEventListener('click', async e => {
     case 'ddel2': { const id = draft.id; delHabit(id); Object.keys(store.days).forEach(k => { if (store.days[k].v?.[id] !== undefined) { delete store.days[k].v[id]; saveDay(k); } }); toast('ההרגל נמחק'); return closeSheet(); }
   }
 });
+const RG = { el: null, x: 0, y: 0, v: null, moved: false };
+document.addEventListener('pointerdown', e => { const t = e.target; if (t && t.type === 'range') { RG.el = t; RG.x = e.clientX; RG.y = e.clientY; RG.v = t.value; RG.moved = false; } }, true);
+document.addEventListener('pointermove', e => { if (RG.el && e.target === RG.el && Math.abs(e.clientX - RG.x) > 10 && Math.abs(e.clientX - RG.x) > Math.abs(e.clientY - RG.y)) RG.moved = true; }, true);
+document.addEventListener('pointercancel', () => { if (RG.el && !RG.moved) { RG.el.value = RG.v; RG.el.dispatchEvent(new Event('input', { bubbles: true })); } RG.el = null; }, true);
+function rangeOk(el) { if (RG.el !== el || RG.moved) { RG.el = null; return true; } el.value = RG.v; el.dispatchEvent(new Event('input', { bubbles: true })); RG.el = null; return false; }
 document.addEventListener('input', e => {
   const el = e.target, a = el.dataset.act;
   if (a === 'range') { const h = resolve(el.dataset.h).f; if (!h) return; el.style.setProperty('--p', (el.value - h.min) / (h.max - h.min) * 100 + '%'); const o = el.closest('.row')?.querySelector('[data-out]'); if (o) o.textContent = el.value; }
@@ -2957,10 +2975,10 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target, a = el.dataset.act, d = el.dataset.d, hid = el.dataset.h;
   if (['gfield', 'gweight', 'fw'].includes(a) || (a === 'dfield' && ['target', 'unit', 'options', 'steps', 'min', 'max'].includes(el.dataset.v))) return renderSheet();
-  if (a === 'range') return setVal(d, hid, +el.value);
+  if (a === 'range') { if (!rangeOk(el)) return; return setVal(d, hid, +el.value); }
   if (a === 'num') return setVal(d, hid, el.value === '' ? null : +el.value);
   if (a === 'text') return setVal(d, hid, el.value.trim() || null);
-  if (a === 'mood') { dayOf(d).mood = +el.value; saveDay(d); return; }
+  if (a === 'mood') { if (!rangeOk(el)) return; dayOf(d).mood = +el.value; saveDay(d); return; }
   if (a === 'calw') { S().calW = el.value; saveSettings(); return; }
   if (a === 'city') { S().city = el.value; saveSettings(); return render(); }
   if (a === 'dstart') { S().dayStart = +el.value; saveSettings(); return render(); }
@@ -3444,7 +3462,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 39; /* KAV-WEB-VERSION */
+const WEB_V = 40; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
