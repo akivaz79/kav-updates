@@ -387,13 +387,15 @@ const TYPES = {
   mood: { n: 'סקאלת תחושה', ex: 'מכבד ועד מואר', i: 'M4 16c2-3 4-3 6 0s4 3 6 0 4-3 4-3' },
   multi: { n: 'בחירה מרובה', ex: 'כמה תגיות ביחד', i: 'M4 7h6M4 12h10M4 17h7M17 15l2 2 3-4', options: ['ירקות', 'חלבון', 'פרי'] },
   text: { n: 'טקסט קצר', ex: 'משפט אחד ביום', i: 'M4 7h16M4 12h12M4 17h8' },
+  checkins: { n: 'כמה פעמים ביום', ex: 'כל פעם נרשמת עם השעה', i: 'M12 8v4l2.5 1.5M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M18 3l3 3', target: 3, unit: 'פעמים' },
   quit: { n: 'הרגל להפסקה', ex: 'ספירת ימים נקיים', i: 'M5 5l14 14M12 3a9 9 0 1 0 0.01 0' }
 };
-const MAIN = ['check', 'counter', 'slider', 'timer', 'time', 'rating', 'choice', 'checklist'];
+const MAIN = ['check', 'counter', 'slider', 'timer', 'time', 'rating', 'choice', 'checklist', 'checkins'];
 const EXTRA = ['tri', 'number', 'duration', 'money', 'percent', 'mood', 'multi', 'text', 'quit'];
 const SOON = ['תמונה', 'הקלטה קולית', 'מיקום', 'צעדים ושינה מהטלפון', 'סטים וחזרות', 'אנרגיה × נעימות'];
 const MOODW = ['כבד', 'נמוך', 'סביר', 'טוב', 'מואר'];
 const TEMPLATES = [
+  { name: 'תפילה', type: 'checkins', target: 3, unit: 'תפילות', part: 'any' }, { name: 'אימון 3 בשבוע', type: 'check', freq: 'week', perWeek: 3, part: 'evening' }, { name: 'דף יומי', type: 'check', part: 'any' }, { name: 'תהילים', type: 'number', target: 5, unit: 'פרקים', part: 'any' },
   { name: 'מים', type: 'counter', target: 8, unit: 'כוסות', part: 'any' }, { name: 'שעת שינה', type: 'time', part: 'evening', goal: { dir: 'before', t: '23:00', grace: 60, partial: true } }, { name: 'קריאה', type: 'number', target: 20, unit: 'עמודים', part: 'evening' }, { name: 'מדיטציה', type: 'timer', target: 10, part: 'morning' },
   { name: 'אימון', type: 'choice', options: ['ריצה', 'כוח', 'יוגה', 'הליכה'], part: 'evening', goal: { w: { 'הליכה': 60 } }, fields: [{ id: 'q', name: 'איך היה', type: 'rating', target: 4, unit: '', min: 1, max: 10, options: [], steps: [], goal: {}, w: 100 }, { id: 'm', name: 'משך', type: 'duration', target: 30, unit: 'דקות', min: 1, max: 10, options: [], steps: [], goal: {}, w: 100 }] }, { name: 'שגרת ערב', type: 'check', part: 'evening', fields: [{ id: 'q', name: 'דירוג היום', type: 'rating', target: 4, unit: '', min: 1, max: 10, options: [], steps: [], goal: {}, w: 100 }] }, { name: 'שעת קימה', type: 'time', part: 'morning', goal: { dir: 'before', t: '07:00', grace: 60, partial: true } }, { name: 'שינה', type: 'duration', target: 7, unit: 'שעות', part: 'morning', goal: { dir: 'min', partial: true, floor: 5 }, fields: [{ id: 'q', name: 'איכות השינה', type: 'rating', target: 4, unit: '', min: 1, max: 10, options: [], steps: [], goal: {}, w: 100 }] },
   { name: 'שגרת בוקר', type: 'checklist', steps: ['כוס מים', 'מתיחות', '10 דקות אור'], part: 'morning' }, { name: 'בלי סוכר', type: 'quit', part: 'any' }, { name: 'כתיבה', type: 'check', part: 'evening' }, { name: 'הוצאות', type: 'money', target: 50, part: 'any', goal: { dir: 'max', partial: true, tol: 50 } }, { name: 'זמן מסך', type: 'duration', target: 2, unit: 'שעות', part: 'any', goal: { dir: 'max', partial: true, tol: 2 } }, { name: 'אנרגיה', type: 'slider', target: 6, min: 1, max: 10, part: 'noon' }
@@ -432,9 +434,28 @@ const habitsList = () => Object.values(store.habits).filter(h => !h.archived).so
 const frozen = d => (S().freeze || []).some(f => d >= f.from && d <= f.to);
 const scheduled = (h, d) => d >= (h.created || '2000-01-01') && !frozen(d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : parse(d).getDay()];
 const dayHabits = d => habitsList().filter(h => scheduled(h, d));
+const isWeekly = h => h && h.freq === 'week';
+const weekOf = d => addDays(d, -parse(d).getDay());
+function weekCount(h, d) { const w = weekOf(d), t = todayS(); let n = 0; for (let i = 0; i < 7; i++) { const x = addDays(w, i); if (x > t) break; if (scheduled(h, x) && score(h, val(x, h.id), x) >= 1) n++; } return n; }
+const countsOn = (h, d) => scheduled(h, d) && (!isWeekly(h) || score(h, val(d, h.id), d) >= 1);
+function habitRate(h, dates) {
+  const t = todayS();
+  if (!isWeekly(h)) { const ds = dates.filter(d => scheduled(h, d) && d <= t); return { r: ds.length ? ds.reduce((a, d) => a + score(h, val(d, h.id), d), 0) / ds.length : 0, n: ds.length }; }
+  const ws = [...new Set(dates.filter(d => d <= t && d >= (h.created || d)).map(weekOf))]; if (!ws.length) return { r: 0, n: 0 };
+  return { r: ws.reduce((a, w) => a + Math.min(1, weekCount(h, addDays(w, 6) > t ? t : addDays(w, 6)) / (h.perWeek || 3)), 0) / ws.length, n: ws.length };
+}
 const val = (d, id) => store.days[d]?.v?.[id];
-function dayScore(d) { const hs = dayHabits(d); if (!hs.length) return null; return hs.reduce((a, h) => a + score(h, val(d, h.id), d), 0) / hs.length; }
+function dayScore(d) { const hs = dayHabits(d).filter(h => countsOn(h, d)); if (!hs.length) return null; return hs.reduce((a, h) => a + score(h, val(d, h.id), d), 0) / hs.length; }
 function runInfo(h) {
+  if (isWeekly(h)) {
+    const t = todayS(), G = S().grace !== false, n = h.perWeek || 3; let b = 0, c = 0, ok = 0, used = 0;
+    for (let w = weekOf(h.created || t), k = 0; k < 600 && w <= t; k++, w = addDays(w, 7)) {
+      const cur = addDays(w, 6) >= t, cnt = weekCount(h, cur ? t : addDays(w, 6));
+      if (cnt >= n) { c++; ok++; b = Math.max(b, c); }
+      else if (!cur && !(S().freeze || []).some(f => f.from <= addDays(w, 6) && f.to >= w)) { const bank = G ? Math.min(2, Math.floor(ok / 4)) - used : 0; if (bank > 0) used++; else { c = 0; ok = 0; used = 0; } }
+    }
+    return { cur: c, best: b, bank: G ? Math.max(0, Math.min(2, Math.floor(ok / 4)) - used) : 0, weeks: true };
+  }
   const t = todayS(), start = h.created || t, G = S().grace !== false; let b = 0, c = 0, ok = 0, used = 0;
   for (let d = start, k = 0; k < 4000 && d <= t; k++, d = addDays(d, 1)) {
     if (!scheduled(h, d)) continue;
@@ -520,7 +541,7 @@ function cleanDays(h) { let n = 0, d = todayS(); while (d >= (h.created || d) &&
 const moodWord = m => m <= 2 ? 'כבד' : m <= 4 ? 'נמוך' : m <= 6 ? 'סביר' : m <= 8 ? 'טוב' : 'מואר';
 function sub(h, d) {
   const v = val(d, h.id), sc = score(h, v, d), st = streak(h), u = esc(h.unit || '');
-  const bank = h.days ? runOf(h).bank : 0, tail = (sc >= 1 && st > 1 ? ` · <em>רצף ${st}</em>` : '') + (bank && st > 1 ? ` · <span title="ימי חסד">${ICON('M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 11, 2.4)} ${bank}</span>` : ''), part = sc > 0 && sc < 1 ? ` · <em class="n">${Math.round(sc * 100)}%</em>` : '', gt = esc(goalText(h));
+  const bank = h.days ? runOf(h).bank : 0, wk = isWeekly(h), wc = wk ? weekCount(h, d) : 0, tail = (wk ? ` · <em>${wc}/${h.perWeek || 3} השבוע</em>${st > 0 ? ` · רצף ${st} שבועות` : ''}` : sc >= 1 && st > 1 ? ` · <em>רצף ${st}</em>` : '') + (bank && st > 1 ? ` · <span title="ימי חסד">${ICON('M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 11, 2.4)} ${bank}</span>` : ''), part = sc > 0 && sc < 1 ? ` · <em class="n">${Math.round(sc * 100)}%</em>` : '', gt = esc(goalText(h));
   switch (h.type) {
     case 'counter': return `<span class="n">${v || 0}</span> · ${gt}${part}${tail}`;
     case 'number': case 'duration': case 'percent': case 'money': return `${v == null ? '' : `<span class="n">${v}</span> · `}${gt}${part}${tail}`;
@@ -528,6 +549,7 @@ function sub(h, d) {
     case 'slider': return `${v == null ? 'עוד לא דורג' : `<span class="n" data-out="${h.id}">${v}</span>`} · ${gt}${part}${tail}`;
     case 'rating': return `${v ? v + ' כוכבים' : 'עוד לא דורג'} · ${gt}${part}${tail}`;
     case 'checklist': return `${(v || []).length} מתוך ${h.steps.length} שלבים${part}${tail}`;
+    case 'checkins': return `<span class="n">${(v || []).length}</span> מתוך ${h.target}${v && v.length ? ' · ' + v.map(esc).join(', ') : ''}${part}${tail}`;
     case 'quit': return `<em class="n">${cleanDays(h)}</em> ימים נקיים`;
     case 'mood': return v ? MOODW[v - 1] + tail : 'איך זה הרגיש?';
     case 'choice': return v ? esc(v) + part + tail : 'בחירה אחת';
@@ -538,6 +560,20 @@ function sub(h, d) {
     default: return sc >= 1 ? (st > 1 ? `<em>רצף ${st} ימים</em>` : 'בוצע היום') : v ? 'בוצע' + part : (st ? `רצף ${st} ימים` : 'עוד לא היום');
   }
 }
+function usualTime(h) {
+  const t = todayS(), ms = []; for (let k = 1; k <= 60; k++) { const x = store.days[addDays(t, -k)]?.t?.[h.id]; if (x) { const [a, b] = x.split(':').map(Number); ms.push(a * 60 + b < 240 ? a * 60 + b + 1440 : a * 60 + b); } }
+  if (ms.length < 4) return null; ms.sort((a, b) => a - b); const m = ms[Math.floor(ms.length / 2)], r = Math.round(m / 5) * 5;
+  return { m, txt: pad(Math.floor(r / 60) % 24) + ':' + pad(r % 60), n: ms.length, early: ms.filter(x => x < m - 45).length, spread: ms[Math.floor(ms.length * .8)] - ms[Math.floor(ms.length * .2)] };
+}
+const minTxt = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ':' + pad(((m % 60) + 60) % 60);
+const MS = [7, 30, 100, 365];
+function checkMilestone(h) {
+  runKey++; const r = runOf(h), days = r.weeks ? r.cur * 7 : r.cur, hit = MS.filter(x => days >= x).pop(); if (!hit) return;
+  const key = h.id + ':' + hit + ':' + todayS(); const got = S().msLog || []; if (got.some(x => x.startsWith(h.id + ':' + hit + ':'))) return;
+  S().msLog = [...got, key].slice(-200); saveSettings();
+  const what = { 7: 'פרח חדש בעץ', 30: 'פרי ראשון בעץ', 100: 'ציפור נחתה על העץ', 365: 'כוכב מעל העץ' }[hit];
+  setTimeout(() => { celebrate(); toast(`${h.name}: ${r.weeks ? r.cur + ' שבועות' : hit + ' ימים'} ברצף. ${what}`); }, 900);
+}
 function nowLabel(h) { const g = goalOf(h), nm = h.name || ''; if (/שינה|לישון|נרדמ/.test(nm) || (h.part === 'evening' && g.dir === 'before')) return 'הולך לישון'; if (/קימה|קמתי|השכמה/.test(nm) || h.part === 'morning') return 'קמתי'; return 'עכשיו'; }
 function trail(h, d) {
   const v = val(d, h.id), A = `data-h="${h.id}" data-d="${d}"`;
@@ -547,6 +583,7 @@ function trail(h, d) {
     case 'number': case 'duration': case 'money': case 'percent': return `<input class="tin n" type="number" inputmode="decimal" step="any" ${A} data-act="num" value="${v ?? ''}" placeholder="—" aria-label="${esc(h.name)}">`;
     case 'time': return `<div style="display:flex;gap:6px;align-items:center">${v ? '' : `<button class="pill" ${A} data-act="now">${nowLabel(h)}</button>`}<input class="tin n" type="time" style="width:100px" ${A} data-act="text" value="${esc(v || '')}" aria-label="${esc(h.name)}"></div>`;
     case 'timer': { const run = !!(ui.timer && ui.timer.h === h.id && ui.timer.d === d); return `<button class="play" ${A} data-act="timer" aria-pressed="${run}" aria-label="${run ? 'עצירת' : 'הפעלת'} טיימר">${run ? ICON('M9 6v12M15 6v12', 15, 2.6) : `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>`}</button>`; }
+    case 'checkins': return `<button class="pill" style="background:var(--c);color:#000;font-weight:600" ${A} data-act="checkin">+ עכשיו</button>`;
     case 'quit': return `<button class="pill" ${A} data-act="slip" aria-pressed="${v === 'slip'}" style="${v === 'slip' ? 'background:#ff453a;color:#fff' : ''}">${v === 'slip' ? 'מעדתי היום' : 'מעדתי'}</button>`;
   }
   return '';
@@ -560,6 +597,7 @@ function expand(h, d) {
     case 'mood': return `<div class="pills">${MOODW.map((w, i) => `<button class="pill" ${A} data-act="set" data-v="${i + 1}" aria-pressed="${v === i + 1}">${w}</button>`).join('')}</div>`;
     case 'choice': return `<div class="pills">${(h.options || []).map(o => `<button class="pill" ${A} data-act="set" data-v="${esc(o)}" aria-pressed="${v === o}">${esc(o)}</button>`).join('')}</div>`;
     case 'multi': return `<div class="pills">${(h.options || []).map(o => `<button class="pill" ${A} data-act="multi" data-v="${esc(o)}" aria-pressed="${!!(v && v.includes(o))}">${esc(o)}</button>`).join('')}</div>`;
+    case 'checkins': return (v || []).length ? `<div class="pills">${v.map((x, i) => `<button class="pill" aria-pressed="true" ${A} data-act="uncheck" data-v="${i}" aria-label="הסרת ${esc(x)}">${esc(x)} ×</button>`).join('')}</div>` : '';
     case 'checklist': return `<div class="steps">${(h.steps || []).map((s, i) => `<button class="step" ${A} data-act="step" data-v="${i}" aria-pressed="${!!(v && v.includes(i))}"><span class="o">${ICON(CHECK, 13, 3)}</span>${esc(s)}</button>`).join('')}</div>`;
     case 'text': return `<input class="tin" style="width:100%;text-align:right" type="text" ${A} data-act="text" value="${esc(v || '')}" placeholder="משפט אחד…" aria-label="${esc(h.name)}">`;
   }
@@ -596,12 +634,16 @@ function vToday() {
   const subline = `יום ${WD[parse(t).getDay()]}, ${fmtDate(t)}${S().hebrew && hb.text ? ' · ' + hb.text : ''}${hol ? ' · ' + esc(hol.n) : ''}`;
   if (r && !ui.showRest) return `<section class="quiet"><p class="small">${subline}</p><h1>${esc(r.name)} שלום</h1><p style="color:var(--l2);font-size:15px">ההרגלים נחים עד צאת ${esc(r.name)}, בערך ב־${tfmt(r.until)}.<br>הרצפים שלך שמורים.</p><button class="link" data-act="showrest" style="margin-top:16px">הצג בכל זאת</button></section>`;
   const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
-  const done = hs.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hs.length ? Math.round(hs.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hs.length * 100) : 0;
+  const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
+  const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
   let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><button class="plus" data-act="new" aria-label="הרגל חדש">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button><button class="btn2" data-act="sample">טעינת נתוני דוגמה</button></div></section>`;
-  const msg = !hs.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hs.length ? 'יום שלם. כל הקו דולק.' : done === 0 ? 'הקו מחכה לתחנה הראשונה' : `עוד ${hs.length - done} תחנות להיום`;
-  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done}<span> מתוך ${hs.length}</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hs.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
+  const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 ? 'הקו מחכה לתחנה הראשונה' : `עוד ${hc.length - done} תחנות להיום`;
+  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done}<span> מתוך ${hc.length}</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
   out += updCard();
+  out += comebackCard();
+  out += memoryCard(t);
+  out += monthCard(t);
   out += weeklyCard(t);
   if (hs.length) out += lineList(hs, t);
   out += yesterdayCard(t);
@@ -671,7 +713,7 @@ function numOf(h, v) {
   if (v == null || v === '') return null;
   if (h.type === 'timer') return v / 60;
   if (h.type === 'time') { const [a, b] = String(v).split(':').map(Number); return a * 60 + b; }
-  if (h.type === 'checklist' || h.type === 'multi') return v.length;
+  if (h.type === 'checklist' || h.type === 'multi' || h.type === 'checkins') return v.length;
   if (['counter', 'number', 'duration', 'percent', 'money', 'slider', 'rating', 'mood'].includes(h.type)) return +v;
   return null;
 }
@@ -710,7 +752,7 @@ function rangeDates() {
   const out = []; for (let d = from; d <= to && out.length < 1500; d = addDays(d, 1)) out.push(d);
   return out;
 }
-function dayRate(d, hs) { const s = hs.filter(h => scheduled(h, d)); if (!s.length) return null; return s.reduce((a, h) => a + score(h, val(d, h.id), d), 0) / s.length; }
+function dayRate(d, hs) { const s = hs.filter(h => countsOn(h, d)); if (!s.length) return null; return s.reduce((a, h) => a + score(h, val(d, h.id), d), 0) / s.length; }
 function bucketKey(d, g) { if (g === 'day') return d; if (g === 'month') return d.slice(0, 7); return addDays(d, -parse(d).getDay()); }
 function bucketLabel(k, g) { if (g === 'month') return MON[+k.slice(5) - 1].slice(0, 3) + '׳'; const x = parse(k); return x.getDate() + '.' + (x.getMonth() + 1); }
 function series(dates, hs, metric, g) {
@@ -796,7 +838,7 @@ function iOverview(hs, dates) {
   <p class="gh">לפי יום בשבוע</p><div class="card">${chartBox('c-wk', wk.map((v, i) => ({ label: WDS[i], v: ui.fwd[i] ? v : null })), { label: 'ביצוע לפי יום בשבוע', h: 130, dim: (mean(wk.filter(x => x != null)) || 0) - .05 })}</div>
   ${parts.length > 1 ? `<p class="gh">לפי חלק ביום</p><div class="group">${parts.map(p => `<div class="cell hb" style="display:block;--c:var(--acc)"><div class="t"><span>${p.l} <small>· ${p.n} הרגלים</small></span><span class="n" style="font-weight:600">${Math.round(p.v * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.v * 100)}%"></i></div></div>`).join('')}</div>` : ''}
   ${months.length > 1 ? `<p class="gh">חודש מול חודש</p><div class="group">${months.map((m, i) => { const p = months[i - 1], d = p && m.v != null && p.v != null ? Math.round((m.v - p.v) * 100) : null; return `<div class="cell"><span class="grow">${MON[+m.k.slice(5) - 1]} ${m.k.slice(0, 4)}</span><span class="n" style="font-weight:600">${m.v == null ? '—' : Math.round(m.v * 100) + '%'}</span>${d != null ? `<span class="small ${d >= 0 ? 'up' : 'down'}" style="min-width:48px;text-align:left">${d >= 0 ? '+' : '−'}${Math.abs(d)}%</span>` : '<span style="min-width:48px"></span>'}</div>`; }).join('')}</div>` : ''}
-  <p class="gh">לפי הרגל</p><div class="group">${hs.map(h => { let s = 0, c = 0; dates.forEach(d => { if (scheduled(h, d) && d <= todayS()) { s += score(h, val(d, h.id), d); c++; } }); return { h, r: c ? s / c : 0, c }; }).sort((a, b) => b.r - a.r).map(p => `<button class="cell hb" style="--c:${colorOf(p.h)};display:block;text-align:right" data-act="hsel" data-v="${p.h.id}"><div class="t"><span>${esc(p.h.name)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(p.r * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.r * 100)}%"></i></div><small style="display:block;margin-top:6px">רצף ${streak(p.h)} · שיא ${best(p.h)} · ${p.c} ימים מתוכננים</small></button>`).join('')}</div>
+  <p class="gh">לפי הרגל</p><div class="group">${hs.map(h => { const q = habitRate(h, dates); return { h, r: q.r, c: q.n }; }).sort((a, b) => b.r - a.r).map(p => `<button class="cell hb" style="--c:${colorOf(p.h)};display:block;text-align:right" data-act="hsel" data-v="${p.h.id}"><div class="t"><span>${esc(p.h.name)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(p.r * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.r * 100)}%"></i></div><small style="display:block;margin-top:6px">רצף ${streak(p.h)} · שיא ${best(p.h)} · ${p.c} ${isWeekly(p.h) ? 'שבועות' : 'ימים מתוכננים'}</small></button>`).join('')}</div>
   <p class="gh">מפת חום</p><div class="card"><div class="heat">${'<i style="visibility:hidden"></i>'.repeat(heatStart)}${rangeDates().map(d => { const s = ui.fwd[parse(d).getDay()] ? dayRate(d, hs) : null; return `<i title="${fmtDate(d)}" style="${s == null ? '' : `background:var(--acc);opacity:${(.15 + s * .85).toFixed(2)}`}"></i>`; }).join('')}</div></div>`;
 }
 function allLinks(hs, dates) {
@@ -831,7 +873,7 @@ function iLinks(hs, dates) {
 }
 function iHabit(hs, dates) {
   const h = store.habits[ui.hsel] && hs.includes(store.habits[ui.hsel]) ? store.habits[ui.hsel] : hs[0]; ui.hsel = h.id;
-  const t = todayS(), sch = dates.filter(d => scheduled(h, d) && d <= t), sc = sch.map(d => score(h, val(d, h.id), d)), rate = mean(sc) ?? 0;
+  const t = todayS(), sch = dates.filter(d => scheduled(h, d) && d <= t), rate = habitRate(h, dates).r;
   const weekly = series(dates, [h], 'rate', ui.gran === 'day' ? 'week' : ui.gran);
   const wk = [0, 1, 2, 3, 4, 5, 6].map(w => mean(sch.filter(d => parse(d).getDay() === w).map(d => score(h, val(d, h.id), d))));
   const nums = sch.map(d => ({ d, v: numOf(h, val(d, h.id)) })).filter(x => x.v != null);
@@ -848,8 +890,16 @@ function iHabit(hs, dates) {
   <div class="card" style="--c:${colorOf(h)};margin-top:12px"><div class="ct"><span>${esc(h.name)}</span><button class="link" style="font-size:15px;min-height:32px" data-act="stock" data-v="${h.id}">מדד ›</button></div><p class="small">${TYPES[h.type].n}${goalText(h) ? ' · ' + esc(goalText(h)) : ''}</p><div class="cv">${Math.round(rate * 100)}<small>% ביצוע</small></div><div class="stat4"><div><b>${streak(h)}</b><small>רצף נוכחי</small></div><div><b>${best(h)}</b><small>שיא</small></div><div><b>${sch.filter(d => SUCC(h, d)).length}</b><small>ימי הצלחה</small></div><div><b>${h.type === 'quit' ? slips : sch.length}</b><small>${h.type === 'quit' ? 'מעידות' : 'ימים מתוכננים'}</small></div></div>${chartBox('c-hw', weekly, { label: 'ביצוע לאורך הזמן', color: colorOf(h), h: 140 })}</div>
   <p class="gh">לפי יום בשבוע</p><div class="card">${chartBox('c-hwk', wk.map((v, i) => ({ label: WDS[i], v, c: colorOf(h) })), { label: 'ביצוע לפי יום', h: 120 })}${bestW && worstW && bestW[0] - worstW[0] > .1 ? `<p class="small" style="margin-top:8px">הכי קל לך ביום ${WD[bestW[1]]} (${pc(bestW[0])}), הכי קשה ביום ${WD[worstW[1]]} (${pc(worstW[0])}).</p>` : ''}</div>
   ${numHtml}
+  ${timeStats(h)}
   ${fieldStats(h, sch)}
   <p class="gh">מה עוזר ל${esc(h.name)}</p><div class="group">${others.length ? others.slice(0, 4).map(x => findCard(colorOf(x.B), IC.link, `בימים של <b>${esc(x.B.name)}</b>: ${pc(x.p.p1)} הצלחה, לעומת ${pc(x.p.p0)} בלי.`, `<span class="badge s${strength(x.p.phi)[0]}">${strength(x.p.phi)[1]}</span>${x.p.n} ימים`)).join('') : `<div class="cell"><span class="small">עוד לא נמצאו הרגלים שקשורים אליו.</span></div>`}${ml && Math.abs(ml.on - ml.off) >= .4 ? findCard(colorOf(h), IC.mood, `מצב הרוח בימים שלו: ${ml.on.toFixed(1)}, ובלעדיו: ${ml.off.toFixed(1)}.`, `${ml.n} ימים`) : ''}</div>`;
+}
+function timeStats(h) {
+  const t = todayS(), ms = []; for (let k = 0; k < 365; k++) { const x = store.days[addDays(t, -k)]?.t?.[h.id]; if (x) { const [a, b] = x.split(':').map(Number); ms.push(a * 60 + b); } }
+  if (ms.length < 4) return `<p class="gh">מתי ביום</p><div class="group"><div class="cell"><span class="small">אחרי כמה סימונים נוספים יופיע כאן מתי ביום אתה בדרך כלל עושה את ${esc(h.name)}.</span></div></div>`;
+  const hrs = Array(24).fill(0); ms.forEach(m => hrs[Math.floor(m / 60) % 24]++); const peak = hrs.indexOf(Math.max(...hrs)), u = usualTime(h);
+  const lo = Math.min(...ms.map(m => Math.floor(m / 60))), hi = Math.max(...ms.map(m => Math.floor(m / 60))), win = []; for (let x = Math.max(0, lo - 1); x <= Math.min(23, hi + 1); x++) win.push(x);
+  return `<p class="gh">מתי ביום</p><div class="card" style="--c:${colorOf(h)}"><p style="font-size:15px">רוב הפעמים בין <b>${pad(peak)}:00</b> ל־<b>${pad((peak + 1) % 24)}:00</b>${u ? ` · השעה הרגילה שלך ${u.txt}` : ''}</p>${chartBox('c-hrs', win.map(x => ({ label: pad(x), v: hrs[x] / Math.max(...hrs), c: colorOf(h) })), { label: 'מתי ביום', h: 110, ticks: [0, 1], fmt: g => '' })}${!h.remind && u ? `<p class="small" style="margin-top:8px">אין לו תזכורת. אפשר להוסיף אחת לפני ${u.txt} בעריכת ההרגל.</p>` : ''}</div>`;
 }
 function fieldStats(h, sch) {
   const out = (h.fields || []).map(f => {
@@ -862,6 +912,7 @@ function fieldStats(h, sch) {
 }
 function iReport(hs, dates) {
   const F = [], t = todayS();
+  hs.forEach(h => { const u = usualTime(h); if (u && !h.remind && u.n >= 6) F.push({ w: .35, c: colorOf(h), i: IC.cal, t: `את <b>${esc(h.name)}</b> אתה עושה בדרך כלל בסביבות ${u.txt}. תזכורת קצת לפני יכולה לשמור על הקו.`, s: [2, 'הרגל זמן'], n: u.n }); });
   const daily = dates.map(d => dayRate(d, hs)), vals = daily.filter(x => x != null), sl = slope(daily);
   const { same, next } = allLinks(hs, dates);
   const keys = hs.map(h => ({ h, k: keystone(h, hs, dates) })).filter(x => x.k).sort((a, b) => b.k.lift - a.k.lift);
@@ -875,13 +926,15 @@ function iReport(hs, dates) {
   if (sl != null && Math.abs(sl * 7) >= .02) F.push({ w: Math.abs(sl * 7) * 5, c: sl > 0 ? '#30D158' : '#FF9F0A', i: sl > 0 ? IC.up : IC.down, t: sl > 0 ? `המגמה עולה: בממוצע הביצוע שלך משתפר ב־${Math.round(sl * 700) / 10} נקודות בכל שבוע.` : `המגמה יורדת ב־${Math.abs(Math.round(sl * 700) / 10)} נקודות בשבוע. הגיע הזמן לבדוק אם אחד היעדים גבוה מדי.`, s: [Math.abs(sl * 7) > .05 ? 3 : 2, Math.abs(sl * 7) > .05 ? 'מגמה ברורה' : 'מגמה מתונה'], n: vals.length });
   const wk = [0, 1, 2, 3, 4, 5, 6].map(w => mean(dates.map((d, i) => parse(d).getDay() === w ? daily[i] : null).filter(x => x != null))).map((v, i) => [v, i]).filter(x => x[0] != null);
   if (wk.length > 2) { const b = wk.reduce((a, c) => c[0] > a[0] ? c : a), w = wk.reduce((a, c) => c[0] < a[0] ? c : a); if (b[0] - w[0] > .12) F.push({ w: (b[0] - w[0]) * 1.2, c: '#0A84FF', i: IC.cal, t: `יום ${WD[w[1]]} הוא נקודת התורפה שלך (${pc(w[0])}, לעומת ${pc(b[0])} ביום ${WD[b[1]]}). תכנון מראש ליום הזה יכול לשנות את כל השבוע.`, s: strength(b[0] - w[0], .8), n: vals.length }); }
-  const per = hs.map(h => { const s = dates.filter(d => scheduled(h, d) && d < t); return { h, r: mean(s.map(d => score(h, val(d, h.id), d))) ?? 0, n: s.length }; }).filter(x => x.n >= 7).sort((a, b) => a.r - b.r);
+  const per = hs.map(h => { const s = dates.filter(d => scheduled(h, d) && d < t); return { h, r: habitRate(h, dates.filter(d => d < t)).r, n: s.length }; }).filter(x => x.n >= 7).sort((a, b) => a.r - b.r);
   if (per.length > 1 && per[0].r < .5) F.push({ w: (.5 - per[0].r) * 1.5, c: colorOf(per[0].h), i: IC.bulb, t: `<b>${esc(per[0].h.name)}</b> מצליח רק ב־${pc(per[0].r)} מהימים. ${['counter', 'number', 'duration', 'timer'].includes(per[0].h.type) ? `נסה להוריד את היעד מ־${per[0].h.target} ל־${Math.max(1, Math.round(per[0].h.target * .6))} לשבועיים.` : 'נסה לקשור אותו להרגל חזק שכבר קורה, או להפחית את מספר הימים.'}`, s: [2, 'הצעה'], n: per[0].n });
   const tm = addDays(t, 1), tw = parse(tm).getDay();
   hs.filter(h => streak(h) >= 3 && scheduled(h, tm)).forEach(h => { const s = dates.filter(d => scheduled(h, d) && d < t), all = mean(s.map(d => score(h, val(d, h.id), d))), wd = mean(s.filter(d => parse(d).getDay() === tw).map(d => score(h, val(d, h.id), d))); if (all != null && wd != null && all - wd > .2) F.push({ w: .5, c: colorOf(h), i: IC.warn, t: `שים לב: מחר יום ${WD[tw]}, והוא היום החלש של <b>${esc(h.name)}</b> (${pc(wd)}). הרצף שלך עומד על ${streak(h)} ימים.`, s: [2, 'למחר'], n: s.length }); });
   F.sort((a, b) => b.w - a.w);
-  if (!F.length) return `<p style="color:var(--l2);padding:20px 4px">עוד אין מספיק נתונים למסקנות. אחרי שבועיים של סימונים יופיעו כאן ממצאים.</p>`;
-  return `<p class="gh">${S().firefly ? 'גחלילית ניתחה את הנתונים שלך' : 'מסקנות'}</p><div class="group">${F.map(f => findCard(f.c, f.i, f.t, `<span class="badge s${f.s[0]}">${f.s[1]}</span>${f.n} ימים`)).join('')}</div><p class="small" style="margin:14px 6px 0">המסקנות מסודרות לפי עוצמת הממצא. הן מבוססות על מתאם בנתונים שלך, ולכן כדאי להתייחס אליהן כאל רמזים לבדיקה ולא כאל הוכחה.</p>`;
+  const mons = []; for (let i = 0; i < 6; i++) { const dd = parse(t), m = ymd(new Date(dd.getFullYear(), dd.getMonth() - i, 1)).slice(0, 7); if (summaryData('month', m).rate != null) mons.push(m); }
+  const sumHtml = `<p class="gh">סיכומים</p><div class="group">${[t.slice(0, 4)].map(y => `<button class="cell" data-act="summary" data-k="year" data-v="${y}"><span class="tile" style="--c:#FFD60A">${ICON(STAR, 16, 2.2)}</span><span class="grow"><span>השנה שלך ב־${y}</span></span>${CHEV}</button>`).join('')}${mons.map(m => `<button class="cell" data-act="summary" data-k="month" data-v="${m}"><span class="tile" style="--c:#FF375F">${ICON('M4 6h16v14H4zM4 10h16', 16, 2)}</span><span class="grow"><span>${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}</span><small>${Math.round(summaryData('month', m).rate * 100)}% ביצוע</small></span>${CHEV}</button>`).join('')}</div>`;
+  if (!F.length) return sumHtml + `<p style="color:var(--l2);padding:20px 4px">עוד אין מספיק נתונים למסקנות. אחרי שבועיים של סימונים יופיעו כאן ממצאים.</p>`;
+  return sumHtml + `<p class="gh">${S().firefly ? 'גחלילית ניתחה את הנתונים שלך' : 'מסקנות'}</p><div class="group">${F.map(f => findCard(f.c, f.i, f.t, `<span class="badge s${f.s[0]}">${f.s[1]}</span>${f.n} ימים`)).join('')}</div><p class="small" style="margin:14px 6px 0">המסקנות מסודרות לפי עוצמת הממצא. הן מבוססות על מתאם בנתונים שלך, ולכן כדאי להתייחס אליהן כאל רמזים לבדיקה ולא כאל הוכחה.</p>`;
 }
 
 function vSettings() {
@@ -909,7 +962,7 @@ function vSettings() {
 let draft = null;
 function openSheet(kind, opts = {}) { ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; render(); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : sDay()); $('#panel').scrollTop = y; }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
   const n = habitsList().length;
@@ -974,8 +1027,8 @@ function sEdit() {
   ${goalEditor(d)}
   ${fieldsEditor(d)}
   <p class="gh">מתי ביום</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${PARTS.map(([k, l]) => `<button data-act="dpart" data-v="${k}" aria-pressed="${(d.part || 'any') === k}">${l}</button>`).join('')}</div></div></div>
-  <p class="gh">תזכורת</p><div class="group"><div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:100px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
-  <p class="gh">ימים</p><div class="group"><div class="wd">${WDS.map((w, i) => { const off = false; return `<button data-act="dday" data-v="${i}" aria-pressed="${!off && d.days[i]}" ${off ? 'disabled' : ''} aria-label="יום ${WD[i]}">${w}</button>`; }).join('')}</div><div class="cell" style="padding-top:0"><div class="seg" style="width:100%"><button data-act="dpreset" data-v="all">כל יום</button><button data-act="dpreset" data-v="week">א׳–ה׳</button><button data-act="dpreset" data-v="alt">לסירוגין</button></div></div></div>
+  <p class="gh">תזכורת</p><div class="group">${(() => { const u = store.habits[d.id] ? usualTime(d) : null; if (!u) return ''; const sug = minTxt(Math.round((u.m - 15) / 5) * 5); return `<div class="cell"><span class="grow"><span>בדרך כלל אתה עושה את זה בסביבות ${u.txt}</span><small>לפי ${u.n} הפעמים האחרונות</small></span>${d.remind !== sug ? `<button class="pill" data-act="remsug" data-v="${sug}">תזכורת ל־${sug}</button>` : ''}</div>`; })()}<div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:100px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
+  <p class="gh">ימים</p><div class="group"><div class="cell"><div class="seg" style="width:100%"><button data-act="dfreq" data-v="days" aria-pressed="${!isWeekly(d)}">בימים קבועים</button><button data-act="dfreq" data-v="week" aria-pressed="${isWeekly(d)}">כמה פעמים בשבוע</button></div></div>${isWeekly(d) ? `<div class="cell"><span class="grow">כמה פעמים בשבוע?</span><div class="stepper"><button data-act="dperweek" data-v="-1" aria-label="פחות">${ICON('M6 12h12', 16, 2.4)}</button><i></i><span class="n" style="min-width:34px;text-align:center;font-weight:600">${d.perWeek || 3}</span><i></i><button data-act="dperweek" data-v="1" aria-label="יותר">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div></div><p class="small" style="padding:0 16px 8px">אפשר לסמן בכל אחד מהימים שמסומנים למטה. הרצף נמדד בשבועות.</p>` : ''}<div class="wd">${WDS.map((w, i) => { const off = false; return `<button data-act="dday" data-v="${i}" aria-pressed="${!off && d.days[i]}" ${off ? 'disabled' : ''} aria-label="יום ${WD[i]}">${w}</button>`; }).join('')}</div><div class="cell" style="padding-top:0"><div class="seg" style="width:100%"><button data-act="dpreset" data-v="all">כל יום</button><button data-act="dpreset" data-v="week">א׳–ה׳</button><button data-act="dpreset" data-v="alt">לסירוגין</button></div></div></div>
   ${S().shabbat ? `<p class="small" style="margin:8px 16px 0">ש׳ כוללת גם חגים. בימים בלי הרגלים מתוכננים אין מה לסמן, והרצף נשמר.</p>` : ''}
   ${isNew ? '' : `<div class="group" style="margin-top:28px"><button class="cell" style="justify-content:center;color:var(--l1)" data-act="archive" data-v="${d.id}">העברה לארכיון (שומר את ההיסטוריה)</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:10px">${ui.sheet.confirmDel ? `<div class="confirm"><span>למחוק את "${esc(d.name)}" ואת כל ההיסטוריה שלו?</span><button class="btn" style="background:#ff453a;color:#fff" data-act="ddel2">מחיקה</button><button class="btn2" style="color:var(--l1)" data-act="ddel0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="ddel">מחיקת ההרגל</button>`}</div>`}
@@ -995,7 +1048,8 @@ function sDay() {
     const top = done.map(h => [h, streak(h)]).sort((a, b) => b[1] - a[1])[0];
     const sum = hs.length ? `השלמת ${done.length} מתוך ${hs.length} הרגלים${top && top[1] > 1 ? `. הרצף הכי ארוך שלך: ${esc(top[0].name)}, ${top[1]} ימים` : ''}.${day.mood ? ` דירגת את היום ${day.mood} מתוך 10.` : ''}` : 'יום בלי הרגלים מתוכננים. רק אתה והדף.';
     const prompts = ['מה היה הרגע הכי טוב היום?', 'מה למדתי היום?', 'על מה אני מודה?', 'מה היה קשה, ומה עזר?', 'מה אעשה אחרת מחר?'];
-    body = `<div class="group"><textarea id="jtext" class="ta" data-act="journal" data-d="${d}" aria-label="יומן" placeholder="${d === t ? 'מה עובר עליך היום?' : 'מה קרה ביום הזה?'}">${esc(day.journal || '')}</textarea></div><p class="small" style="margin:6px 16px 0" data-saved>${day.journal ? 'נשמר' : 'נשמר אוטומטית על היום הזה'}</p>
+    const mem = memoriesFor(d);
+    body = (mem.length ? `<p class="gh">ביום הזה</p><div class="group" style="margin-bottom:10px">${mem.map(x => `<button class="cell" data-act="day" data-d="${x.d}" data-tab2="journal"><span class="grow"><span>${x.l}</span><small>${esc(store.days[x.d].journal.slice(0, 80))}…</small></span>${CHEV}</button>`).join('')}</div>` : '') + `<div class="group"><textarea id="jtext" class="ta" data-act="journal" data-d="${d}" aria-label="יומן" placeholder="${d === t ? 'מה עובר עליך היום?' : 'מה קרה ביום הזה?'}">${esc(day.journal || '')}</textarea></div><p class="small" style="margin:6px 16px 0" data-saved>${day.journal ? 'נשמר' : 'נשמר אוטומטית על היום הזה'}</p>
     ${S().firefly ? `<p class="gh">גחלילית</p><div class="group fly"><div class="cell" style="align-items:flex-start"><span class="tile" style="border-radius:50%">${ICON('M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 16, 2.2)}</span><p style="font-size:15px;line-height:1.5;flex:1">${sum}</p></div>${prompts.map(p => `<button class="cell" data-act="prompt" data-v="${esc(p)}" data-d="${d}"><span class="grow" style="font-size:16px">${p}</span><span style="color:var(--acc)">${ICON('M12 5v14M5 12h14', 16, 2.4)}</span></button>`).join('')}</div>` : ''}`;
   }
   return `<div class="snav"><span></span><h2>יום ${WD[dd.getDay()]}, ${fmtDate(d)}</h2><button class="link e" data-act="close">סיום</button></div>
@@ -1027,7 +1081,9 @@ function setVal(d, hid, v, silent) {
   const day = dayOf(d); if (v === null || v === undefined || v === '') delete day.v[hid]; else day.v[hid] = v;
   saveDay(d);
   const after = score(h, val(d, h.id), d);
-  refresh(); scheduleWidget();
+  if (after >= 1 && before < 1 && d === todayS()) { const n = new Date(); day.t = { ...(day.t || {}), [h.id]: pad(n.getHours()) + ':' + pad(n.getMinutes()) }; saveDay(d); }
+  if (after >= 1 && before < 1) checkMilestone(h);
+  refresh(); scheduleWidget(); scheduleReminders();
   if (!silent && ((before >= 1) !== (after >= 1) || (v == null && prevV !== undefined))) toast(after >= 1 ? `${h.name}: הושלם` : `${h.name}: עודכן`, () => setVal(d, hid, prevV ?? null, true));
   if (after >= 1 && before < 1) {
     buzz(15); chime(false);
@@ -1095,6 +1151,15 @@ document.addEventListener('click', e => {
     case 'ma': ui.ma = !ui.ma; return render();
     case 'hsel': ui.hsel = v; ui.itab = 'habit'; render(); return scrollTo(0, 0);
     case 'dpart': draft.part = v; return renderSheet();
+    case 'dfreq': draft.freq = v; if (v === 'week' && !draft.perWeek) draft.perWeek = 3; return renderSheet();
+    case 'dperweek': draft.perWeek = Math.max(1, Math.min(7, (draft.perWeek || 3) + +v)); return renderSheet();
+    case 'checkin': { const n = new Date(), cur = [...(val(d, hid) || [])]; cur.push(pad(n.getHours()) + ':' + pad(n.getMinutes())); return setVal(d, hid, cur); }
+    case 'uncheck': { const cur = [...(val(d, hid) || [])]; cur.splice(+v, 1); return setVal(d, hid, cur.length ? cur : null); }
+    case 'remsug': draft.remind = v; askNotify(); return renderSheet();
+    case 'timelapse': return timelapse();
+    case 'summary': return openSheet('summary', { sk: el.dataset.k, sv: v });
+    case 'moseen': S().moSeen = v; saveSettings(); return render();
+    case 'sharesum': return shareSummary();
     case 'gset': { const o = edT(); o.goal = o.goal || {}; o.goal[el.dataset.k] = el.dataset.k === 'grace' ? +v : v; return renderSheet(); }
     case 'gpartial': { const o = edT(); o.goal = o.goal || {}; o.goal.partial = !goalOf(o).partial; return renderSheet(); }
     case 'now': { const n = new Date(); return setVal(d, hid, pad(n.getHours()) + ':' + pad(n.getMinutes())); }
@@ -1214,13 +1279,16 @@ function loadSample() {
     if (p(readOk ? .75 : .25)) { v[H.write.id] = true; v[H.write.id + '.q'] = Math.max(1, Math.min(5, Math.round(3.3 + e * .8 + gauss() * .6))); v[H.write.id + '.w'] = Math.max(50, Math.round(320 + e * 120 + gauss() * 90)); }
     day.mood = Math.max(1, Math.min(10, Math.round(5.6 + 1.1 * e + (gym ? 1.3 : 0) + (v[H.med.id] ? .7 : 0) + (sleep - 7) * .5 - (slip ? .6 : 0) + gauss() * .6)));
     if (rnd() < .32) day.journal = J[e < -.6 ? 4 : Math.floor(rnd() * 4)];
+    const tt = {}, rnd2 = (h0, spr) => { const m = Math.round(h0 * 60 + gauss() * spr); return pad(Math.floor(m / 60) % 24) + ':' + pad(((m % 60) + 60) % 60); };
+    if (v[H.med.id]) tt[H.med.id] = rnd2(7.2, 25); if (gym) tt[H.gym.id] = rnd2(19.3, 40); if (v[H.read.id]) tt[H.read.id] = rnd2(22.1, 30); if (v[H.write.id]) tt[H.write.id] = rnd2(21.6, 35); if (rt && rt.length === 3) tt[H.routine.id] = rnd2(6.9, 20);
+    day.t = tt;
     prevGym = gym; prevSlip = slip;
     saveDay(d);
   }
 }
 
 /* ---------- success rules ---------- */
-const NUMERIC = ['counter', 'number', 'duration', 'percent', 'money', 'timer', 'slider', 'rating'];
+const NUMERIC = ['counter', 'number', 'duration', 'percent', 'money', 'timer', 'slider', 'rating', 'checkins'];
 const toMin = s => { if (!s || typeof s !== 'string' || !s.includes(':')) return null; const [a, b] = s.split(':').map(Number); return a * 60 + b; };
 function goalOf(h) {
   const g = h.goal || {};
@@ -1260,6 +1328,7 @@ function fieldScore(h, v) {
     case 'time': return timeScore(h, v);
     case 'choice': { if (v == null) return 0; const w = goalOf(h).w[v]; return (w ?? 100) / 100; }
     case 'multi': { if (!v || !v.length) return 0; const g = goalOf(h); return v.length >= g.n ? 1 : g.partial ? v.length / g.n : 0; }
+    case 'checkins': return v && v.length ? numScore(h, v.length) : 0;
     case 'checklist': { if (!v || !h.steps?.length) return 0; const f = Math.min(1, v.length / h.steps.length); return f >= 1 ? 1 : goalOf(h).partial ? f : 0; }
     case 'quit': return v === 'slip' ? 0 : 1;
     case 'mood': return v ? 1 : 0;
@@ -1449,13 +1518,15 @@ function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.
 const STAGES = [[0, 'זרע', 'מתחת לאדמה משהו מתחיל'], [3, 'נבט', 'שני עלים ראשונים'], [15, 'שתיל', 'גבעול שמחפש אור'], [45, 'עץ צעיר', 'הענפים הראשונים נפתחים'], [120, 'עץ', 'צמרת שמתמלאת'], [260, 'עץ בוגר', 'שורשים עמוקים, צל רחב'], [480, 'עץ עתיק', 'משהו שנבנה לאורך זמן']];
 function growth() {
   const hs = habitsList(), t = todayS(); if (!hs.length) return { pts: 0, streak: 0, best: 0, days: 0, recent: 0 };
-  const start = hs.reduce((m, h) => (h.created || t) < m ? h.created : m, t); let pts = 0, st = 0, bst = 0, days = 0; const rec = [];
+  const start = hs.reduce((m, h) => (h.created || t) < m ? h.created : m, t); let pts = 0, st = 0, bst = 0, days = 0, peak = 0; const rec = [];
   for (let d = start; d <= t; d = addDays(d, 1)) {
     const r = dayRate(d, hs); if (r == null) continue; if (d === t && r < .5) continue;
     days++; rec.push(r);
-    if (r >= .5) { st++; bst = Math.max(bst, st); pts += r * (1 + Math.min(st, 30) / 30); } else { st = 0; pts = Math.max(0, pts - (.5 - r)); }
+    if (r >= .5) { st++; bst = Math.max(bst, st); pts += r * (1 + Math.min(st, 30) / 30); peak = Math.max(peak, pts); } else { st = 0; pts = Math.max(peak * .7, pts - (.5 - r) * .6); }
   }
-  return { pts, streak: st, best: bst, days, recent: mean(rec.slice(-7)) ?? 0 };
+  const last = rec.slice(-10); let wb = 0, ww = 0; last.forEach((r, i) => { const w = 1 + i * .35; ww += w; wb += w * (r < .35 ? 1 : r < .5 ? .5 : 0); });
+  const wilt = last.length >= 3 ? clamp01((wb / ww - .3) / .5) : 0; let comeback = 0; for (let i = rec.length - 1; i >= 0 && rec[i] >= .5; i--) comeback++;
+  return { pts, streak: st, best: bst, days, recent: mean(rec.slice(-7)) ?? 0, wilt, comeback };
 }
 function stageOf(p) { let i = 0; STAGES.forEach((s, k) => { if (p >= s[0]) i = k; }); return { i, name: STAGES[i][1], line: STAGES[i][2], next: STAGES[i + 1] }; }
 const treeCache = {};
@@ -1482,12 +1553,34 @@ function buildTree(seed) {
   return treeCache[seed] = { B, roots, leaves, maxB };
 }
 function quadPart(b, f) { const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; return `M${b.x.toFixed(1)} ${b.y.toFixed(1)}Q${(b.x + (b.cx - b.x) * f).toFixed(1)} ${(b.y + (b.cy - b.y) * f).toFixed(1)} ${qx.toFixed(1)} ${qy.toFixed(1)}`; }
+function treeDeco() {
+  const d = { f: 0, fr: 0, b: 0, s: 0 }; habitsList().forEach(h => { const r = runOf(h), x = r.weeks ? r.best * 7 : r.best; if (x >= 7) d.f += 1 + Math.floor(x / 21); if (x >= 30) d.fr += 1 + Math.floor(x / 60); if (x >= 100) d.b++; if (x >= 365) d.s = 1; });
+  d.f = Math.min(d.f, 40); d.fr = Math.min(d.fr, 14); d.b = Math.min(d.b, 3); return d;
+}
+function treeExtras(T, clock, G, deco, season, W, ink, anim) {
+  let s = ''; const R = rng32(4242), tips = T.B.filter(b => b.kids === 0 && b.depth >= 4 && clamp01(clock - b.birth) >= 1);
+  const fade = (i) => anim ? `style="opacity:0;animation:fade .7s ${(1.8 + i * .03).toFixed(2)}s forwards"` : '';
+  const ground = n => { for (let i = 0; i < n; i++) { const x = 120 + R() * 160, y = 381 + R() * 5, a = R() * 6, dx = Math.cos(a) * 3.5, dy = Math.sin(a) * 1.5; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2).toFixed(1)} ${(-1.5).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2).toFixed(1)} 1.5 ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="${ink}" stroke-width=".5" opacity=".55"/>`; } };
+  if (G > .12) ground(Math.round(W * 34 + (season === 'autumn' ? 10 : 0)));
+  if (!tips.length || W > .6) return s;
+  const pick = n => { const out = []; for (let i = 0; i < n && tips.length; i++) out.push(tips[Math.floor(R() * tips.length)]); return out; };
+  const nf = deco.f + (season === 'spring' ? 10 : 0);
+  pick(nf).forEach((b, i) => { const x = b.ex, y = b.ey; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + i; s += `<circle cx="${(x + Math.cos(a) * 1.9).toFixed(1)}" cy="${(y + Math.sin(a) * 1.9).toFixed(1)}" r="1.15" fill="none" stroke="#fff" stroke-width=".45" ${fade(i)}/>`; } });
+  pick(deco.fr).forEach((b, i) => { const x = b.ex, y = b.ey + 4; s += `<path d="M${b.ex.toFixed(1)} ${b.ey.toFixed(1)}L${x.toFixed(1)} ${(y - 2.4).toFixed(1)}" stroke="#fff" stroke-width=".4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="none" stroke="#fff" stroke-width=".7" ${fade(i + 20)}/>`; });
+  pick(deco.b).forEach((b, i) => { const x = (b.x + b.ex) / 2, y = (b.y + b.ey) / 2 - 3; s += `<path d="M${(x - 5).toFixed(1)} ${(y - 1).toFixed(1)}q2.5 -3 5 0q2.5 -3 5 0" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" ${fade(i + 40)}/>`; });
+  if (deco.s) { const top = T.B.reduce((a, b) => b.ey < a.ey ? b : a, T.B[0]); const x = top.ex, y = top.ey - 16; s += `<path d="M${x} ${y - 5}L${x + 1.3} ${y - 1.3}L${x + 5} ${y}L${x + 1.3} ${y + 1.3}L${x} ${y + 5}L${x - 1.3} ${y + 1.3}L${x - 5} ${y}L${x - 1.3} ${y - 1.3}Z" fill="none" stroke="#fff" stroke-width=".6" ${fade(60)}/>`; }
+  return s;
+}
+const seasonOf = () => { const m = new Date().getMonth(); return m <= 1 || m === 11 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'autumn'; };
 function treeSvg(p, recent, o = {}) {
+  const gw = o.wilt ?? (o.preview ? 0 : growth().wilt), W = gw, deco = o.deco ?? treeDeco(), season = o.season ?? seasonOf();
+  const ink = W > .02 ? `rgb(${Math.round(255 - W * 115)},${Math.round(255 - W * 110)},${Math.round(255 - W * 125)})` : '#fff';
+  const drop = dep => W * 1.6 * Math.pow(dep, 1.35);
   const first = habitsList().reduce((m, h) => (h.created || '9') < m ? h.created : m, '9999');
   let seed = 7; for (const c of first + 'kav') seed = (seed * 31 + c.charCodeAt(0)) | 0;
   const T = buildTree(seed), G = 1 - Math.exp(-p / 200), clock = Math.sqrt(G) * (T.maxB + 1), anim = o.anim && !reduce.matches;
   let s = '', k = 0, bx0 = 190, bx1 = 210, by0 = 360;
-  const line = (d, w, op, delay) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w.toFixed(2)}" stroke-linecap="round" opacity="${op.toFixed(2)}" ${anim ? `pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ${delay.toFixed(2)}s cubic-bezier(.4,0,.2,1) forwards"` : ''}/>`;
+  const line = (d, w, op, delay) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w.toFixed(2)}" stroke-linecap="round" opacity="${op.toFixed(2)}" ${anim ? `pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ${delay.toFixed(2)}s cubic-bezier(.4,0,.2,1) forwards"` : ''}/>`;
   s += `<path d="M60 380 Q200 ${376 + G * 2} 340 380" fill="none" stroke="#fff" stroke-width=".6" opacity=".35"/>`;
   if (p < 3) {
     const f = p / 3;
@@ -1497,31 +1590,88 @@ function treeSvg(p, recent, o = {}) {
   } else {
     T.roots.forEach(r => { const f = clamp01(G * 3 - r.b); if (f > 0) s += line(quadPart({ x: r.x, y: r.y, cx: r.cx, cy: r.cy, ex: r.ex, ey: r.ey }, f), .35 + G * .7, .3, k++ * .05); });
     const thick = .45 + G * 1.1;
-    T.B.forEach(b => { const f = clamp01(clock - b.birth); if (f <= 0) return; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); s += line(quadPart(b, f), Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), Math.max(.45, 1 - b.depth * .05), b.birth * .12); });
-    if (recent >= .45 && G > .12) { const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? 1 : 2) === 0).slice(0, 420); lv.forEach((l, i) => { const b = T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="#fff" stroke-width=".55" opacity=".8" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
+    T.B.forEach(b0 => { const f = clamp01(clock - b0.birth); if (f <= 0) return; const b = W > .02 ? { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } : b0; const qx = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, qy = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey; bx0 = Math.min(bx0, qx); bx1 = Math.max(bx1, qx); by0 = Math.min(by0, qy); s += line(quadPart(b, f), Math.max(.3, 3.8 * Math.pow(.7, Math.max(0, b.depth - 1)) * thick), Math.max(.45, 1 - b.depth * .05), b.birth * .12); });
+    const leafK = (season === 'winter' ? .45 : season === 'autumn' ? .75 : 1) * (1 - W * .9);
+    if (recent >= .35 && G > .12 && leafK > .05) { const step = Math.max(1, Math.round(1 / leafK)); const lv = T.leaves.filter((l, i) => clamp01(clock - T.B[l.i].birth) >= 1 && i % (recent >= .75 ? step : step * 2) === 0).slice(0, 420).map(l => { const b0 = T.B[l.i]; return W > .02 ? { ...l, _b: { ...b0, y: b0.y + drop(b0.depth), cy: b0.cy + drop(b0.depth + .5), ey: b0.ey + drop(b0.depth + 1) } } : l; }); lv.forEach((l, i) => { const b = l._b || T.B[l.i], f = l.t, x = (1 - f) * (1 - f) * b.x + 2 * (1 - f) * f * b.cx + f * f * b.ex, y = (1 - f) * (1 - f) * b.y + 2 * (1 - f) * f * b.cy + f * f * b.ey, dx = Math.cos(l.a) * l.s, dy = Math.sin(l.a) * l.s; s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(dx / 2 - dy / 3).toFixed(1)} ${(dy / 2 + dx / 3).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}q${(-dx / 2 - dy / 3).toFixed(1)} ${(-dy / 2 + dx / 3).toFixed(1)} ${(-dx).toFixed(1)} ${(-dy).toFixed(1)}" fill="none" stroke="${ink}" stroke-width=".55" opacity=".8" ${anim ? `style="opacity:0;animation:fade .8s ${(1.2 + i * .004).toFixed(2)}s forwards"` : ''}/>`; }); }
+    s += treeExtras(T, clock, G, deco, season, W, ink, anim);
   }
   let vb = '150 330 100 70';
   if (p >= 3) { const pd = 14, y0 = by0 - pd, hgt = 398 - y0; let x0 = bx0 - pd, wd = bx1 - bx0 + pd * 2; if (wd < hgt * .9) { x0 -= (hgt * .9 - wd) / 2; wd = hgt * .9; } vb = `${x0.toFixed(1)} ${y0.toFixed(1)} ${wd.toFixed(1)} ${hgt.toFixed(1)}`; }
   return `<svg viewBox="${vb}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(o.label || 'העץ שלך')}" style="width:100%;height:${o.h || 220}px;display:block;overflow:visible"><g class="${o.sway ? 'sway' : ''}" style="transform-origin:200px 380px">${s}</g></svg>`;
 }
+function periodDates(k, v) { const out = []; if (k === 'year') { for (let d = v + '-01-01'; d <= v + '-12-31' && d <= todayS(); d = addDays(d, 1)) out.push(d); } else { const [y, m] = v.split('-').map(Number); for (let d = ymd(new Date(y, m - 1, 1)); d.slice(0, 7) === v && d <= todayS(); d = addDays(d, 1)) out.push(d); } return out; }
+function summaryData(k, v) {
+  const ds = periodDates(k, v), hs = habitsList(); const rates = ds.map(d => dayRate(d, hs)), vals = rates.filter(x => x != null);
+  let marks = 0, words = 0, jd = 0; const moods = [];
+  ds.forEach(d => { const day = store.days[d]; if (!day) return; hs.forEach(h => { if (scheduled(h, d) && score(h, val(d, h.id), d) >= 1) marks++; }); if (day.journal) { jd++; words += day.journal.trim().split(/\s+/).length; } if (day.mood != null) moods.push(day.mood); });
+  let run = 0, bestRun = 0; rates.forEach(r => { if (r == null) return; if (r >= 1) { run++; bestRun = Math.max(bestRun, run); } else run = 0; });
+  const per = hs.map(h => ({ h, r: habitRate(h, ds).r, n: habitRate(h, ds).n })).filter(x => x.n).sort((a, b) => b.r - a.r);
+  return { ds, rate: mean(vals), perfect: vals.filter(x => x >= 1).length, marks, words, jd, mood: mean(moods), bestRun, top: per[0], per, rates };
+}
+function monthCard(t) {
+  const dd = parse(t); if (dd.getDate() > 3) return ''; const pm = ymd(new Date(dd.getFullYear(), dd.getMonth() - 1, 1)).slice(0, 7);
+  if (S().moSeen === pm || !habitsList().length) return ''; const sd2 = summaryData('month', pm); if (sd2.rate == null) return '';
+  return `<div class="group" style="margin-top:12px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#FF375F">${ICON('M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', 17, 2)}</span><span class="grow"><span>הסיכום של ${MON[+pm.slice(5) - 1]} מוכן</span><small>${Math.round(sd2.rate * 100)}% ביצוע · ${sd2.perfect} ימים מושלמים</small></span><button class="pill" data-act="summary" data-k="month" data-v="${pm}">לצפייה</button></div><button class="cell" style="justify-content:center;color:var(--l2);font-size:14px;min-height:36px" data-act="moseen" data-v="${pm}">הסתר</button></div>`;
+}
+function sSummary() {
+  const { sk, sv } = ui.sheet, D = summaryData(sk, sv), title = sk === 'year' ? `השנה שלך ב־${sv}` : `${MON[+sv.slice(5) - 1]} ${sv.slice(0, 4)}`;
+  if (D.rate == null) return `<div class="snav"><span></span><h2>${title}</h2><button class="link e" data-act="close">סיום</button></div><p style="color:var(--l2);padding:20px 4px">אין עדיין נתונים לתקופה הזו.</p>`;
+  const g = growth(), heatStart = parse(D.ds[0]).getDay();
+  return `<div class="snav"><span></span><h2>${title}</h2><button class="link e" data-act="close">סיום</button></div>
+  <div style="text-align:center;margin:8px 0 6px"><div class="n" style="font-size:64px;font-weight:800;color:var(--acc);line-height:1">${Math.round(D.rate * 100)}%</div><p class="small">ביצוע ממוצע</p></div>
+  <div class="stat4"><div><b>${D.marks}</b><small>סימונים</small></div><div><b>${D.perfect}</b><small>ימים מושלמים</small></div><div><b>${D.bestRun}</b><small>רצף מושלם</small></div><div><b>${D.mood == null ? '—' : D.mood.toFixed(1)}</b><small>מצב רוח</small></div></div>
+  ${D.top ? `<div class="group" style="margin-top:12px"><div class="cell" style="--c:${colorOf(D.top.h)}"><span class="tile">${ICON(STAR, 16, 2.2)}</span><span class="grow"><span>ההרגל של ה${sk === 'year' ? 'שנה' : 'חודש'}: ${esc(D.top.h.name)}</span><small>${Math.round(D.top.r * 100)}% ביצוע</small></span></div>${D.jd ? `<div class="cell"><span class="tile" style="--c:#8e8e93">${ICON('M6 4h9l3 3v13H6zM9 10h6M9 14h6', 16, 2)}</span><span class="grow"><span>${D.jd} ימים ביומן</span><small>${D.words.toLocaleString('he-IL')} מילים</small></span></div>` : ''}</div>` : ''}
+  <p class="gh">כל יום</p><div class="card"><div class="heat">${'<i style="visibility:hidden"></i>'.repeat(heatStart)}${D.rates.map((r, i) => `<i title="${fmtDate(D.ds[i])}" style="${r == null ? '' : `background:var(--acc);opacity:${(.15 + r * .85).toFixed(2)}`}"></i>`).join('')}</div></div>
+  <p class="gh">לפי הרגל</p><div class="group">${D.per.map(p => `<div class="cell hb" style="--c:${colorOf(p.h)};display:block"><div class="t"><span>${esc(p.h.name)}</span><span class="n" style="color:var(--c);font-weight:600">${Math.round(p.r * 100)}%</span></div><div class="b"><i style="width:${Math.round(p.r * 100)}%"></i></div></div>`).join('')}</div>
+  <div style="margin:0 -16px">${treeSvg(g.pts, g.recent, { h: 200 })}</div>
+  <button class="btn" style="margin-top:12px" data-act="sharesum">שיתוף הסיכום</button>`;
+}
+async function shareSummary() {
+  const { sk, sv } = ui.sheet, D = summaryData(sk, sv), title = sk === 'year' ? `השנה שלי ב־${sv}` : `${MON[+sv.slice(5) - 1]} ${sv.slice(0, 4)}`;
+  const txt = `${title} בקו 🌱\n${Math.round((D.rate || 0) * 100)}% ביצוע · ${D.perfect} ימים מושלמים · ${D.marks} סימונים${D.top ? `\nההרגל המוביל: ${D.top.h.name} (${Math.round(D.top.r * 100)}%)` : ''}${D.bestRun > 1 ? `\nרצף מושלם: ${D.bestRun} ימים` : ''}`;
+  try { const SH = CP().Share; if (SH) { await SH.share({ title, text: txt }); return; } } catch (e) {}
+  try { await navigator.clipboard.writeText(txt); toast('הסיכום הועתק'); } catch (e) { toast('לא הצלחתי לשתף'); }
+}
+function memoriesFor(d) {
+  const out = [], dd = parse(d);
+  for (let y = 1; y <= 5; y++) { const x = ymd(new Date(dd.getFullYear() - y, dd.getMonth(), dd.getDate())); if (store.days[x]?.journal) out.push({ d: x, l: y === 1 ? 'לפני שנה' : `לפני ${y} שנים` }); }
+  const m1 = ymd(new Date(dd.getFullYear(), dd.getMonth() - 1, dd.getDate())); if (store.days[m1]?.journal) out.push({ d: m1, l: 'לפני חודש' });
+  const w1 = addDays(d, -7); if (!out.length && store.days[w1]?.journal) out.push({ d: w1, l: 'לפני שבוע' });
+  return out;
+}
+function memoryCard(t) {
+  if (!S().firefly) return ''; const m = memoriesFor(t)[0]; if (!m) return '';
+  const j = store.days[m.d].journal;
+  return `<div class="group" style="margin-top:12px"><button class="cell" data-act="day" data-d="${m.d}" data-tab2="journal" style="align-items:flex-start;gap:12px"><span class="tile" style="--c:#BF5AF2">${ICON('M12 8v4l3 2M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0', 17, 2)}</span><span class="grow"><span>${m.l} כתבת</span><small style="line-height:1.45">${esc(j.slice(0, 90))}${j.length > 90 ? '…' : ''}</small></span>${CHEV}</button></div>`;
+}
+function comebackCard() {
+  const g = growth(); if (g.wilt < .3 || !habitsList().length) return '';
+  const k = Math.min(3, g.comeback);
+  return `<div class="group" style="margin-top:12px"><button class="cell" data-act="tree" style="gap:12px"><span class="tile" style="--c:#30D158">${ICON('M12 21V11M12 11c0-4 3-6 7-6 0 4-3 6-7 6zM12 14c0-3-2.5-5-6-5 0 3 2.5 5 6 5z', 17, 2)}</span><span class="grow"><span>העץ שלך קצת נבול</span><small>3 ימים טובים ברצף, והוא מתאושש · ${k}/3</small></span><span style="display:flex;gap:4px">${[0, 1, 2].map(i => `<i style="width:9px;height:9px;border-radius:50%;background:${i < k ? '#30D158' : 'var(--c3)'}"></i>`).join('')}</span></button></div>`;
+}
 function treeCard() {
   const g = growth(), st = stageOf(g.pts), nx = st.next, prog = nx ? clamp01((g.pts - STAGES[st.i][0]) / (nx[0] - STAGES[st.i][0])) : 1;
   return `<p class="gh">העץ שלך</p><button class="group tree-card" data-act="tree" aria-label="העץ שלך, ${st.name}">${treeSvg(g.pts, g.recent, { h: 210, sway: true })}<div class="tree-meta"><div><b>${st.name}</b><small>${st.line}</small></div><div style="text-align:left"><b class="n">${g.streak}</b><small>ימים ברצף</small></div></div><div class="tree-prog"><i style="width:${Math.round(prog * 100)}%"></i></div></button>`;
 }
+let tlT = 0;
+function timelapse() {
+  const box = document.getElementById('treebox'); if (!box) return; const g = growth(), total = g.pts; let i = 0; clearInterval(tlT);
+  tlT = setInterval(() => { i++; const p = total * Math.min(1, i / 45); box.innerHTML = treeSvg(p, Math.min(1, .3 + i / 45), { h: Math.min(520, innerHeight * .56), wilt: 0, deco: i >= 45 ? treeDeco() : { f: 0, fr: 0, b: 0, s: 0 } }); if (i >= 45) { clearInterval(tlT); box.innerHTML = treeSvg(g.pts, g.recent, { h: Math.min(520, innerHeight * .56), sway: true }); } }, 110);
+}
 function sTree() {
   const g = growth(), st = stageOf(g.pts), nx = st.next;
   return `<div class="snav"><span></span><h2>העץ שלך</h2><button class="link e" data-act="close">סיום</button></div>
-  <div style="margin:0 -16px">${treeSvg(g.pts, g.recent, { h: Math.min(520, innerHeight * .56), anim: true, sway: true })}</div>
-  <div style="text-align:center;margin-top:10px"><p style="font-size:28px;font-weight:800">${st.name}</p><p class="small">${st.line}</p></div>
+  <div style="margin:0 -16px" id="treebox">${treeSvg(g.pts, g.recent, { h: Math.min(520, innerHeight * .56), anim: true, sway: true })}</div>
+  <div style="text-align:center;margin-top:10px"><p style="font-size:28px;font-weight:800">${st.name}</p><p class="small">${g.wilt >= .3 ? 'קצת נבול. כמה ימים טובים והוא יתאושש' : st.line}</p><button class="link" style="margin-top:4px" data-act="timelapse">צפייה בצמיחה מהיום הראשון</button></div>
   <div class="stat4" style="margin-top:16px"><div><b>${Math.round(g.pts)}</b><small>נקודות צמיחה</small></div><div><b>${g.streak}</b><small>רצף נוכחי</small></div><div><b>${g.best}</b><small>הרצף הארוך</small></div><div><b>${g.days}</b><small>ימי טיפול</small></div></div>
   ${nx ? `<div class="group" style="margin-top:12px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;justify-content:space-between"><span>השלב הבא: ${nx[1]}</span><span class="n small">עוד ${Math.ceil(nx[0] - g.pts)} נקודות</span></div><div class="tree-prog" style="margin:0"><i style="width:${Math.round(clamp01((g.pts - STAGES[st.i][0]) / (nx[0] - STAGES[st.i][0])) * 100)}%"></i></div></div></div>` : ''}
-  <p class="gh">איך העץ גדל</p><div class="group"><div class="cell"><span class="small" style="line-height:1.55">כל יום שבו אתה משלים לפחות חצי מההרגלים מוסיף נקודות צמיחה, ורצף מאיץ את הצמיחה עד פי שניים. יום חלש מוריד קצת, אבל העץ אף פעם לא מת. ככל שהשבוע האחרון טוב יותר, יש לו יותר עלים. כל עץ צומח בצורה אחרת.</span></div></div>
+  <p class="gh">איך העץ גדל</p><div class="group"><div class="cell"><span class="small" style="line-height:1.55">כל יום שבו אתה משלים לפחות חצי מההרגלים מוסיף נקודות צמיחה, ורצף מאיץ את הצמיחה עד פי שניים. כמה ימים חלשים ברצף והוא מתחיל לנבול: הענפים צונחים, העלים נושרים והצבע דוהה. הוא אף פעם לא מת ולא קטן ביותר מ־30%, ומתאושש עם החזרה לקו. רצף של 7 ימים בהרגל מוסיף פרח, 30 ימים פרי, 100 ימים ציפור ושנה כוכב. העץ גם משתנה עם עונות השנה. ככל שהשבוע האחרון טוב יותר, יש לו יותר עלים. כל עץ צומח בצורה אחרת.</span></div></div>
   <p class="gh">כך הוא ייראה כווידג׳ט</p><div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:end"><div class="wdg" style="aspect-ratio:1">${treeSvg(g.pts, g.recent, { h: 120 })}<span>${st.name}</span></div><div class="wdg" style="aspect-ratio:2.1;display:grid;grid-template-columns:1fr 1fr;align-items:center">${treeSvg(g.pts, g.recent, { h: 120 })}<div style="text-align:right"><b class="n" style="font-size:30px;font-weight:700">${g.streak}</b><span style="display:block">ימים ברצף</span><span style="display:block;color:rgba(235,235,245,.5)">${st.name}</span></div></div></div>
-  <p class="small" style="margin:10px 4px 0">הווידג׳ט למסך הבית יגיע בעדכון הבא של האפליקציה.</p>`;
+  <p class="small" style="margin:10px 4px 0">כדי להוסיף אותו: לחיצה ארוכה על מסך הבית, ווידג׳טים, קו.</p>`;
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 1; /* KAV-WEB-VERSION */
+const WEB_V = 2; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -1564,7 +1714,7 @@ async function doSchedule() {
     const p = await LN.checkPermissions(); if (p.display !== 'granted') return;
     const pend = await LN.getPending(); if (pend.notifications?.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
     const list = []; let id = 100; const now = Date.now();
-    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; list.push({ id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true } }); }); }
+    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; list.push({ id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true } }); }); }
     if (list.length) await LN.schedule({ notifications: list.slice(0, 60) });
   } catch (e) {}
 }
