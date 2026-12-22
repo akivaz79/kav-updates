@@ -1107,7 +1107,7 @@ function vSettings() {
   <div class="dates" style="padding-right:42px;margin-top:0"><input type="date" id="fz-from" aria-label="מתאריך" value="${todayS()}"><input type="date" id="fz-to" aria-label="עד תאריך" value="${addDays(todayS(), 6)}"></div><button class="link" style="align-self:flex-start;padding-right:42px" data-act="freeze">הוספת חופשה</button></div>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   <p class="gh">חוויה</p><div class="group">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
-  <p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'חודש שלם של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>
+  ${ui.demo || lsGet('kav-dev') === '1' ? `<p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'שנתיים של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>` : ''}
   <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button><button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button></div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
@@ -1521,49 +1521,58 @@ function budTap() {
 }
 function budMenu() { budSay('מה תרצה?', { force: true, ms: 8000 }); const b = bud.el.querySelector('.bsay'); b.insertAdjacentHTML('beforeend', `<div class="bmenu"><button data-act="budhide">שקט לשעה</button><button data-act="budtalk">${{ quiet: 'שקטה', mid: 'רגילה', chatty: 'פטפטנית' }[S().buddyTalk || 'mid']} · לשנות</button>${S().ai ? '<button data-act="ai">לדבר איתי</button>' : ''}<button data-act="budoff">להסתיר</button></div>`); }
 
-/* ---------- demo mode: a simulated month ---------- */
+/* ---------- demo mode: a simulated two years (owner only) ---------- */
 function makeDemo() {
-  let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const gs = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
-  const T = todayS(), S0 = addDays(T, -30), hm = m => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  let sd = 11; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const gs = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; }, cl = (x, a, b) => Math.max(a, Math.min(b, x));
+  const T = todayS(), N = 730, S0 = addDays(T, -N), hm = m => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
   const base = { unit: '', min: 1, max: 10, options: [], steps: [], days: [true, true, true, true, true, true, false], part: 'any', goal: {} }, H = {}; let n = 0;
-  const mk = (k, o) => { H[k] = { ...base, id: 'demo_' + k, created: S0, order: (n++) * 10, color: COLORS[n % COLORS.length], ...o }; };
+  const mk = (k, start, o) => { H[k] = { ...base, id: 'demo_' + k, created: addDays(S0, start), order: (n++) * 10, color: COLORS[n % COLORS.length], ...o }; };
   const F = (id, name, type, o = {}) => ({ id, name, type, w: 100, goal: {}, unit: '', options: [], steps: [], ...o });
-  mk('shach', { name: 'שחרית', type: 'check', part: 'morning', combo: 'avg', req: ['minyan'], cap: 50, wm: 100, xoff: true, remind: '06:15', fields: [F('minyan', 'במניין', 'check'), F('q', 'איכות התפילה', 'rating', { target: 4, w: 50, dep: 'minyan' })] });
-  mk('wake', { name: 'שעת קימה', type: 'time', part: 'morning', goal: { dir: 'before', t: '06:30', grace: 45, partial: true } });
-  mk('seder', { name: 'סדר בוקר', type: 'multi', part: 'morning', options: ['סדר בוקר', 'שיעור כללי'], mx: true, combo: 'avg', days: [true, true, true, true, true, false, false], fields: [F('lq', 'איכות הלימוד', 'rating', { target: 4, w: 50, dep: 'main:סדר בוקר' })] });
-  mk('mincha', { name: 'מנחה', type: 'check', part: 'noon' });
-  mk('water', { name: 'מים', type: 'counter', target: 8, unit: 'כוסות' });
-  mk('daf', { name: 'דף יומי', type: 'check', part: 'evening' });
-  mk('arvit', { name: 'ערבית', type: 'check', part: 'evening' });
-  mk('bed', { name: 'שעת שינה', type: 'time', part: 'evening', goal: { dir: 'before', t: '23:30', grace: 60, partial: true }, remind: '23:00' });
-  mk('teh', { name: 'תהילים', type: 'counter', target: 5, unit: 'פרקים', created: addDays(T, -20) });
-  mk('sport', { name: 'ספורט', type: 'check', freq: 'week', perWeek: 3, days: [true, true, true, true, true, true, true], created: addDays(T, -12), part: 'evening' });
-  const id = k => H[k].id, D = {}, J = ['שיעור כללי היה חזק היום. הרגשתי שאני מבין את הסוגיה.', 'קמתי מאוחר, פספסתי מניין. צריך ללכת לישון מוקדם יותר.', 'משמר עד מאוחר, שווה כל רגע.', 'יום עייף. בקושי התרכזתי בסדר.', 'הספקתי הכל היום, תודה לה׳.', 'שיחה טובה עם החברותא על ההמשך.', 'קשה לי עם המים, שוכח לשתות.'];
-  for (let i = 0; i <= 30; i++) {
-    const d = addDays(S0, i), wd = parse(d).getDay(); if (wd === 6) continue;
-    const day = { date: d, v: {}, journal: '', mood: null, t: {} }, v = day.v, tt = day.t, prev = D[addDays(d, -1)];
+  mk('shach', 0, { name: 'שחרית', type: 'check', part: 'morning', combo: 'avg', req: ['minyan'], cap: 50, wm: 100, xoff: true, remind: '06:15', fields: [F('minyan', 'במניין', 'check'), F('q', 'איכות התפילה', 'rating', { target: 4, w: 50, dep: 'minyan' })] });
+  mk('wake', 0, { name: 'שעת קימה', type: 'time', part: 'morning', goal: { dir: 'before', t: '06:30', grace: 45, partial: true } });
+  mk('seder', 60, { name: 'סדר בוקר', type: 'multi', part: 'morning', options: ['סדר בוקר', 'שיעור כללי'], mx: true, combo: 'avg', days: [true, true, true, true, true, false, false], fields: [F('lq', 'איכות הלימוד', 'rating', { target: 4, w: 50, dep: 'main:סדר בוקר' })] });
+  mk('mincha', 0, { name: 'מנחה', type: 'check', part: 'noon' });
+  mk('water', 0, { name: 'מים', type: 'counter', target: 8, unit: 'כוסות' });
+  mk('daf', 120, { name: 'דף יומי', type: 'check', part: 'evening' });
+  mk('arvit', 0, { name: 'ערבית', type: 'check', part: 'evening' });
+  mk('bed', 0, { name: 'שעת שינה', type: 'time', part: 'evening', goal: { dir: 'before', t: '23:30', grace: 60, partial: true }, remind: '23:00' });
+  mk('phone', 300, { name: 'בלי טלפון אחרי 23:00', type: 'check', part: 'evening' });
+  mk('sport', 200, { name: 'ספורט', type: 'check', freq: 'week', perWeek: 3, days: [true, true, true, true, true, true, true], part: 'evening' });
+  mk('teh', 400, { name: 'תהילים', type: 'counter', target: 5, unit: 'פרקים' });
+  mk('book', 30, { name: 'קריאת ספר', type: 'number', target: 20, unit: 'עמודים', part: 'evening', archived: true });
+  const id = k => H[k].id, on = (k, i) => i >= +((parse(H[k].created) - parse(S0)) / 864e5).toFixed(0), D = {};
+  const J = ['שיעור כללי היה חזק היום. הרגשתי שאני מבין את הסוגיה.', 'קמתי מאוחר, פספסתי מניין. צריך ללכת לישון מוקדם יותר.', 'משמר עד מאוחר, שווה כל רגע.', 'יום עייף. בקושי התרכזתי בסדר.', 'הספקתי הכל היום, תודה לה׳.', 'שיחה טובה עם החברותא על ההמשך.', 'קשה לי עם המים, שוכח לשתות.', 'סיימתי מסכת! איזו הרגשה.', 'בין הזמנים, הכל קצת פרוע. מחר חוזרים לשגרה.', 'אלול. מרגיש שמשהו זז.', 'הייתי חולה כל השבוע, רק תפילות.', 'יום הולדת. עשיתי חשבון נפש קטן על השנה.', 'הטלפון בלילה הורס לי את הבוקר. מנסה לשים אותו בצד.'];
+  for (let i = 0; i <= N; i++) {
+    const d = addDays(S0, i); if (isRest(d)) continue;
+    const dt = parse(d), wd = dt.getDay(), mo = dt.getMonth(), dom = dt.getDate();
+    const bein = (mo === 6 && dom > 20) || (mo === 7 && dom < 25) || (mo === 3 && dom < 18), elul = (mo === 7 && dom >= 25) || (mo === 8 && dom < 22), sick = i > 450 && i < 462;
+    const lvl = cl(.55 + .3 * Math.min(1, i / 365) + (elul ? .08 : 0) - (bein ? .22 : 0) - (sick ? .35 : 0) + .04 * Math.sin(i / 23) + gs() * .07, .05, .97);
+    const day = { date: d, v: {}, journal: '', mood: null, t: {} }, v = day.v, tt = day.t, prev = D[addDays(d, -1)], P = x => rnd() < cl(x, 0, .99);
     let prevbed = 0; if (prev && prev.v[id('bed')]) { const [a, b] = prev.v[id('bed')].split(':').map(Number); prevbed = (a > 12 ? a * 60 + b : a * 60 + b + 1440) - (23 * 60 + 30); }
-    const wake = 6 * 60 + 18 + Math.max(0, prevbed) * .45 + gs() * 14 + (wd === 5 ? 35 : 0), early = wake <= 6 * 60 + 35; v[id('wake')] = hm(wake);
-    if (rnd() < .94) { v[id('shach')] = true; tt[id('shach')] = hm(wake + 50 + gs() * 10); const mn = rnd() < (early ? .88 : .3); if (mn || rnd() < .85) v[id('shach') + '.minyan'] = mn; if (mn) v[id('shach') + '.q'] = Math.max(1, Math.min(5, Math.round(3.3 + gs() + (early ? .6 : -.4)))); } else v[id('shach')] = false;
-    if (wd < 5) { const V = [], X = []; ['סדר בוקר', 'שיעור כללי'].forEach(o => { const r = rnd(); if (r < (early ? .85 : .55)) V.push(o); else if (r < .93) X.push(o); }); if (V.length) { v[id('seder')] = V; tt[id('seder')] = hm(540 + gs() * 20); } if (X.length) v[id('seder') + '~x'] = X; if (V.includes('סדר בוקר')) v[id('seder') + '.lq'] = Math.max(1, Math.min(5, Math.round(3.4 + gs() * .9 + (early ? .5 : -.6)))); }
-    if (rnd() < .8) { v[id('mincha')] = true; tt[id('mincha')] = hm(810 + gs() * 25); }
-    v[id('water')] = Math.max(2, Math.min(10, Math.round(5.4 + gs() * 1.8 - (wd === 5 ? 1 : 0))));
-    if (rnd() < .68) { v[id('daf')] = true; tt[id('daf')] = hm(1260 + gs() * 40); } else if (rnd() < .4) v[id('daf')] = false;
-    if (rnd() < .86) { v[id('arvit')] = true; tt[id('arvit')] = hm(1200 + gs() * 30); }
-    v[id('bed')] = hm(23 * 60 + 40 + gs() * 30 + (wd === 4 ? 75 : 0) + (wd === 5 ? -20 : 0));
-    if (d >= addDays(T, -20) && rnd() < .6) v[id('teh')] = [2, 3, 5, 5, 5, 6, 10][Math.floor(rnd() * 7)];
-    if (d >= addDays(T, -12) && [0, 2, 4].includes(wd) && rnd() < .75) { v[id('sport')] = true; tt[id('sport')] = hm(1080 + gs() * 30); }
-    if (rnd() < .62) day.mood = Math.max(1, Math.min(10, Math.round(6.2 + gs() * 1.3 + (early ? 1 : -1))));
-    if (rnd() < .38) day.journal = J[Math.floor(rnd() * J.length)];
-    if (d === addDays(T, -1)) { [id('arvit'), id('daf'), id('bed'), id('water'), id('teh')].forEach(k => delete v[k]); day.mood = null; }
-    if (d === T) { [id('mincha'), id('daf'), id('arvit'), id('bed'), id('sport'), id('teh')].forEach(k => delete v[k]); v[id('water')] = 4; day.mood = null; day.journal = ''; }
+    const phoneOff = on('phone', i) && P(.35 + .55 * lvl);
+    const wake = 6 * 60 + 25 + Math.max(0, prevbed) * .45 + gs() * 14 + (wd === 5 ? 35 : 0) + (bein ? 60 : 0) - (lvl - .7) * 30, early = wake <= 6 * 60 + 35; v[id('wake')] = hm(wake);
+    if (P(.7 + .28 * lvl)) { v[id('shach')] = true; tt[id('shach')] = hm(wake + 50 + gs() * 10); const mn = P((early ? .62 : .2) + .3 * lvl - (sick ? .5 : 0)); if (mn || P(.85)) v[id('shach') + '.minyan'] = mn; if (mn) v[id('shach') + '.q'] = cl(Math.round(2.9 + gs() + (early ? .6 : -.4) + lvl), 1, 5); } else v[id('shach')] = false;
+    if (on('seder', i) && wd < 5 && !bein && !sick) { const V = [], X = []; ['סדר בוקר', 'שיעור כללי'].forEach(o => { const r = rnd(); if (r < (early ? .55 : .3) + .4 * lvl) V.push(o); else if (r < .93) X.push(o); }); if (V.length) { v[id('seder')] = V; tt[id('seder')] = hm(540 + gs() * 20); } if (X.length) v[id('seder') + '~x'] = X; if (V.includes('סדר בוקר')) v[id('seder') + '.lq'] = cl(Math.round(3 + gs() * .9 + (early ? .5 : -.6) + lvl * .6), 1, 5); }
+    if (P(.55 + .38 * lvl)) { v[id('mincha')] = true; tt[id('mincha')] = hm(810 + gs() * 25); }
+    v[id('water')] = cl(Math.round(4 + 3.5 * lvl + gs() * 1.6 - (wd === 5 ? 1 : 0)), 1, 12);
+    if (on('daf', i)) { if (P(.4 + .5 * lvl)) { v[id('daf')] = true; tt[id('daf')] = hm(1260 + gs() * 40); } else if (P(.4)) v[id('daf')] = false; }
+    if (P(.62 + .34 * lvl)) { v[id('arvit')] = true; tt[id('arvit')] = hm(1200 + gs() * 30); }
+    v[id('bed')] = hm(23 * 60 + 55 - lvl * 25 + gs() * 30 + (wd === 4 ? 75 : 0) + (wd === 5 ? -20 : 0) + (bein ? 50 : 0) - (phoneOff ? 25 : 0));
+    if (on('phone', i)) v[id('phone')] = phoneOff ? true : (P(.5) ? false : undefined); if (v[id('phone')] === undefined) delete v[id('phone')];
+    if (on('teh', i) && P(.35 + .4 * lvl)) v[id('teh')] = [2, 3, 5, 5, 5, 6, 10][Math.floor(rnd() * 7)];
+    if (on('sport', i) && [0, 2, 4].includes(wd) && P(.4 + .45 * lvl) && !sick) { v[id('sport')] = true; tt[id('sport')] = hm(1080 + gs() * 30); }
+    if (on('book', i) && i < 130 && P(.3 + .4 * lvl)) v[id('book')] = cl(Math.round(10 + gs() * 6 + lvl * 15), 2, 60);
+    if (P(.62)) day.mood = cl(Math.round(4.5 + 3 * lvl + gs() * 1.2 + (early ? .6 : -.6)), 1, 10);
+    if (P(.33)) day.journal = J[sick ? 10 : bein && rnd() < .5 ? 8 : elul && rnd() < .5 ? 9 : Math.floor(rnd() * J.length)];
+    if (d === addDays(T, -1)) { [id('arvit'), id('daf'), id('bed'), id('water'), id('teh'), id('phone')].forEach(k => delete v[k]); day.mood = null; }
+    if (d === T) { [id('mincha'), id('daf'), id('arvit'), id('bed'), id('sport'), id('teh'), id('phone')].forEach(k => delete v[k]); v[id('water')] = 4; day.mood = null; day.journal = ''; }
     D[d] = day;
   }
-  return { habits: Object.fromEntries(Object.values(H).map(h => [h.id, h])), days: D, settings: { ...DEF_SETTINGS, ...store.settings, ai: true, buddy: true, stg: undefined, msLog: [] } };
+  return { habits: Object.fromEntries(Object.values(H).map(h => [h.id, h])), days: D, settings: { ...DEF_SETTINGS, ...store.settings, ai: true, buddy: true, stg: undefined, msLog: [], wkSeen: '', moSeen: '' } };
 }
 function enterDemo() {
-  cache(); ui.demo = true; lsSet('kav-demo', '1'); store = makeDemo(); cache(); ui.tab = 'today'; ui.sheet = null; render(); toast('נכנסת להדגמה: חודש של משתמש לדוגמה. הנתונים שלך לא נגעו');
+  cache(); ui.demo = true; lsSet('kav-demo', '1'); store = makeDemo(); cache(); ui.tab = 'today'; ui.sheet = null; render(); toast('נכנסת להדגמה: שנתיים של משתמש לדוגמה. הנתונים שלך לא נגעו');
 }
 function exitDemo() {
   ui.demo = false; try { localStorage.removeItem('kav-demo'); localStorage.removeItem(KEY + '-demo'); } catch (e) {}
@@ -1789,7 +1798,7 @@ document.addEventListener('click', e => {
     }
     case 'showrest': ui.showRest = true; return render();
     case 'apkinstall': return installApk();
-    case 'chkupd': return checkUpdates(true);
+    case 'chkupd': if (lsGet('kav-dev') !== '1') { ui.devTaps = (ui.devTaps || 0) + 1; clearTimeout(ui.devT); ui.devT = setTimeout(() => ui.devTaps = 0, 4000); if (ui.devTaps >= 7) { lsSet('kav-dev', '1'); toast('מצב מפתח נפתח במכשיר הזה. ההדגמה מופיעה בהגדרות'); return render(); } } return checkUpdates(true);
     case 'ydismiss': ui.ydismiss = v; return render();
     case 'wkseen': S().wkSeen = v; saveSettings(); return render();
     case 'wkreport': { const wd = parse(todayS()).getDay(), end = addDays(todayS(), -wd - 1); S().wkSeen = addDays(end, -6); saveSettings(); ui.range = 'custom'; ui.from = addDays(end, -6); ui.to = end; ui.itab = 'report'; return go('insights'); }
@@ -2393,7 +2402,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 23; /* KAV-WEB-VERSION */
+const WEB_V = 24; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
