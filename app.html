@@ -238,6 +238,8 @@ body.budpad #view{padding-bottom:70px}
 .wkb div i{width:100%;max-width:26px;border-radius:6px;background:var(--acc)}
 .wkb div i.lo{background:var(--c3)}
 .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+body.demo #view{padding-top:38px}
+#demobar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:70;background:#FFD60A;color:#000;font-size:13px;font-weight:600;padding:6px 14px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .tlogo{background:#000!important;border:.5px solid rgba(255,214,10,.35)}.tlogo .bsvg{width:26px;height:26px}
 .heatd{display:grid;grid-template-rows:repeat(7,12px);gap:3px;margin-top:12px;font-size:10px;color:var(--l3);line-height:12px;text-align:center;min-width:12px}
 .heatl{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:var(--l3)}.heatl .sc{display:flex;gap:3px;align-items:center}.heatl .sc i{width:10px;height:10px;border-radius:3px;display:inline-block}
@@ -512,9 +514,9 @@ try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw
 const S = () => store.settings;
 let db = null, base = null, synced = false, migrated = false;
 const chains = {};
-function cache() { runKey++; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function cache() { runKey++; try { localStorage.setItem(ui.demo ? KEY + '-demo' : KEY, JSON.stringify(store)); } catch (e) {} }
 function remote(path, data) {
-  if (!db) return;
+  if (!db || ui.demo) return;
   chains[path] = (chains[path] || Promise.resolve()).then(() => data === null ? KavFB.del(path) : KavFB.set(path, data)).catch(() => toast('השמירה לחשבון נכשלה, נשמר במכשיר'));
 }
 const pendingDays = {};
@@ -1091,6 +1093,7 @@ function vSettings() {
   <div class="dates" style="padding-right:42px;margin-top:0"><input type="date" id="fz-from" aria-label="מתאריך" value="${todayS()}"><input type="date" id="fz-to" aria-label="עד תאריך" value="${addDays(todayS(), 6)}"></div><button class="link" style="align-self:flex-start;padding-right:42px" data-act="freeze">הוספת חופשה</button></div>
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   <p class="gh">חוויה</p><div class="group">${sw('firefly', 'דבי ביומן', '#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'מסכמת את היום ומציעה שאלות')}${sw('buddy', 'דבי מלווה', '#FFD60A', FLY, 'יצור קטן שמרחף במסך, מגיב למה שאתה עושה, מזכיר ומעודד')}${s.buddy ? `<div class="cell"><span class="grow">כמה היא מדברת</span><div class="seg" style="width:200px">${[['quiet', 'שקטה'], ['mid', 'רגילה'], ['chatty', 'הרבה']].map(([k, l]) => `<button data-act="budlvl" data-v="${k}" aria-pressed="${(s.buddyTalk || 'mid') === k}">${l}</button>`).join('')}</div></div>` : ''}${sw('ai', 'דבי חכמה (AI)', '#FFD60A', FLY, 'מבינה מה כל הרגל אומר, מנתחת ועוזרת לבנות הרגלים חדשים. ההרגלים והנתונים נשלחים ל־Gemini של Google רק כשמשתמשים בה')}${s.ai ? `<button class="cell" data-act="aidiag"><span class="grow"><span>בדיקת חיבור לדבי</span>${ui.aiDiag ? `<small dir="ltr" style="text-align:left;white-space:pre-wrap;line-height:1.5">${esc(ui.aiDiag)}</small>` : '<small>אם היא לא עונה, לחץ כאן וצלם את התוצאה</small>'}</span></button>` : ''}${s.ai && (s.aiNotes || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><span>מה דבי זוכרת עליך</span>${s.aiNotes.map((n, i) => `<div style="display:flex;gap:8px;align-items:center"><small class="grow" style="line-height:1.5">${esc(n)}</small><button class="link red" style="font-size:14px;min-height:32px" data-act="ainotedel" data-v="${i}">מחיקה</button></div>`).join('')}</div>` : ''}${s.ai ? sw('aiJournal', 'לשתף גם את היומן', '#FF9F0A', 'M5 4h11l3 3v13H5zM9 9h6M9 13h6M9 17h4', 'דבי תוכל להבין גם את מה שכתבת ביומן') : ''}${sw('sound', 'צלילים', '#FF375F', 'M5 10v4h3l5 4V6L8 10zM16 9c1.5 1.5 1.5 4.5 0 6')}${sw('haptics', 'רטט', '#30D158', 'M8 4h8v16H8zM4 8v8M20 8v8')}</div>
+  <p class="gh">הדגמה</p><div class="group"><button class="cell" data-act="${ui.demo ? 'demoexit' : 'demo'}"><span class="tile tlogo">${BUD_SVG}</span><span class="grow"><span>${ui.demo ? 'יציאה מההדגמה' : 'לנסות משתמש לדוגמה'}</span><small>${ui.demo ? 'חזרה לנתונים שלך' : 'חודש שלם של משתמש בישיבה: הרגלים, תובנות ועץ. הנתונים שלך לא משתנים'}</small></span>${CHEV}</button></div>
   <p class="gh">נתונים</p><div class="group"><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button><button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button></div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>
   ${updCard()}<div class="group" style="margin-top:22px"><button class="cell" data-act="chkupd"><span class="grow"><span>בדיקת עדכונים</span><small>Debi ${nativeCode ? '· בנייה ' + nativeCode : ''} · תוכן ${WEB_V}</small></span>${CHEV}</button></div>`;
@@ -1504,6 +1507,56 @@ function budTap() {
 }
 function budMenu() { budSay('מה תרצה?', { force: true, ms: 8000 }); const b = bud.el.querySelector('.bsay'); b.insertAdjacentHTML('beforeend', `<div class="bmenu"><button data-act="budhide">שקט לשעה</button><button data-act="budtalk">${{ quiet: 'שקטה', mid: 'רגילה', chatty: 'פטפטנית' }[S().buddyTalk || 'mid']} · לשנות</button>${S().ai ? '<button data-act="ai">לדבר איתי</button>' : ''}<button data-act="budoff">להסתיר</button></div>`); }
 
+/* ---------- demo mode: a simulated month ---------- */
+function makeDemo() {
+  let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const gs = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
+  const T = todayS(), S0 = addDays(T, -30), hm = m => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+  const base = { unit: '', min: 1, max: 10, options: [], steps: [], days: [true, true, true, true, true, true, false], part: 'any', goal: {} }, H = {}; let n = 0;
+  const mk = (k, o) => { H[k] = { ...base, id: 'demo_' + k, created: S0, order: (n++) * 10, color: COLORS[n % COLORS.length], ...o }; };
+  const F = (id, name, type, o = {}) => ({ id, name, type, w: 100, goal: {}, unit: '', options: [], steps: [], ...o });
+  mk('shach', { name: 'שחרית', type: 'check', part: 'morning', combo: 'avg', req: ['minyan'], cap: 50, wm: 100, xoff: true, remind: '06:15', fields: [F('minyan', 'במניין', 'check'), F('q', 'איכות התפילה', 'rating', { target: 4, w: 50, dep: 'minyan' })] });
+  mk('wake', { name: 'שעת קימה', type: 'time', part: 'morning', goal: { dir: 'before', t: '06:30', grace: 45, partial: true } });
+  mk('seder', { name: 'סדר בוקר', type: 'multi', part: 'morning', options: ['סדר בוקר', 'שיעור כללי'], mx: true, combo: 'avg', days: [true, true, true, true, true, false, false], fields: [F('lq', 'איכות הלימוד', 'rating', { target: 4, w: 50, dep: 'main:סדר בוקר' })] });
+  mk('mincha', { name: 'מנחה', type: 'check', part: 'noon' });
+  mk('water', { name: 'מים', type: 'counter', target: 8, unit: 'כוסות' });
+  mk('daf', { name: 'דף יומי', type: 'check', part: 'evening' });
+  mk('arvit', { name: 'ערבית', type: 'check', part: 'evening' });
+  mk('bed', { name: 'שעת שינה', type: 'time', part: 'evening', goal: { dir: 'before', t: '23:30', grace: 60, partial: true }, remind: '23:00' });
+  mk('teh', { name: 'תהילים', type: 'counter', target: 5, unit: 'פרקים', created: addDays(T, -20) });
+  mk('sport', { name: 'ספורט', type: 'check', freq: 'week', perWeek: 3, days: [true, true, true, true, true, true, true], created: addDays(T, -12), part: 'evening' });
+  const id = k => H[k].id, D = {}, J = ['שיעור כללי היה חזק היום. הרגשתי שאני מבין את הסוגיה.', 'קמתי מאוחר, פספסתי מניין. צריך ללכת לישון מוקדם יותר.', 'משמר עד מאוחר, שווה כל רגע.', 'יום עייף. בקושי התרכזתי בסדר.', 'הספקתי הכל היום, תודה לה׳.', 'שיחה טובה עם החברותא על ההמשך.', 'קשה לי עם המים, שוכח לשתות.'];
+  for (let i = 0; i <= 30; i++) {
+    const d = addDays(S0, i), wd = parse(d).getDay(); if (wd === 6) continue;
+    const day = { date: d, v: {}, journal: '', mood: null, t: {} }, v = day.v, tt = day.t, prev = D[addDays(d, -1)];
+    let prevbed = 0; if (prev && prev.v[id('bed')]) { const [a, b] = prev.v[id('bed')].split(':').map(Number); prevbed = (a > 12 ? a * 60 + b : a * 60 + b + 1440) - (23 * 60 + 30); }
+    const wake = 6 * 60 + 18 + Math.max(0, prevbed) * .45 + gs() * 14 + (wd === 5 ? 35 : 0), early = wake <= 6 * 60 + 35; v[id('wake')] = hm(wake);
+    if (rnd() < .94) { v[id('shach')] = true; tt[id('shach')] = hm(wake + 50 + gs() * 10); const mn = rnd() < (early ? .88 : .3); if (mn || rnd() < .85) v[id('shach') + '.minyan'] = mn; if (mn) v[id('shach') + '.q'] = Math.max(1, Math.min(5, Math.round(3.3 + gs() + (early ? .6 : -.4)))); } else v[id('shach')] = false;
+    if (wd < 5) { const V = [], X = []; ['סדר בוקר', 'שיעור כללי'].forEach(o => { const r = rnd(); if (r < (early ? .85 : .55)) V.push(o); else if (r < .93) X.push(o); }); if (V.length) { v[id('seder')] = V; tt[id('seder')] = hm(540 + gs() * 20); } if (X.length) v[id('seder') + '~x'] = X; if (V.includes('סדר בוקר')) v[id('seder') + '.lq'] = Math.max(1, Math.min(5, Math.round(3.4 + gs() * .9 + (early ? .5 : -.6)))); }
+    if (rnd() < .8) { v[id('mincha')] = true; tt[id('mincha')] = hm(810 + gs() * 25); }
+    v[id('water')] = Math.max(2, Math.min(10, Math.round(5.4 + gs() * 1.8 - (wd === 5 ? 1 : 0))));
+    if (rnd() < .68) { v[id('daf')] = true; tt[id('daf')] = hm(1260 + gs() * 40); } else if (rnd() < .4) v[id('daf')] = false;
+    if (rnd() < .86) { v[id('arvit')] = true; tt[id('arvit')] = hm(1200 + gs() * 30); }
+    v[id('bed')] = hm(23 * 60 + 40 + gs() * 30 + (wd === 4 ? 75 : 0) + (wd === 5 ? -20 : 0));
+    if (d >= addDays(T, -20) && rnd() < .6) v[id('teh')] = [2, 3, 5, 5, 5, 6, 10][Math.floor(rnd() * 7)];
+    if (d >= addDays(T, -12) && [0, 2, 4].includes(wd) && rnd() < .75) { v[id('sport')] = true; tt[id('sport')] = hm(1080 + gs() * 30); }
+    if (rnd() < .62) day.mood = Math.max(1, Math.min(10, Math.round(6.2 + gs() * 1.3 + (early ? 1 : -1))));
+    if (rnd() < .38) day.journal = J[Math.floor(rnd() * J.length)];
+    if (d === addDays(T, -1)) { [id('arvit'), id('daf'), id('bed'), id('water'), id('teh')].forEach(k => delete v[k]); day.mood = null; }
+    if (d === T) { [id('mincha'), id('daf'), id('arvit'), id('bed'), id('sport'), id('teh')].forEach(k => delete v[k]); v[id('water')] = 4; day.mood = null; day.journal = ''; }
+    D[d] = day;
+  }
+  return { habits: Object.fromEntries(Object.values(H).map(h => [h.id, h])), days: D, settings: { ...DEF_SETTINGS, ...store.settings, ai: true, buddy: true, stg: undefined, msLog: [] } };
+}
+function enterDemo() {
+  cache(); ui.demo = true; lsSet('kav-demo', '1'); store = makeDemo(); cache(); ui.tab = 'today'; ui.sheet = null; render(); toast('נכנסת להדגמה: חודש של משתמש לדוגמה. הנתונים שלך לא נגעו');
+}
+function exitDemo() {
+  ui.demo = false; try { localStorage.removeItem('kav-demo'); localStorage.removeItem(KEY + '-demo'); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) } }; } catch (e) {}
+  applyAccent(); ui.tab = 'today'; render(); toast('חזרת לנתונים שלך');
+}
+
 /* ---------- sheets ---------- */
 let draft = null;
 function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none'; ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
@@ -1639,6 +1692,7 @@ function render() {
   $('#tabs').style.display = gate ? 'none' : '';
   if (gate) { v.innerHTML = vAuth(); return; }
   maybeTour(); setTimeout(budMount, 0);
+  { let bn = document.getElementById('demobar'); document.body.classList.toggle('demo', !!ui.demo); if (ui.demo && !bn) { bn = document.createElement('button'); bn.id = 'demobar'; bn.dataset.act = 'demoexit'; bn.innerHTML = 'מצב הדגמה · <b>יציאה</b>'; document.body.appendChild(bn); } else if (!ui.demo && bn) bn.remove(); }
   v.innerHTML = ui.tab === 'calendar' ? vCalendar() : ui.tab === 'insights' ? vInsights() : ui.tab === 'settings' ? vSettings() : vToday();
   chartObs.disconnect(); charts.forEach(c => { const el = document.getElementById(c.id); if (el) chartObs.observe(el); }); Object.keys(stocks).forEach(id => { const el = document.getElementById(id); if (el) chartObs.observe(el); }); drawCharts(); drawStocks();
 }
@@ -1659,6 +1713,7 @@ function setVal(d, hid, v, silent) {
   const after = score(h, val(d, h.id), d);
   if (after >= 1 && before < 1 && d === todayS()) { const n = new Date(); day.t = { ...(day.t || {}), [h.id]: pad(n.getHours()) + ':' + pad(n.getMinutes()) }; saveDay(d); }
   if (after >= 1 && before < 1) checkMilestone(h);
+  if (d === todayS()) setTimeout(checkStage, 600);
   refresh(); try { if (!silent) budReact(h, before, after, String(hid).indexOf('.') < 0 ? v : null, d); } catch (e) {} scheduleWidget(); scheduleReminders();
   if (!silent && ((before >= 1) !== (after >= 1) || (v == null && prevV !== undefined))) toast(after >= 1 ? `${h.name}: הושלם` : `${h.name}: עודכן`, () => setVal(d, hid, prevV ?? null, true));
   if (after >= 1 && before < 1) {
@@ -1690,6 +1745,8 @@ document.addEventListener('click', e => {
     case 'recopen': ui.sheet.rec = { open: true }; renderSheet(); setTimeout(() => document.getElementById('rec-in')?.focus(), 50); return;
     case 'recai': return recAI();
     case 'noop': return;
+    case 'demo': return enterDemo();
+    case 'demoexit': return exitDemo();
     case 'budmenu': return budMenu();
     case 'budlvl': S().buddyTalk = v; saveSettings(); return render();
     case 'budhide': bud.hideUntil = Date.now() + 36e5; if (bud.el) bud.el.style.display = 'none'; toast('דבי תחזור בעוד שעה'); return;
@@ -2128,18 +2185,24 @@ const best_ = h => best(h);
 
 /* ---------- the tree ---------- */
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const STAGES = [[0, 'זרע', 'מתחת לאדמה משהו מתחיל'], [3, 'נבט', 'שני עלים ראשונים'], [15, 'שתיל', 'גבעול שמחפש אור'], [45, 'עץ צעיר', 'הענפים הראשונים נפתחים'], [120, 'עץ', 'צמרת שמתמלאת'], [260, 'עץ בוגר', 'שורשים עמוקים, צל רחב'], [480, 'עץ עתיק', 'משהו שנבנה לאורך זמן']];
+const STAGES = [[0, 'זרע', 'מתחת לאדמה משהו מתחיל'], [2, 'נבט', 'שני עלים ראשונים'], [7, 'שתיל', 'גבעול שמחפש אור'], [18, 'עץ צעיר', 'הענפים הראשונים נפתחים'], [40, 'עץ', 'צמרת שמתמלאת'], [90, 'עץ בוגר', 'שורשים עמוקים, צל רחב'], [180, 'עץ עתיק', 'משהו שנבנה לאורך זמן'], [365, 'עץ חיים', 'עץ חיים היא למחזיקים בה']];
 function growth() {
   const hs = habitsList(), t = todayS(); if (!hs.length) return { pts: 0, streak: 0, best: 0, days: 0, recent: 0 };
-  const start = hs.reduce((m, h) => (h.created || t) < m ? h.created : m, t); let pts = 0, st = 0, bst = 0, days = 0, peak = 0; const rec = [];
+  const start = hs.reduce((m, h) => (h.created || t) < m ? h.created : m, t); let pts = 0, st = 0, bst = 0, days = 0, peak = 0, todayAdd = 0; const rec = [];
   for (let d = start; d <= t; d = addDays(d, 1)) {
     const r = dayRate(d, hs); if (r == null) continue; if (d === t && r < .5) continue;
     days++; rec.push(r);
-    if (r >= .5) { st++; bst = Math.max(bst, st); pts += r * (1 + Math.min(st, 30) / 30); peak = Math.max(peak, pts); } else { st = 0; pts = Math.max(peak * .7, pts - (.5 - r) * .6); }
+    if (r >= .5) { st++; bst = Math.max(bst, st); const add = r * (1 + Math.min(st, 30) / 30); pts += add; if (d === t) todayAdd = add; peak = Math.max(peak, pts); } else { st = 0; pts = Math.max(peak * .7, pts - (.5 - r) * .6); }
   }
   const last = rec.slice(-10); let wb = 0, ww = 0; last.forEach((r, i) => { const w = 1 + i * .35; ww += w; wb += w * (r < .35 ? 1 : r < .5 ? .5 : 0); });
   const wilt = last.length >= 3 ? clamp01((wb / ww - .3) / .5) : 0; let comeback = 0; for (let i = rec.length - 1; i >= 0 && rec[i] >= .5; i--) comeback++;
-  return { pts, streak: st, best: bst, days, recent: mean(rec.slice(-7)) ?? 0, wilt, comeback };
+  return { pts, streak: st, best: bst, days, recent: mean(rec.slice(-7)) ?? 0, wilt, comeback, today: todayAdd };
+}
+function checkStage() {
+  const i = stageOf(growth().pts).i, seen = S().stg ?? -1; if (seen === -1) { S().stg = i; return saveSettings(); } if (i <= seen) return;
+  S().stg = i; saveSettings(); const st = STAGES[i]; toast(`העץ שלך עלה שלב: ${st[1]}. ${st[2]}`); buzz(30); try { chime(true); } catch (e) {}
+  const c = document.querySelector('.tree-card'); if (c) { const r = c.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3, 40, 1.6, '#FFD60A'); }
+  try { budSay(`העץ גדל! הוא כבר ${st[1]}.`, { mood: 'party', big: true, force: true }); } catch (e) {}
 }
 function stageOf(p) { let i = 0; STAGES.forEach((s, k) => { if (p >= s[0]) i = k; }); return { i, name: STAGES[i][1], line: STAGES[i][2], next: STAGES[i + 1] }; }
 const treeCache = {};
@@ -2191,7 +2254,7 @@ function treeSvg(p, recent, o = {}) {
   const drop = dep => W * 1.6 * Math.pow(dep, 1.35);
   const first = habitsList().reduce((m, h) => (h.created || '9') < m ? h.created : m, '9999');
   let seed = 7; for (const c of first + 'kav') seed = (seed * 31 + c.charCodeAt(0)) | 0;
-  const T = buildTree(seed), G = 1 - Math.exp(-p / 200), clock = Math.sqrt(G) * (T.maxB + 1), anim = o.anim && !reduce.matches;
+  const T = buildTree(seed), G = 1 - Math.exp(-p / 90), clock = Math.sqrt(G) * (T.maxB + 1), anim = o.anim && !reduce.matches;
   let s = '', k = 0, bx0 = 190, bx1 = 210, by0 = 360;
   const line = (d, w, op, delay) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w.toFixed(2)}" stroke-linecap="round" opacity="${op.toFixed(2)}" ${anim ? `pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ${delay.toFixed(2)}s cubic-bezier(.4,0,.2,1) forwards"` : ''}/>`;
   s += `<path d="M60 380 Q200 ${376 + G * 2} 340 380" fill="none" stroke="#fff" stroke-width=".6" opacity=".35"/>`;
@@ -2264,7 +2327,7 @@ function comebackCard() {
 }
 function treeCard() {
   const g = growth(), st = stageOf(g.pts), nx = st.next, prog = nx ? clamp01((g.pts - STAGES[st.i][0]) / (nx[0] - STAGES[st.i][0])) : 1;
-  return `<p class="gh">העץ שלך</p><button class="group tree-card" data-act="tree" aria-label="העץ שלך, ${st.name}">${treeSvg(g.pts, g.recent, { h: 210, sway: true })}<div class="tree-meta"><div><b>${st.name}</b><small>${st.line}</small></div><div style="text-align:left"><b class="n">${g.streak}</b><small>ימים ברצף</small></div></div><div class="tree-prog"><i style="width:${Math.round(prog * 100)}%"></i></div></button>`;
+  return `<p class="gh">העץ שלך</p><button class="group tree-card" data-act="tree" aria-label="העץ שלך, ${st.name}">${treeSvg(g.pts, g.recent, { h: 210, sway: true })}<div class="tree-meta"><div><b>${st.name}</b><small>${st.line}</small></div><div style="text-align:left"><b class="n">${g.streak}</b><small>ימים ברצף</small></div></div><div class="tree-prog"><i style="width:${Math.round(prog * 100)}%"></i></div><p class="small" style="margin:8px 2px 0;display:flex;justify-content:space-between"><span>${g.today ? `היום העץ גדל ב־<b class="n" style="color:var(--acc)">${g.today.toFixed(1)}</b> נקודות` : 'כשתסמן מעל חצי מההרגלים, העץ יגדל היום'}</span>${st.next ? `<span>עוד ${Math.max(1, Math.ceil(st.next[0] - g.pts))} ל${st.next[1]}</span>` : ''}</p></button>`;
 }
 let tlT = 0;
 function timelapse() {
@@ -2284,7 +2347,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 20; /* KAV-WEB-VERSION */
+const WEB_V = 21; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -2381,6 +2444,7 @@ function start(data) {
   render(); connect(); initNative();
 }
 try { if (localStorage.getItem('kav-v1-local')) ui.localMode = true; } catch (e) {}
+try { if (localStorage.getItem('kav-demo') === '1') { const o = JSON.parse(localStorage.getItem(KEY + '-demo') || 'null'); if (o) { ui.demo = true; store = { habits: o.habits || {}, days: o.days || {}, settings: { ...DEF_SETTINGS, ...(o.settings || {}) } }; } } } catch (e) {}
 let authUser = null, authReady = false, subs = [];
 function connect() {
   if (!window.KavFB) { ui.localMode = true; authReady = true; render(); return; }
@@ -2389,14 +2453,14 @@ function connect() {
     authUser = u; authReady = true;
     if (!u) { db = null; base = null; render(); return; }
     db = true; base = 'users/' + u.uid; migrated = false;
-    subs.push(KavFB.watch(base + '/habits', (docs, fromCache) => {
+    subs.push(KavFB.watch(base + '/habits', (docs, fromCache) => { if (ui.demo) return;
       if (fromCache && !docs.length) return;
       if (!docs.length && !migrated) { migrated = true; Object.values(store.habits).forEach(h => remote(base + '/habits/' + h.id, h)); Object.values(store.days).forEach(x => remote(base + '/days/' + x.date, x)); remote(base + '/meta/settings', store.settings); render(); return; }
       migrated = true; const hs = {}; docs.forEach(x => { if (x && x.id) hs[x.id] = x; }); store.habits = hs; cache(); setTimeout(migrate11, 1500); softRender();
     }, () => toast('אין חיבור לשרת כרגע. הנתונים נשמרים בטלפון')));
-    subs.push(KavFB.watch(base + '/meta', docs => { const st = docs.find(x => x.id === 'settings'); if (st) { store.settings = { ...DEF_SETTINGS, ...st }; applyAccent(); cache(); softRender(); } }, () => {}));
+    subs.push(KavFB.watch(base + '/meta', docs => { if (ui.demo) return; const st = docs.find(x => x.id === 'settings'); if (st) { store.settings = { ...DEF_SETTINGS, ...st }; applyAccent(); cache(); softRender(); } }, () => {}));
     subs.push(KavFB.watch('config', docs => { const c = docs.find(x => x && typeof x.t === 'string' && x.t.length > 20); acDbg = c ? c.t.trim() : ''; acTok = null; }, () => {}));
-    subs.push(KavFB.watch(base + '/days', docs => { docs.forEach(o => { if (o && o.date && !pendingDays[o.date]) store.days[o.date] = o; }); cache(); softRender(); }, () => {}));
+    subs.push(KavFB.watch(base + '/days', docs => { if (ui.demo) return; docs.forEach(o => { if (o && o.date && !pendingDays[o.date]) store.days[o.date] = o; }); cache(); softRender(); }, () => {}));
     render();
   });
 }
