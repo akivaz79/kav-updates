@@ -95,6 +95,10 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .rtext small em{font-style:normal;color:var(--c)}
 .rexp{margin-top:12px}
 .chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--c3);display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:all .25s cubic-bezier(.3,.7,.4,1.3)}
+.rec{gap:10px}.rec small{display:block;color:var(--l2);font-size:13px;margin-top:2px}
+.pill.rq{min-height:32px;padding:0 12px;font-size:13px}
+.stp{display:inline-flex;align-items:center;gap:2px;background:var(--c2);border-radius:10px;padding:2px}.stp button{width:32px;height:32px;font-size:18px;color:var(--l1)}.stp b{min-width:52px;text-align:center;font-size:13px;font-weight:600}
+.sline{background:rgba(255,255,255,.03)}.exs{display:flex;gap:8px;flex-wrap:wrap}.exs span{flex:1;min-width:90px;background:var(--c2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.exs small{color:var(--l2);font-size:12px}.exs b{font-size:17px}
 .mxl{display:flex;flex-direction:column;gap:2px;width:100%}
 .mxr .grow{flex:1}
 .mxr{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:.5px solid var(--sep)}.mxr:last-child{border-bottom:0}
@@ -1099,7 +1103,7 @@ function aiContext() {
     const wd = [0, 1, 2, 3, 4, 5, 6].map(k => { const ds = D90.filter(d => parse(d).getDay() === k && scheduled(h, d) && d < t); return ds.length >= 3 ? 'אבגדהוש'[k] + ':' + Math.round(mean(ds.map(d => score(h, val(d, h.id), d))) * 100) : null; }).filter(Boolean).join(' ');
     const log = D30.filter(d => d >= (h.created || d)).map(d => { const v0 = val(d, h.id), v = h.type === 'checklist' && Array.isArray(v0) ? v0.map(k => h.steps?.[k] ?? k) : v0, x = mxOf(d, h.id), sc = v == null && !x.length ? null : Math.round(score(h, v0, d) * 100); const fs = (h.fields || []).map(f => { const fv = rawTxt(val(d, h.id + '.' + f.id)); return fv ? (f.name || TYPES[f.type].n) + '=' + fv : null; }).filter(Boolean);
       if (sc == null && !fs.length) return countsOn(h, d) ? d.slice(5) + ' לא סומן' : null; return d.slice(5) + ' ' + [rawTxt(v), x.length ? 'לא:' + x.join('+') : null].filter(Boolean).join(' ') + ' (' + sc + '%)' + (fs.length ? ' [' + fs.join(', ') + ']' : ''); }).filter(Boolean);
-    return { שם: h.name, למה_זה_חשוב_לו: h.why || undefined, סוג: TYPES[h.type]?.n, אפשרויות: (h.options || []).length && ['choice', 'multi'].includes(h.type) ? h.options : undefined, שלבים: h.type === 'checklist' ? h.steps : undefined, מה_נחשב_הצלחה: g, ימים: isWeekly(h) ? `${h.perWeek || 3} פעמים בשבוע` : (h.days || []).map((x, i) => x ? 'אבגדהוש'[i] : '').join(''), חלק_ביום: PARTN[h.part || 'any'], תזכורת: h.remind || undefined, נוצר: h.created,
+    return { שם: h.name, למה_זה_חשוב_לו: h.why || undefined, סוג: TYPES[h.type]?.n, אפשרויות: (h.options || []).length && ['choice', 'multi'].includes(h.type) ? h.options : undefined, שלבים: h.type === 'checklist' ? h.steps : undefined, מה_נחשב_הצלחה: (() => { try { return successText(h).t.replace(/<[^>]+>/g, ''); } catch (e) { return g; } })(), ימים: isWeekly(h) ? `${h.perWeek || 3} פעמים בשבוע` : (h.days || []).map((x, i) => x ? 'אבגדהוש'[i] : '').join(''), חלק_ביום: PARTN[h.part || 'any'], תזכורת: h.remind || undefined, נוצר: h.created,
       הצלחה: { '7_ימים': pc(HR(h, D7)), '30_ימים': pc(HR(h, D30)), '30_קודמים': pc(HR(h, P30)), '90_ימים': pc(HR(h, D90)) }, רצף: run.cur, שיא: run.best, לפי_יום_בשבוע: wd || undefined, שעה_רגילה: usualTime(h)?.txt, שדות_נוספים: (h.fields || []).map(f => (f.name || TYPES[f.type].n) + ' (' + TYPES[f.type].n + ')').join(', ') || undefined, יומן_30_יום: log };
   });
   const ctx = { היום: t + ' יום ' + 'ראשון שני שלישי רביעי חמישי שישי שבת'.split(' ')[parse(t).getDay()], שעה_עכשיו: new Date().toTimeString().slice(0, 5), מצב_שבת: !!S().shabbat, הרגלים: hs };
@@ -1244,7 +1248,83 @@ document.addEventListener('click', e => {
   if (a === 'flyon') { S().ai = true; saveSettings(); tourDone(); render(); toast('גחלילית דולקת. הכפתור הצהוב למעלה פותח אותה'); return; }
   if (a === 'flylater') { tourDone(); toast('אפשר להדליק אותה בכל רגע בהגדרות'); return; }
 });
-document.addEventListener('input', e => { if (e.target.id === 'trange') tourTree(e.target.value); });
+document.addEventListener('input', e => { if (e.target.id === 'trange') tourTree(e.target.value); if (e.target.id === 'rec-in' && ui.sheet?.rec) ui.sheet.rec.text = e.target.value; });
+
+/* ---------- success recipe ---------- */
+const optList = h => h.type === 'multi' ? (h.options || []) : h.type === 'checklist' ? (h.steps || []) : null;
+const optOn = (h, v, o, i) => Array.isArray(v) && (h.type === 'multi' ? v.includes(o) : v.includes(i));
+function recipe(h, v, d) {
+  const out = [], O = optList(h);
+  if (O && O.length && h.combo === 'avg') O.forEach((o, i) => out.push({ k: 'o:' + o, n: o, w: h.ow?.[o] ?? 100, s: optOn(h, v, o, i) ? 1 : 0 }));
+  else out.push({ k: 'main', n: h.name || 'ההרגל', w: h.wm ?? 100, s: fieldScore(h, v) });
+  (h.fields || []).forEach(f => { if (d && depOff(h, f, d)) return; out.push({ k: f.id, n: f.name || TYPES[f.type].n, w: f.w ?? 100, s: d ? fieldScore(f, val(d, h.id + '.' + f.id)) : 0 }); });
+  out.forEach(x => x.req = (h.req || []).includes(x.k));
+  return out.filter(x => x.w > 0 || x.req);
+}
+function recipeScore(h, items) {
+  if (h.combo === 'all') { const w = items.filter(x => x.w > 0); return w.length ? Math.min(...w.map(x => x.s)) : 0; }
+  const W = items.reduce((a, x) => a + x.w, 0); let r = W ? items.reduce((a, x) => a + x.s * x.w, 0) / W : (items.some(x => x.req) ? Math.min(...items.map(x => x.s)) : 0);
+  if (items.some(x => x.req && x.s < 1)) r = Math.min(r, (h.cap ?? 50) / 100);
+  return r;
+}
+const hasRecipe = h => (h.fields || []).length > 0 || (optList(h) || []).length > 1;
+function mainGoalTxt(h) {
+  let g = ''; try { g = goalText(h).replace(/<[^>]+>/g, ''); } catch (e) {}
+  if (h.type === 'check') return 'מסמנים ✓';
+  if (h.type === 'checklist') return goalOf(h).partial ? 'כל השלבים (כל שלב שווה חלק)' : 'כל השלבים ביחד';
+  if (h.type === 'multi') return `לפחות ${goalOf(h).n} ${goalOf(h).n > 1 ? 'בחירות' : 'בחירה'}`;
+  if (h.type === 'tri') return '"כן" (חלקית = ' + goalOf(h).pp + '%)';
+  return g || 'ממלאים';
+}
+function successText(h) {
+  const nm = esc(h.name || 'ההרגל');
+  if (!hasRecipe(h) || !h.combo || h.combo === 'primary') return { t: `הצלחה ב<b>${nm}</b>: ${esc(mainGoalTxt(h))}.${(h.fields || []).length ? ' השדות הנוספים נשמרים לניתוח, אבל לא משנים את האחוז.' : ''}`, ex: [] };
+  const it = recipe(h, null, null), W = it.reduce((a, x) => a + x.w, 0) || 1, req = it.filter(x => x.req), cap = h.cap ?? 50;
+  if (h.combo === 'all') return { t: `<b>${nm}</b> מצליח רק כשכל החלקים עומדים ביעד. הציון הוא של החלק החלש.`, ex: [] };
+  let t = `<b>${nm}</b> מקבל 100% כשהכול מסומן. כל חלק שווה: ${it.filter(x => x.w > 0).map(x => `${esc(x.n)} <b class="n">${Math.round(x.w / W * 100)}%</b>`).join(', ')}.`;
+  if (req.length) t += ` בלי ${req.map(x => esc(x.n)).join(' או ')}, לכל היותר <b class="n">${cap}%</b>.`;
+  const ex = [], calc = miss => { const r0 = it.reduce((a, x) => a + (miss.includes(x) ? 0 : x.w), 0) / W; return miss.some(x => x.req) ? Math.min(r0, cap / 100) : r0; };
+  [...it].filter(x => x.w > 0 || x.req).sort((a, b) => (b.req - a.req) || (b.w - a.w)).slice(0, 3).forEach(x => ex.push(['בלי ' + x.n, calc([x])]));
+  return { t, ex };
+}
+function recipeEditor(d) {
+  if (!hasRecipe(d)) return '';
+  const c = d.combo === 'avg' || d.combo === 'all' ? d.combo : 'primary', st = successText(d);
+  let out = `<p class="gh">איך מחשבים הצלחה</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${[['primary', 'רק ההרגל עצמו'], ['avg', 'לפי כל מה שסימנתי']].concat(c === 'all' ? [['all', 'הכול חובה']] : []).map(([k, l]) => `<button data-act="combo" data-v="${k}" aria-pressed="${c === k}">${l}</button>`).join('')}</div></div>`;
+  if (d.type === 'check' && (d.fields || []).length) out += `<div class="cell"><span class="grow" id="l-xoff">כשמסמנים ✗, לבטל את השדות הנוספים<br><span class="small">הדירוג והשדות האחרים נמחקים ומוסתרים באותו יום</span></span><button class="sw" role="switch" aria-labelledby="l-xoff" aria-checked="${d.xoff !== false}" data-act="dxoff"></button></div>`;
+  if (c === 'avg') {
+    const it = recipe(d, null, null).concat([]), all = (() => { const O = optList(d), o = []; if (O && O.length) O.forEach(x => o.push({ k: 'o:' + x, n: x, w: d.ow?.[x] ?? 100 })); else o.push({ k: 'main', n: d.name || 'ההרגל עצמו', w: d.wm ?? 100 }); (d.fields || []).forEach(f => o.push({ k: f.id, n: f.name || TYPES[f.type].n, w: f.w ?? 100 })); return o; })();
+    const W = all.reduce((a, x) => a + x.w, 0) || 1;
+    out += all.map(x => { const rq = (d.req || []).includes(x.k); return `<div class="cell rec"><span class="grow"><span>${esc(x.n)}</span><small>${x.w ? `שווה ${Math.round(x.w / W * 100)}% מההצלחה` : 'לא נספר'}</small></span><button class="pill rq" data-act="rreq" data-v="${esc(x.k)}" aria-pressed="${rq}">חובה</button><span class="stp"><button data-act="rw" data-v="${esc(x.k)}|-1" aria-label="פחות">−</button><b>${WLV[wIdx(x.w)][1]}</b><button data-act="rw" data-v="${esc(x.k)}|1" aria-label="יותר">+</button></span></div>`; }).join('');
+    if ((d.req || []).length) out += `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span class="small">בלי משהו שסימנת כחובה, ההרגל מקבל לכל היותר</span><div class="seg" style="width:100%">${[0, 25, 50, 75].map(k => `<button data-act="rcap" data-v="${k}" aria-pressed="${(d.cap ?? 50) === k}">${k}%</button>`).join('')}</div></div>`;
+  }
+  out += `<div class="cell sline" style="flex-direction:column;align-items:stretch;gap:8px"><span style="line-height:1.55">${st.t}</span>${st.ex.length ? `<div class="exs">${st.ex.map(([l, s]) => `<span><small>${esc(l)}</small><b class="n">${Math.round(s * 100)}%</b></span>`).join('')}</div>` : ''}</div>`;
+  if (S().ai) { const R = ui.sheet.rec || {}; out += R.open ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><label for="rec-in" class="small">תסביר במילים מה נחשב הצלחה בהרגל הזה</label><textarea id="rec-in" class="tin" rows="2" style="width:100%;text-align:right;min-height:64px;padding:10px" placeholder="למשל: הכי חשוב שהתפללתי במניין. איכות טובה זה בונוס">${esc(R.text || '')}</textarea>${R.err ? `<small style="color:#ff8a80">${esc(R.err)}</small>` : ''}${R.note ? `<small style="color:#FFD60A">${esc(R.note)}</small>` : ''}<button class="btn" style="background:#FFD60A;min-height:44px;font-size:16px" data-act="recai" ${R.busy ? 'disabled' : ''}>${R.busy ? 'גחלילית חושבת…' : 'שגחלילית תגדיר'}</button></div>` : `<button class="cell" data-act="recopen"><span class="tile" style="--c:#FFD60A;border-radius:50%">${ICON(FLY, 16, 2)}</span><span class="grow"><span>להסביר לגחלילית במילים</span><small>והיא תגדיר את החישוב בשבילך</small></span>${CHEV}</button>`; }
+  return out + '</div>';
+}
+const WLV = [[0, 'לא נספר'], [25, 'קצת'], [50, 'חצי'], [100, 'רגיל'], [200, 'כפול']];
+const wIdx = w => { let b = 0; WLV.forEach(([x], i) => { if (Math.abs(x - w) < Math.abs(WLV[b][0] - w)) b = i; }); return b; };
+function recSet(d, k, fn) {
+  if (k === 'main') d.wm = fn(d.wm ?? 100); else if (k.startsWith('o:')) { d.ow = { ...(d.ow || {}) }; d.ow[k.slice(2)] = fn(d.ow[k.slice(2)] ?? 100); } else { const f = (d.fields || []).find(x => x.id === k); if (f) f.w = fn(f.w ?? 100); }
+}
+async function recAI() {
+  const R = ui.sheet.rec || (ui.sheet.rec = {}), el = document.getElementById('rec-in'); R.text = el ? el.value.trim() : R.text; if (!R.text || R.busy) return;
+  R.busy = true; R.err = ''; R.note = ''; renderSheet(); const d = draft, O = optList(d);
+  const desc = { שם: d.name, סוג: TYPES[d.type].n, יעד_ראשי: mainGoalTxt(d), אפשרויות: O || undefined, שדות: (d.fields || []).map(f => ({ שם: f.name || TYPES[f.type].n, סוג: TYPES[f.type].n, יעד: mainGoalTxt(f) })) };
+  const sys = `את עוזרת להגדיר איך אפליקציית הרגלים מחשבת אחוז הצלחה יומי. מקבלים הגדרה של הרגל ותיאור במילים של המשתמש. מחזירים JSON בלבד:
+{"weights":{"שם החלק":מספר 0-200},"required":["שמות חלקים שבלעדיהם אין הצלחה מלאה"],"cap":0|25|50|75,"summary":"משפט קצר בעברית שמסביר מה הגדרת"}
+החלקים הם: ${O && O.length ? 'כל אחת מהאפשרויות' : '"ההרגל עצמו"'} וכל אחד מהשדות לפי השם שלו. משקל 0 = לא נספר. 100 = רגיל. cap = האחוז המקסימלי כשחסר חלק חובה. השתמשי בשמות בדיוק כמו שהם.`;
+  try {
+    const r = await aiCall(sys, [{ role: 'user', parts: [{ text: 'ההרגל: ' + JSON.stringify(desc) + '\nמה שהמשתמש אומר: ' + R.text }] }]);
+    const keyOf = n => { n = String(n).trim(); if (n === 'ההרגל עצמו' || n === d.name) return 'main'; if (O && O.includes(n)) return 'o:' + n; const f = (d.fields || []).find(x => (x.name || TYPES[x.type].n) === n); return f ? f.id : null; };
+    d.combo = 'avg'; d.req = [];
+    Object.entries(r.weights || {}).forEach(([n, w]) => { const k = keyOf(n); if (k) recSet(d, k, () => WLV[wIdx(+w || 0)][0]); });
+    (r.required || []).forEach(n => { const k = keyOf(n); if (k && !d.req.includes(k)) d.req.push(k); });
+    if ([0, 25, 50, 75].includes(+r.cap)) d.cap = +r.cap;
+    R.note = r.summary ? 'גחלילית: ' + r.summary : 'הוגדר. אפשר לבדוק ולשנות למטה.'; R.open = true;
+  } catch (e) { R.err = (AI_ERR[e.message] || AI_ERR.fail) + aiDetail(e); }
+  R.busy = false; if (ui.sheet?.kind === 'edit') renderSheet();
+}
 
 /* ---------- sheets ---------- */
 let draft = null;
@@ -1271,7 +1351,7 @@ function fieldsEditor(d) {
   const fs = d.fields || [];
   return `<p class="gh">שדות נוספים</p><div class="group">${fs.map((f, i) => `<button class="cell" data-act="fedit" data-v="${i}"><span class="tile" style="width:26px;height:26px;border-radius:7px;background:var(--c3)">${ICON(TYPES[f.type].i, 14, 2.2)}</span><span class="grow"><span>${esc(f.name || TYPES[f.type].n)}</span><small>${TYPES[f.type].n}${goalText(f) ? ' · ' + esc(goalText(f)) : ''}${d.combo === 'avg' ? ' · משקל ' + (f.w ?? 100) : ''}</small></span>${CHEV}</button>`).join('')}
   <div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span class="small">${fs.length ? 'עוד שדה לאותו הרגל' : 'אפשר לשלב כמה סוגי הזנה בהרגל אחד, למשל וי עם דירוג'}</span><div class="pills">${QUICKF.map(([k, l]) => `<button class="pill" data-act="fadd" data-v="${k}">+ ${l}</button>`).join('')}<button class="pill" data-act="fadd" data-v="">סוג אחר…</button></div></div></div>
-  ${fs.length ? `<p class="gh">איך מחשבים הצלחה של ההרגל</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${[['primary', 'רק הראשי'], ['avg', 'ממוצע משוקלל'], ['all', 'כולם יחד']].map(([k, l]) => `<button data-act="combo" data-v="${k}" aria-pressed="${(d.combo || 'primary') === k}">${l}</button>`).join('')}</div></div><div class="cell"><span class="small" style="line-height:1.5">${(d.combo || 'primary') === 'primary' ? 'ההצלחה נקבעת רק לפי השדה הראשי. השדות הנוספים נשמרים ונכנסים לניתוחים.' : d.combo === 'avg' ? 'כל שדה תורם לפי היעד והמשקל שלו. השדה הראשי שווה 100.' : 'ההרגל מצליח רק כשכל השדות עומדים ביעד. הציון הוא של השדה החלש.'}</span></div></div>${d.type === 'check' ? `<div class="group" style="margin-top:10px"><div class="cell"><span class="grow" id="l-xoff">כשמסמנים איקס, לבטל את השדות הנוספים<br><span class="small">הדירוג והשדות האחרים נמחקים ומוסתרים באותו יום</span></span><button class="sw" role="switch" aria-labelledby="l-xoff" aria-checked="${d.xoff !== false}" data-act="dxoff"></button></div></div>` : ''}` : ''}`;
+  ${recipeEditor(d)}`;
 }
 function sField(f) {
   const showMore = true, all = MAIN.concat(EXTRA).filter(k => k !== 'quit');
@@ -1422,6 +1502,11 @@ document.addEventListener('click', e => {
     case 'multi': { const cur = [...(val(d, hid) || [])], i = cur.indexOf(v); i < 0 ? cur.push(v) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'mxv': case 'mxx': { const cur = [...(val(d, hid) || [])], X = [...mxOf(d, hid)], on = a === 'mxv' ? cur : X, off = a === 'mxv' ? X : cur, i = on.indexOf(v); i < 0 ? on.push(v) : on.splice(i, 1); const j = off.indexOf(v); if (j >= 0) off.splice(j, 1); const dy = dayOf(d); if (X.length) dy.v[hid + '~x'] = X; else delete dy.v[hid + '~x']; setVal(d, hid, cur.length ? cur : null, false, true); return depClear(hid, d); }
     case 'fdep': { const o = edT(); if (v) o.dep = v; else delete o.dep; return renderSheet(); }
+    case 'rreq': { const r = new Set(draft.req || []); r.has(v) ? r.delete(v) : r.add(v); draft.req = [...r]; return renderSheet(); }
+    case 'rw': { const [k, dlt] = v.split('|'); recSet(draft, k, w => WLV[Math.max(0, Math.min(WLV.length - 1, wIdx(w) + +dlt))][0]); return renderSheet(); }
+    case 'rcap': draft.cap = +v; return renderSheet();
+    case 'recopen': ui.sheet.rec = { open: true }; renderSheet(); setTimeout(() => document.getElementById('rec-in')?.focus(), 50); return;
+    case 'recai': return recAI();
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'slip': return setVal(d, hid, val(d, hid) === 'slip' ? null : 'slip');
@@ -1666,10 +1751,8 @@ function fieldScore(h, v) {
 }
 function score(h, v, d) {
   const p = fieldScore(h, v);
-  if (!h.fields || !h.fields.length || d === undefined || !h.combo || h.combo === 'primary') return p;
-  const parts = [{ s: p, w: 100 }].concat(h.fields.filter(f => !depOff(h, f, d)).map(f => ({ s: fieldScore(f, val(d, h.id + '.' + f.id)), w: f.w ?? 100 })).filter(x => x.w > 0));
-  if (h.combo === 'all') return Math.min(...parts.map(x => x.s));
-  const W = parts.reduce((a, x) => a + x.w, 0); return W ? parts.reduce((a, x) => a + x.s * x.w, 0) / W : p;
+  if (d === undefined || (h.combo !== 'avg' && h.combo !== 'all') || !hasRecipe(h)) return p;
+  return recipeScore(h, recipe(h, v, d));
 }
 function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.'); const h = store.habits[a]; if (!h) return {}; if (!b) return { h, f: h }; const f = (h.fields || []).find(x => x.id === b); return f ? { h, f: { ...f, id: key, name: f.name || TYPES[f.type].n } } : { h }; }
 function fval(F, d) {
@@ -2000,7 +2083,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 12; /* KAV-WEB-VERSION */
+const WEB_V = 13; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
