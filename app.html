@@ -99,6 +99,16 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .pill.rq{min-height:32px;padding:0 12px;font-size:13px}
 .stp{display:inline-flex;align-items:center;gap:2px;background:var(--c2);border-radius:10px;padding:2px}.stp button{width:32px;height:32px;font-size:18px;color:var(--l1)}.stp b{min-width:52px;text-align:center;font-size:13px;font-weight:600}
 .sline{background:rgba(255,255,255,.03)}.exs{display:flex;gap:8px;flex-wrap:wrap}.exs span{flex:1;min-width:90px;background:var(--c2);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.exs small{color:var(--l2);font-size:12px}.exs b{font-size:17px}
+.wq{font-size:24px;font-weight:700;letter-spacing:-.3px;margin:14px 4px 14px;line-height:1.3}
+.wdots{display:flex;gap:5px;justify-content:center;margin:2px 0 4px}.wdots i{width:18px;height:4px;border-radius:2px;background:var(--c3)}.wdots i.on{background:var(--acc)}
+.wlist{display:flex;flex-direction:column;gap:8px}
+.wopt{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--c1);text-align:right;width:100%;border:1.5px solid transparent}
+.wopt b{display:block;font-size:17px;font-weight:600}.wopt small{display:block;color:var(--l2);font-size:14px;margin-top:2px}
+.wopt .tile{background:var(--c2);color:var(--l1)}.wopt[aria-pressed=true]{border-color:var(--acc)}.wopt.sm{padding:11px 14px}.wopt.sm b{font-size:16px}
+.wmore{margin-top:10px}.wmore summary{color:var(--acc);padding:12px 6px;cursor:pointer;list-style:none}
+.wnav{margin-top:22px}
+.wpv{margin:10px 0 4px;padding:10px 0 2px;border-radius:20px;background:rgba(255,255,255,.025);border:.5px dashed rgba(255,255,255,.12)}.wpv .lrow .rail{display:none}
+.wswitch{display:flex;gap:6px;align-items:center;margin:8px auto 0;color:var(--acc);font-size:15px;min-height:36px}
 .mxl{display:flex;flex-direction:column;gap:2px;width:100%}
 .mxr .grow{flex:1}
 .mxr{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:.5px solid var(--sep)}.mxr:last-child{border-bottom:0}
@@ -496,7 +506,7 @@ function migrate11() {
 function saveHabit(h) { runKey++; store.habits[h.id] = h; cache(); if (base) remote(base + '/habits/' + h.id, h); }
 function delHabit(id) { delete store.habits[id]; cache(); if (base) remote(base + '/habits/' + id, null); }
 function saveSettings() { cache(); applyAccent(); if (base) remote(base + '/meta/settings', store.settings); }
-const dayOf = d => store.days[d] || (store.days[d] = { date: d, v: {}, journal: '', mood: null });
+const dayOf = d => d === '__p' ? PV : store.days[d] || (store.days[d] = { date: d, v: {}, journal: '', mood: null });
 const habitsList = () => Object.values(store.habits).filter(h => !h.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
 const frozen = d => (S().freeze || []).some(f => d >= f.from && d <= f.to);
 const scheduled = (h, d) => d >= (h.created || '2000-01-01') && !frozen(d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : parse(d).getDay()];
@@ -511,7 +521,7 @@ function habitRate(h, dates) {
   const ws = [...new Set(dates.filter(d => d <= t && d >= (h.created || d)).map(weekOf))]; if (!ws.length) return { r: 0, n: 0 };
   return { r: ws.reduce((a, w) => a + Math.min(1, weekCount(h, addDays(w, 6) > t ? t : addDays(w, 6)) / (h.perWeek || 3)), 0) / ws.length, n: ws.length };
 }
-const val = (d, id) => store.days[d]?.v?.[id];
+const val = (d, id) => d === '__p' ? PV.v[id] : store.days[d]?.v?.[id];
 function dayScore(d) { const hs = dayHabits(d).filter(h => countsOn(h, d)); if (!hs.length) return null; return hs.reduce((a, h) => a + score(h, val(d, h.id), d), 0) / hs.length; }
 function runInfo(h) {
   if (isWeekly(h)) {
@@ -680,13 +690,14 @@ function habitRow(h, d, prev, last) {
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
   return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b>${esc(h.name)}</b><small>${sub(h, d)}</small></button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
-const mxOf = (d, key) => { const x = store.days[d]?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
+const mxOf = (d, key) => { const x = (d === '__p' ? PV : store.days[d])?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
 function depIsX(h, dep, d) {
   if (!dep) return false; const [k, o] = String(dep).split(':'), key = k === 'main' ? h.id : h.id + '.' + k, F = k === 'main' ? h : (h.fields || []).find(x => x.id === k);
   if (!F) return false; if (o != null && o !== '') return mxOf(d, key).includes(o); return F.type === 'check' && val(d, key) === false;
 }
 const depOff = (h, f, d) => !!f.dep && depIsX(h, f.dep, d);
 function depClear(hid, d) {
+  if (d === '__p') return;
   const h = store.habits[String(hid).split('.')[0]]; if (!h || !(h.fields || []).length) return; const dy = store.days[d]; if (!dy) return; let ch = 0;
   h.fields.forEach(f => { const k = h.id + '.' + f.id; if (depOff(h, f, d) && dy.v[k] !== undefined) { delete dy.v[k]; ch++; } });
   if (ch) { saveDay(d); render(); if (ui.sheet) renderSheet(); }
@@ -1333,11 +1344,67 @@ async function recAI() {
   R.busy = false; if (ui.sheet?.kind === 'edit') renderSheet();
 }
 
+/* ---------- question-based habit builder ---------- */
+const PV = { date: '__p', v: {}, journal: '', mood: null }; let PVH = null;
+const WTYPES = [['check', 'עשיתי או לא', 'מסמנים ✓ או ✗'], ['counter', 'כמה פעמים', 'כוסות, חזרות, דפים'], ['timer', 'כמה זמן', 'דקות של משהו'], ['time', 'באיזו שעה', 'מתי קמתי, מתי הלכתי לישון'], ['checklist', 'כמה שלבים', 'שגרה של כמה דברים ברצף'], ['multi', 'כמה דברים, כל אחד בנפרד', 'למשל תפילות או סדרים'], ['rating', 'כמה טוב זה היה', 'דירוג של 1 עד 5'], ['checkins', 'כמה פעמים ביום, עם שעה', 'כל פעם נרשמת'], ['number', 'מספר', 'משקל, ק״מ, עמודים']];
+const WEXTRA = [['rating', 'כמה טוב זה היה', 'איכות'], ['check', 'עוד משהו של כן או לא', ''], ['timer', 'כמה זמן זה לקח', 'משך'], ['counter', 'כמה פעמים', 'כמות'], ['choice', 'בחירה מרשימה', 'סוג'], ['text', 'הערה קצרה', 'הערה']];
+const WSTEPS = ['name', 'type', 'goal', 'extras', 'weight', 'when', 'done'];
+const wSkip = (k, d) => (k === 'goal' && ['check', 'mood', 'text', 'tri', 'quit'].includes(d.type) && !(d.type === 'check')) || (k === 'goal' && d.type === 'check') || (k === 'weight' && !hasRecipe(d));
+function wGo(dir) { const s = ui.sheet; let i = s.step; do { i += dir; } while (i > 0 && i < WSTEPS.length - 1 && wSkip(WSTEPS[i], draft)); s.step = Math.max(0, Math.min(WSTEPS.length - 1, i)); renderSheet(); $('#panel').scrollTop = 0; }
+function wPreview(d) {
+  PVH = d; if (!d.name) return '';
+  let h = habitRow(d, '__p', undefined, true).replace(/data-act="(edit|open|day|tree)"/g, 'data-act="noop"');
+  return `<div class="wpv"><p class="small" style="margin:0 6px 6px;display:flex;justify-content:space-between"><span>ככה זה ייראה. אפשר לנסות לסמן</span><b class="n" style="color:var(--c)">${Math.round(score(d, val('__p', d.id), '__p') * 100)}%</b></p>${h}</div>`;
+}
+const wLevel = (d, k) => { const rq = (d.req || []).includes(k); if (rq) return 'req'; let w = k === 'main' ? (d.wm ?? 100) : k.startsWith('o:') ? (d.ow?.[k.slice(2)] ?? 100) : ((d.fields || []).find(f => f.id === k)?.w ?? 100); if (d.combo !== 'avg') w = k === 'main' || k.startsWith('o:') ? 100 : 0; return w === 0 ? 'no' : w < 100 ? 'bonus' : 'norm'; };
+function sWiz() {
+  const d = draft, s = ui.sheet, k = WSTEPS[s.step], isNew = !store.habits[d.id];
+  const real = WSTEPS.filter(x => !wSkip(x, d)), pos = real.indexOf(k);
+  const nav = `<div class="snav"><button class="link s" data-act="${s.step ? 'wback' : 'close'}">${s.step ? '‹ חזרה' : 'ביטול'}</button><h2>${isNew ? 'הרגל חדש' : 'עריכת הרגל'}</h2><button class="link e" data-act="wform">טופס מלא</button></div><div class="wdots">${real.map((x, i) => `<i class="${i <= pos ? 'on' : ''}"></i>`).join('')}</div>`;
+  const next = (l = 'המשך') => `<div class="wnav"><button class="btn" data-act="wnext">${l}</button></div>`;
+  let b = '';
+  if (k === 'name') {
+    b = `<h3 class="wq">איך קוראים להרגל?</h3><div class="group"><div class="cell" style="padding:4px 16px"><input id="f-name" class="nameIn" type="text" data-act="dfield" data-v="name" value="${esc(d.name)}" placeholder="למשל: שחרית, מים, ריצה" autocomplete="off" aria-label="שם ההרגל"></div></div>
+    ${isNew ? `<p class="gh">או להתחיל מהצעה</p><div class="sugg">${TEMPLATES.map((t, i) => `<button data-act="wtpl" data-v="${i}"><span class="tile" style="width:24px;height:24px;border-radius:7px;--c:${COLORS[i % COLORS.length]}">${ICON(TYPES[t.type].i, 14, 2.2)}</span>${t.name}</button>`).join('')}</div>` : ''}
+    ${isNew && S().ai ? `<button class="group cell aidesc" data-act="ainew" style="margin-top:14px;width:100%"><span class="tile" style="--c:#FFD60A;border-radius:50%">${ICON(FLY, 17, 2)}</span><span class="grow"><span>או לתאר במילים לגחלילית</span><small>והיא תבנה את ההרגל איתך</small></span>${CHEV}</button>` : ''}` + next();
+  } else if (k === 'type') {
+    b = `<h3 class="wq">איך תדע שעשית את זה?</h3><div class="wlist">${WTYPES.map(([t, l, e]) => `<button class="wopt" data-act="wtype" data-v="${t}" aria-pressed="${d.type === t}"><span class="tile">${ICON(TYPES[t].i, 18, 2.1)}</span><span class="grow"><b>${l}</b><small>${e}</small></span></button>`).join('')}</div>
+    <details class="wmore"><summary>עוד סוגים</summary><div class="wlist">${Object.keys(TYPES).filter(t => !WTYPES.some(w => w[0] === t)).map(t => `<button class="wopt" data-act="wtype" data-v="${t}" aria-pressed="${d.type === t}"><span class="tile">${ICON(TYPES[t].i, 18, 2.1)}</span><span class="grow"><b>${TYPES[t].n}</b><small>${TYPES[t].ex}</small></span></button>`).join('')}</div></details>`;
+  } else if (k === 'goal') {
+    const rows = cfgRows(d);
+    b = `<h3 class="wq">${d.type === 'checklist' ? 'מה השלבים?' : ['multi', 'choice'].includes(d.type) ? 'מה הדברים שמסמנים?' : 'מה נחשב יום מוצלח?'}</h3>${rows.length ? `<div class="group">${rows.join('')}</div>` : ''}${goalEditor(d)}${d.type === 'multi' && !d.mx ? '' : ''}` + next();
+  } else if (k === 'extras') {
+    const fs = d.fields || [];
+    b = `<h3 class="wq">יש עוד משהו שחשוב לך לסמן על ${esc(d.name || 'זה')}?</h3><p class="small" style="margin:-4px 6px 12px">למשל באיזו איכות זה היה, או אם זה היה במניין. לא חובה.</p>
+    ${fs.length ? `<div class="group">${fs.map((f, i) => `<div class="cell"><span class="tile" style="width:28px;height:28px;border-radius:8px;background:var(--c3)">${ICON(TYPES[f.type].i, 14, 2.2)}</span><input class="tin grow" style="text-align:right;flex:1" type="text" data-act="wfname" data-v="${i}" value="${esc(f.name || '')}" placeholder="על מה זה? למשל: במניין" aria-label="שם"><button class="link red" style="font-size:22px;min-width:36px" data-act="wfdel" data-v="${i}" aria-label="הסרה">×</button></div>`).join('')}</div>` : ''}
+    <div class="wlist" style="margin-top:12px">${WEXTRA.map(([t, l]) => `<button class="wopt sm" data-act="wxadd" data-v="${t}"><span class="tile">${ICON(TYPES[t].i, 16, 2.1)}</span><span class="grow"><b>+ ${l}</b></span></button>`).join('')}</div>` + next(fs.length ? 'המשך' : 'אין, להמשיך');
+  } else if (k === 'weight') {
+    const O = optList(d), parts = (O && O.length ? O.map(o => ['o:' + o, o]) : [['main', d.name || 'ההרגל עצמו']]).concat((d.fields || []).map(f => [f.id, f.name || TYPES[f.type].n]));
+    const L = [['no', 'לא משנה'], ['bonus', 'בונוס'], ['norm', 'נספר'], ['req', 'חובה']];
+    b = `<h3 class="wq">מה הכי חשוב לך?</h3><p class="small" style="margin:-4px 6px 12px">"נספר" הוא חלק רגיל מההצלחה, "בונוס" מוסיף קצת, ו"חובה" אומר שבלי זה אין הצלחה מלאה.</p>
+    <div class="group">${parts.map(([pk, pn]) => `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span style="font-weight:600">${esc(pn)}</span><div class="seg" style="width:100%">${L.map(([lv, ll]) => `<button data-act="wimp" data-v="${esc(pk)}|${lv}" aria-pressed="${wLevel(d, pk) === lv}">${ll}</button>`).join('')}</div></div>`).join('')}
+    ${(d.req || []).length ? `<div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span>ואם חסר משהו שהוא חובה, כמה זה שווה?</span><div class="seg" style="width:100%">${[[0, 'כלום'], [25, 'רבע'], [50, 'חצי'], [75, 'רוב']].map(([v, l]) => `<button data-act="rcap" data-v="${v}" aria-pressed="${(d.cap ?? 50) === v}">${l}</button>`).join('')}</div></div>` : ''}
+    ${d.type === 'check' && (d.fields || []).length ? `<div class="cell"><span class="grow" id="l-xoff">כשמסמנים ✗ ב"${esc(d.name)}", לבטל גם את השאר</span><button class="sw" role="switch" aria-labelledby="l-xoff" aria-checked="${d.xoff !== false}" data-act="dxoff"></button></div>` : ''}</div>
+    <div class="group" style="margin-top:10px"><div class="cell sline"><span style="line-height:1.55">${successText(d).t}</span></div></div>` + next();
+  } else if (k === 'when') {
+    b = `<h3 class="wq">מתי?</h3>${whenHtml(d)}` + next();
+  } else {
+    const st = successText(d), sec = [['name', 'שם', esc(d.name)], ['type', 'איך מסמנים', esc((WTYPES.find(w => w[0] === d.type) || [0, TYPES[d.type].n])[1])], ...(wSkip('goal', d) ? [] : [['goal', 'מה נחשב הצלחה', esc(mainGoalTxt(d))]]), ['extras', 'עוד דברים לסמן', (d.fields || []).map(f => esc(f.name || TYPES[f.type].n)).join(', ') || 'אין'], ...(hasRecipe(d) ? [['weight', 'מה חשוב', d.combo === 'avg' ? 'לפי מה שבחרת' : 'רק ההרגל עצמו']] : []), ['when', 'מתי', (isWeekly(d) ? d.perWeek + ' פעמים בשבוע' : d.days.filter(Boolean).length === 7 || (S().shabbat && d.days.slice(0, 6).every(Boolean)) ? 'כל יום' : d.days.map((x, i) => x ? 'אבגדהוש'[i] + "'" : '').filter(Boolean).join(' ')) + ' · ' + PARTN[d.part || 'any'] + (d.remind ? ' · ' + d.remind : '')]];
+    b = `<h3 class="wq">${isNew ? 'הכול מוכן' : esc(d.name)}</h3><div class="group"><div class="cell sline" style="flex-direction:column;align-items:stretch;gap:8px"><span style="line-height:1.55">${st.t}</span>${st.ex.length ? `<div class="exs">${st.ex.map(([l, x]) => `<span><small>${esc(l)}</small><b class="n">${Math.round(x * 100)}%</b></span>`).join('')}</div>` : ''}</div></div>
+    <div class="group" style="margin-top:12px">${sec.map(([sk, sl, sv]) => `<button class="cell" data-act="wjump" data-v="${sk}"><span class="grow"><small style="color:var(--l2)">${sl}</small><span>${sv}</span></span><span class="small" style="color:var(--acc)">שינוי</span></button>`).join('')}</div>
+    ${S().ai ? `<div class="group" style="margin-top:10px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="f-why" class="small">למה זה חשוב לך? (רק גחלילית רואה, לא חובה)</label><input id="f-why" class="tin" style="width:100%;text-align:right" type="text" data-act="dfield" data-v="why" value="${esc(d.why || '')}" placeholder="למשל: כדי להגיע רענן לסדר בוקר" autocomplete="off"></div></div>` : ''}
+    <div class="wnav"><button class="btn" data-act="dsave">${isNew ? 'להוסיף לקו' : 'שמירה'}</button></div>`;
+  }
+  return nav + `<div style="--c:${d.color}">${k !== 'name' && k !== 'type' ? wPreview(d) : ''}${b}</div>`;
+}
+const editMode = () => { try { return localStorage.getItem('kav-editmode') || 'wiz'; } catch (e) { return 'wiz'; } };
+function openEditor(h, step) { draft = newDraft(h); PV.v = {}; if (editMode() === 'form') return openSheet('edit'); openSheet('wiz', { step: step ?? (h ? WSTEPS.length - 1 : 0) }); }
+
 /* ---------- sheets ---------- */
 let draft = null;
 function openSheet(kind, opts = {}) { ui.sheet = { kind, ...opts }; renderSheet(); $('#panel').scrollTop = 0; $('#sheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
-function closeSheet() { if (ui.aiBack && ui.sheet?.kind === 'edit') { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; render(); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : sDay()); $('#panel').scrollTop = y; }
+function closeSheet() { if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; render(); }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) return JSON.parse(JSON.stringify({ ...h, color: colorOf(h) }));
   const n = habitsList().length;
@@ -1410,12 +1477,18 @@ function sRestore() {
   <p id="rerr" class="small red" style="margin:8px 6px;min-height:18px"></p>
   <button class="btn" data-act="restore2">שחזור</button><p class="small" style="margin:10px 6px">השחזור מחליף את כל ההרגלים והימים שיש עכשיו באפליקציה.</p>`;
 }
+function whenHtml(d) {
+  return `  <p class="gh">מתי ביום</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${PARTS.map(([k, l]) => `<button data-act="dpart" data-v="${k}" aria-pressed="${(d.part || 'any') === k}">${l}</button>`).join('')}</div></div></div>
+  <p class="gh">תזכורת</p><div class="group">${(() => { const u = store.habits[d.id] ? usualTime(d) : null; if (!u) return ''; const sug = minTxt(Math.round((u.m - 15) / 5) * 5); return `<div class="cell"><span class="grow"><span>בדרך כלל אתה עושה את זה בסביבות ${u.txt}</span><small>לפי ${u.n} הפעמים האחרונות</small></span>${d.remind !== sug ? `<button class="pill" data-act="remsug" data-v="${sug}">תזכורת ל־${sug}</button>` : ''}</div>`; })()}<div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:100px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
+  <p class="gh">ימים</p><div class="group"><div class="cell"><div class="seg" style="width:100%"><button data-act="dfreq" data-v="days" aria-pressed="${!isWeekly(d)}">בימים קבועים</button><button data-act="dfreq" data-v="week" aria-pressed="${isWeekly(d)}">כמה פעמים בשבוע</button></div></div>${isWeekly(d) ? `<div class="cell"><span class="grow">כמה פעמים בשבוע?</span><div class="stepper"><button data-act="dperweek" data-v="-1" aria-label="פחות">${ICON('M6 12h12', 16, 2.4)}</button><i></i><span class="n" style="min-width:34px;text-align:center;font-weight:600">${d.perWeek || 3}</span><i></i><button data-act="dperweek" data-v="1" aria-label="יותר">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div></div><p class="small" style="padding:0 16px 8px">אפשר לסמן בכל אחד מהימים שמסומנים למטה. הרצף נמדד בשבועות.</p>` : ''}<div class="wd">${WDS.map((w, i) => { const off = false; return `<button data-act="dday" data-v="${i}" aria-pressed="${!off && d.days[i]}" ${off ? 'disabled' : ''} aria-label="יום ${WD[i]}">${w}</button>`; }).join('')}</div><div class="cell" style="padding-top:0"><div class="seg" style="width:100%"><button data-act="dpreset" data-v="all">כל יום</button><button data-act="dpreset" data-v="week">א׳–ה׳</button><button data-act="dpreset" data-v="alt">לסירוגין</button></div></div></div>
+  ${S().shabbat ? `<p class="small" style="margin:8px 16px 0">ש׳ כוללת גם חגים. בימים בלי הרגלים מתוכננים אין מה לסמן, והרצף נשמר.</p>` : ''}`;
+}
 function sEdit() {
   const d = draft, isNew = !store.habits[d.id], showMore = d.more || EXTRA.includes(d.type);
   const typeBtn = k => `<button class="type" data-act="dtype" data-v="${k}" aria-pressed="${d.type === k}"><span class="tile">${ICON(TYPES[k].i, 19, 2.1)}</span>${TYPES[k].n}<small>${TYPES[k].ex}</small></button>`;
   const rows = cfgRows(d);
   if (ui.sheet.fidx != null && d.fields?.[ui.sheet.fidx]) return sField(d.fields[ui.sheet.fidx]);
-  return `<div class="snav"><button class="link s" data-act="close">ביטול</button><h2>${isNew ? 'הרגל חדש' : 'עריכת הרגל'}</h2><button class="link e" data-act="dsave">${isNew ? 'הוספה' : 'שמירה'}</button></div>
+  return `<div class="snav"><button class="link s" data-act="close">ביטול</button><h2>${isNew ? 'הרגל חדש' : 'עריכת הרגל'}</h2><button class="link e" data-act="dsave">${isNew ? 'הוספה' : 'שמירה'}</button></div><button class="wswitch" data-act="wiz">${ICON('M8 10h8M8 14h5M4 5h16v12H8l-4 3z', 15, 2.2)} לבנות בשאלות פשוטות</button>
   <div style="--c:${d.color}">
   <div class="group" style="margin-top:12px"><div class="cell" style="padding:4px 16px"><span class="tile" style="width:40px;height:40px;border-radius:11px">${ICON(TYPES[d.type].i, 21, 2.1)}</span><input id="f-name" class="nameIn" type="text" data-act="dfield" data-v="name" value="${esc(d.name)}" placeholder="שם ההרגל" autocomplete="off" aria-label="שם ההרגל"></div><div class="colors" style="border-top:.5px solid var(--sep)">${COLORS.map(c => `<button style="background:${c};color:${c}" data-act="dcolor" data-v="${c}" aria-pressed="${d.color === c}" aria-label="צבע"></button>`).join('')}</div></div>
   ${S().ai ? `<div class="group" style="margin-top:10px"><div class="cell" style="flex-direction:column;align-items:stretch;gap:6px"><label for="f-why" class="small">למה זה חשוב לך? (רק גחלילית רואה, לא חובה)</label><input id="f-why" class="tin" style="width:100%;text-align:right" type="text" data-act="dfield" data-v="why" value="${esc(d.why || '')}" placeholder="למשל: כדי להגיע רענן לסדר בוקר" autocomplete="off"></div></div>` : ''}
@@ -1426,10 +1499,7 @@ function sEdit() {
   ${rows.length ? `<p class="gh">הגדרות</p><div class="group">${rows.join('')}</div>` : ''}
   ${goalEditor(d)}
   ${fieldsEditor(d)}
-  <p class="gh">מתי ביום</p><div class="group"><div class="cell"><div class="seg" style="width:100%">${PARTS.map(([k, l]) => `<button data-act="dpart" data-v="${k}" aria-pressed="${(d.part || 'any') === k}">${l}</button>`).join('')}</div></div></div>
-  <p class="gh">תזכורת</p><div class="group">${(() => { const u = store.habits[d.id] ? usualTime(d) : null; if (!u) return ''; const sug = minTxt(Math.round((u.m - 15) / 5) * 5); return `<div class="cell"><span class="grow"><span>בדרך כלל אתה עושה את זה בסביבות ${u.txt}</span><small>לפי ${u.n} הפעמים האחרונות</small></span>${d.remind !== sug ? `<button class="pill" data-act="remsug" data-v="${sug}">תזכורת ל־${sug}</button>` : ''}</div>`; })()}<div class="cell"><span class="grow"><span id="l-rem">תזכורת יומית</span><small>${d.remind ? 'נשלחת בימים שנבחרו' : 'כבויה'}</small></span>${d.remind ? `<input class="tin n" type="time" style="width:100px" data-act="dremind" value="${esc(d.remind)}" aria-label="שעת תזכורת">` : ''}<button class="sw" role="switch" aria-labelledby="l-rem" aria-checked="${!!d.remind}" data-act="dremtog"></button></div></div>
-  <p class="gh">ימים</p><div class="group"><div class="cell"><div class="seg" style="width:100%"><button data-act="dfreq" data-v="days" aria-pressed="${!isWeekly(d)}">בימים קבועים</button><button data-act="dfreq" data-v="week" aria-pressed="${isWeekly(d)}">כמה פעמים בשבוע</button></div></div>${isWeekly(d) ? `<div class="cell"><span class="grow">כמה פעמים בשבוע?</span><div class="stepper"><button data-act="dperweek" data-v="-1" aria-label="פחות">${ICON('M6 12h12', 16, 2.4)}</button><i></i><span class="n" style="min-width:34px;text-align:center;font-weight:600">${d.perWeek || 3}</span><i></i><button data-act="dperweek" data-v="1" aria-label="יותר">${ICON('M6 12h12M12 6v12', 16, 2.4)}</button></div></div><p class="small" style="padding:0 16px 8px">אפשר לסמן בכל אחד מהימים שמסומנים למטה. הרצף נמדד בשבועות.</p>` : ''}<div class="wd">${WDS.map((w, i) => { const off = false; return `<button data-act="dday" data-v="${i}" aria-pressed="${!off && d.days[i]}" ${off ? 'disabled' : ''} aria-label="יום ${WD[i]}">${w}</button>`; }).join('')}</div><div class="cell" style="padding-top:0"><div class="seg" style="width:100%"><button data-act="dpreset" data-v="all">כל יום</button><button data-act="dpreset" data-v="week">א׳–ה׳</button><button data-act="dpreset" data-v="alt">לסירוגין</button></div></div></div>
-  ${S().shabbat ? `<p class="small" style="margin:8px 16px 0">ש׳ כוללת גם חגים. בימים בלי הרגלים מתוכננים אין מה לסמן, והרצף נשמר.</p>` : ''}
+  ${whenHtml(d)}
   ${isNew ? '' : `<div class="group" style="margin-top:28px"><button class="cell" style="justify-content:center;color:var(--l1)" data-act="archive" data-v="${d.id}">העברה לארכיון (שומר את ההיסטוריה)</button></div>`}
   ${isNew ? '' : `<div class="group" style="margin-top:10px">${ui.sheet.confirmDel ? `<div class="confirm"><span>למחוק את "${esc(d.name)}" ואת כל ההיסטוריה שלו?</span><button class="btn" style="background:#ff453a;color:#fff" data-act="ddel2">מחיקה</button><button class="btn2" style="color:var(--l1)" data-act="ddel0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="ddel">מחיקת ההרגל</button>`}</div>`}
   </div>`;
@@ -1477,6 +1547,7 @@ function nextNode(hid) { const rows = [...document.querySelectorAll(`${ui.sheet 
 const day0 = (d, k) => { const x = store.days[d]?.v?.[k]; return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); };
 function setVal(d, hid, v, silent) {
   const h = resolve(hid).h; if (!h) return;
+  if (d === '__p') { if (v === null || v === undefined || v === '') delete PV.v[hid]; else PV.v[hid] = v; if (String(hid).indexOf('.') < 0 && h.type === 'check' && v === false && h.xoff !== false) (h.fields || []).forEach(f => delete PV.v[hid + '.' + f.id]); (h.fields || []).forEach(f => { if (depOff(h, f, d)) delete PV.v[h.id + '.' + f.id]; }); return renderSheet(); }
   const before = score(h, val(d, h.id), d), allBefore = d === todayS() && dayScore(d) >= 1;
   const prevV = day0(d, hid);
   const day = dayOf(d); if (v === null || v === undefined || v === '') delete day.v[hid]; else day.v[hid] = v;
@@ -1514,6 +1585,18 @@ document.addEventListener('click', e => {
     case 'rcap': draft.cap = +v; return renderSheet();
     case 'recopen': ui.sheet.rec = { open: true }; renderSheet(); setTimeout(() => document.getElementById('rec-in')?.focus(), 50); return;
     case 'recai': return recAI();
+    case 'noop': return;
+    case 'wnext': { if (ui.sheet.back && WSTEPS[ui.sheet.step] !== 'name') { ui.sheet.back = false; ui.sheet.step = WSTEPS.length - 1; renderSheet(); $('#panel').scrollTop = 0; return; } if (WSTEPS[ui.sheet.step] === 'name') { const n = ($('#f-name')?.value || '').trim(); if (!n) { toast('צריך לתת להרגל שם'); $('#f-name')?.focus(); return; } draft.name = n; if (ui.sheet.back) { ui.sheet.back = false; ui.sheet.step = WSTEPS.length - 1; renderSheet(); return; } } return wGo(1); }
+    case 'wback': return wGo(-1);
+    case 'wjump': ui.sheet.step = WSTEPS.indexOf(v); ui.sheet.back = true; renderSheet(); $('#panel').scrollTop = 0; return;
+    case 'wtype': { if (draft.type !== v) { setType(v); if (v === 'rating') draft.target = 4; } PV.v = {}; if (ui.sheet.back) { ui.sheet.step = WSTEPS.indexOf('goal'); ui.sheet.back = false; if (wSkip('goal', draft)) ui.sheet.step = WSTEPS.length - 1; renderSheet(); return; } return wGo(1); }
+    case 'wtpl': { const t = TEMPLATES[+v]; setType(t.type); draft.fields = []; draft.combo = 'primary'; Object.assign(draft, JSON.parse(JSON.stringify(t)), { color: COLORS[+v % COLORS.length] }); (draft.fields || []).forEach(f => f.id = uid()); if (S().shabbat) draft.days[6] = false; ui.sheet.step = WSTEPS.length - 1; renderSheet(); $('#panel').scrollTop = 0; return; }
+    case 'wxadd': { const X = WEXTRA.find(x => x[0] === v), f = { id: uid(), name: X ? X[2] : '', w: 0, goal: {} }; setType(v, f); if (v === 'rating') f.target = 4; draft.fields = [...(draft.fields || []), f]; renderSheet(); setTimeout(() => { const ins = document.querySelectorAll('[data-act=wfname]'); ins[ins.length - 1]?.focus(); }, 50); return; }
+    case 'wfdel': { draft.fields.splice(+v, 1); draft.req = (draft.req || []).filter(k => k === 'main' || k.startsWith('o:') || draft.fields.some(f => f.id === k)); return renderSheet(); }
+    case 'wimp': { const [pk, lv] = v.split('|'), d0 = draft; if (d0.combo !== 'avg') { d0.combo = 'avg'; (d0.fields || []).forEach(f => { if (f.w == null || f.w === 100) f.w = (f.w ?? 0); }); } const r = new Set(d0.req || []); r.delete(pk); if (lv === 'req') r.add(pk); d0.req = [...r]; recSet(d0, pk, () => lv === 'no' ? 0 : lv === 'bonus' ? 50 : 100);
+      const anyF = (d0.fields || []).some(f => (f.w ?? 100) > 0 || r.has(f.id)), O = optList(d0), optVar = O && O.length && O.some(o => (d0.ow?.[o] ?? 100) !== 100 || r.has('o:' + o)); if (!anyF && !optVar && !r.size && (d0.wm ?? 100) > 0) d0.combo = 'primary'; return renderSheet(); }
+    case 'wform': try { localStorage.setItem('kav-editmode', 'form'); } catch (e) {} ui.sheet = { kind: 'edit' }; renderSheet(); $('#panel').scrollTop = 0; return;
+    case 'wiz': try { localStorage.setItem('kav-editmode', 'wiz'); } catch (e) {} PV.v = {}; ui.sheet = { kind: 'wiz', step: store.habits[draft.id] || draft.name ? WSTEPS.length - 1 : 0 }; renderSheet(); $('#panel').scrollTop = 0; return;
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'slip': return setVal(d, hid, val(d, hid) === 'slip' ? null : 'slip');
@@ -1541,7 +1624,7 @@ document.addEventListener('click', e => {
     case 'airetry': { const t = ai.retry; ai.retry = null; ai.err = ''; return aiSend(t); }
     case 'aiclear': ai.msgs = []; ai.err = ''; aiKeep(); return renderSheet();
     case 'aian': if (ui.sheet) closeSheet(); ui.itab = 'ai'; if (ui.tab !== 'insights') go('insights'); return aiAnalyze();
-    case 'aiadd': { const [mi, hi] = v.split('.').map(Number), sp = ai.msgs[mi]?.habits?.[hi]; if (!sp) return; draft = specToDraft(sp); ui.aiBack = true; openSheet('edit'); return; }
+    case 'aiadd': { const [mi, hi] = v.split('.').map(Number), sp = ai.msgs[mi]?.habits?.[hi]; if (!sp) return; draft = specToDraft(sp); ui.aiBack = true; PV.v = {}; if (editMode() === 'form') openSheet('edit'); else openSheet('wiz', { step: WSTEPS.length - 1 }); return; }
     case 'mv': { const L = document.getElementById('mlist'), el = L?.querySelector(`[data-hid="${hid}"]`); if (!el) return; if (+v < 0) { const pv = el.previousElementSibling; if (!pv || pv === L.firstElementChild) return; L.insertBefore(el, pv); } else { const nx = el.nextElementSibling; if (!nx) return; L.insertBefore(nx, el); } saveOrderFromDom(); renderSheet(); const e2 = document.querySelector(`#mlist [data-hid="${hid}"] [data-act=mv][data-v="${v}"]`); if (e2) e2.focus(); return; }
     case 'archive': { const h2 = store.habits[v]; if (!h2) return; saveHabit({ ...h2, archived: true }); toast(`${h2.name} עבר לארכיון`, () => { saveHabit({ ...store.habits[v], archived: false }); refresh(); }); scheduleReminders(); if (ui.sheet?.kind === 'edit') return closeSheet(); return refresh(); }
     case 'unarchive': { const h2 = store.habits[v]; if (!h2) return; const c = { ...h2 }; delete c.archived; saveHabit(c); scheduleReminders(); return refresh(); }
@@ -1553,8 +1636,8 @@ document.addEventListener('click', e => {
     case 'alocal': ui.localMode = true; try { localStorage.setItem(KEY + '-local', '1'); } catch (x) {} return render();
     case 'signout': if (window.KavFB) KavFB.signOut(); store = { habits: {}, days: {}, settings: { ...DEF_SETTINGS } }; cache(); ui.localMode = false; try { localStorage.removeItem(KEY + '-local'); } catch (x) {} return render();
     case 'tologin': ui.localMode = false; try { localStorage.removeItem(KEY + '-local'); } catch (x) {} return render();
-    case 'new': draft = newDraft(); return openSheet('edit');
-    case 'edit': draft = newDraft(store.habits[hid]); return openSheet('edit');
+    case 'new': return openEditor();
+    case 'edit': return openEditor(store.habits[hid]);
     case 'close': return closeSheet();
     case 'day': return openSheet('day', { date: d, tab: el.dataset.tab2 || (d > todayS() ? 'journal' : 'perf') });
     case 'tab2': ui.sheet.tab = v; return renderSheet();
@@ -1635,6 +1718,7 @@ document.addEventListener('input', e => {
   if (a === 'gfield') { const o = edT(); o.goal = o.goal || {}; const k = el.dataset.v; o.goal[k] = k === 't' || k === 't2' ? el.value : +el.value; }
   if (a === 'gweight') { const o = edT(); o.goal = o.goal || {}; o.goal.w = { ...(o.goal.w || {}), [el.dataset.v]: Math.max(0, Math.min(100, +el.value)) }; }
   if (a === 'fw') { const o = edT(); o.w = Math.max(0, Math.min(500, +el.value || 0)); }
+  if (a === 'wfname') { const f = draft.fields?.[+el.dataset.v]; if (f) f.name = el.value; return; }
   if (a === 'dfield') { const k = el.dataset.v, o = edT(); o[k] = k === 'options' ? el.value.split(',').map(s => s.trim()).filter(Boolean) : k === 'steps' ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : el.value; }
 });
 document.addEventListener('change', e => {
@@ -1761,7 +1845,7 @@ function score(h, v, d) {
   if (d === undefined || (h.combo !== 'avg' && h.combo !== 'all') || !hasRecipe(h)) return p;
   return recipeScore(h, recipe(h, v, d));
 }
-function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.'); const h = store.habits[a]; if (!h) return {}; if (!b) return { h, f: h }; const f = (h.fields || []).find(x => x.id === b); return f ? { h, f: { ...f, id: key, name: f.name || TYPES[f.type].n } } : { h }; }
+function resolve(key) { if (!key) return {}; const [a, b] = String(key).split('.'); const h = store.habits[a] || (PVH && PVH.id === a ? PVH : null); if (!h) return {}; if (!b) return { h, f: h }; const f = (h.fields || []).find(x => x.id === b); return f ? { h, f: { ...f, id: key, name: f.name || TYPES[f.type].n } } : { h }; }
 function fval(F, d) {
   const v = val(d, F.id); if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
   if (F.type === 'rating') return v + '/5'; if (F.type === 'mood') return MOODW[v - 1]; if (F.type === 'timer') return clock(v);
@@ -2090,7 +2174,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 14; /* KAV-WEB-VERSION */
+const WEB_V = 15; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
