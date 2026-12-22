@@ -95,6 +95,9 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .rtext small em{font-style:normal;color:var(--c)}
 .rexp{margin-top:12px}
 .chk{width:30px;height:30px;border-radius:50%;border:2px solid var(--c3);display:inline-flex;align-items:center;justify-content:center;color:transparent;flex:none;transition:all .25s cubic-bezier(.3,.7,.4,1.3)}
+.mxl{display:flex;flex-direction:column;gap:2px;width:100%}
+.mxr .grow{flex:1}
+.mxr{display:flex;align-items:center;gap:10px;min-height:46px;border-bottom:.5px solid var(--sep)}.mxr:last-child{border-bottom:0}
 .chkp{display:inline-flex;gap:10px;align-items:center}
 .chkp .chk{color:var(--l3)}
 .chkx{border-color:rgba(255,69,58,.45);color:rgba(255,69,58,.8)!important}
@@ -612,7 +615,7 @@ function sub(h, d) {
     case 'quit': return `<em class="n">${cleanDays(h)}</em> ימים נקיים`;
     case 'mood': return v ? MOODW[v - 1] + tail : 'איך זה הרגיש?';
     case 'choice': return v ? esc(v) + part + tail : 'בחירה אחת';
-    case 'multi': return v && v.length ? esc(v.join(', ')) + part + tail : gt;
+    case 'multi': if (h.mx) { const X = mxOf(d, h.id); return (v && v.length) || X.length ? `${(v || []).length} עשיתי · ${X.length} לא` + part + tail : gt; } return v && v.length ? esc(v.join(', ')) + part + tail : gt;
     case 'time': return v ? `נרשם ${esc(v)}${gt ? ' · ' + gt : ''}${part}${tail}` : (gt ? 'יעד: ' + gt : 'עוד לא נרשם');
     case 'tri': return v === 'y' ? 'בוצע' + tail : v === 'p' ? 'חלקית' + part : 'כן, חלקית או לא';
     case 'text': return v ? 'נכתב' + tail : 'משפט אחד';
@@ -655,7 +658,8 @@ function expand(h, d) {
     case 'rating': return `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button ${A} data-act="set" data-v="${n}" aria-pressed="${v >= n}" aria-label="${n} מתוך 5"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${STAR}"/></svg></button>`).join('')}</div>`;
     case 'mood': return `<div class="pills">${MOODW.map((w, i) => `<button class="pill" ${A} data-act="set" data-v="${i + 1}" aria-pressed="${v === i + 1}">${w}</button>`).join('')}</div>`;
     case 'choice': return `<div class="pills">${(h.options || []).map(o => `<button class="pill" ${A} data-act="set" data-v="${esc(o)}" aria-pressed="${v === o}">${esc(o)}</button>`).join('')}</div>`;
-    case 'multi': return `<div class="pills">${(h.options || []).map(o => `<button class="pill" ${A} data-act="multi" data-v="${esc(o)}" aria-pressed="${!!(v && v.includes(o))}">${esc(o)}</button>`).join('')}</div>`;
+    case 'multi': if (h.mx) { const X = mxOf(d, h.id); return `<div class="mxl">${(h.options || []).map(o => `<div class="mxr"><span class="grow">${esc(o)}</span><span class="chkp"><button class="chk chkx" ${A} data-act="mxx" data-v="${esc(o)}" aria-pressed="${X.includes(o)}" aria-label="לא ${esc(o)}">${ICON('M7 7l10 10M17 7L7 17', 14, 3)}</button><button class="chk" ${A} data-act="mxv" data-v="${esc(o)}" aria-pressed="${!!(v && v.includes(o))}" aria-label="כן ${esc(o)}">${ICON(CHECK, 16, 3)}</button></span></div>`).join('')}</div>`; }
+      return `<div class="pills">${(h.options || []).map(o => `<button class="pill" ${A} data-act="multi" data-v="${esc(o)}" aria-pressed="${!!(v && v.includes(o))}">${esc(o)}</button>`).join('')}</div>`;
     case 'checkins': return (v || []).length ? `<div class="pills">${v.map((x, i) => `<button class="pill" aria-pressed="true" ${A} data-act="uncheck" data-v="${i}" aria-label="הסרת ${esc(x)}">${esc(x)} ×</button>`).join('')}</div>` : '';
     case 'checklist': return `<div class="steps">${(h.steps || []).map((s, i) => `<button class="step" ${A} data-act="step" data-v="${i}" aria-pressed="${!!(v && v.includes(i))}"><span class="o">${ICON(CHECK, 13, 3)}</span>${esc(s)}</button>`).join('')}</div>`;
     case 'text': return `<input class="tin" style="width:100%;text-align:right" type="text" ${A} data-act="text" value="${esc(v || '')}" placeholder="משפט אחד…" aria-label="${esc(h.name)}">`;
@@ -671,6 +675,7 @@ function habitRow(h, d, prev, last) {
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
   return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b>${esc(h.name)}</b><small>${sub(h, d)}</small></button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
+const mxOf = (d, key) => { const x = store.days[d]?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
 const xOff = (h, d) => h.type === 'check' && h.xoff !== false && val(d, h.id) === false;
 function fieldsHtml(h, d) {
   if (!h.fields || !h.fields.length) return '';
@@ -1377,6 +1382,8 @@ document.addEventListener('click', e => {
     case 'set': { const F = resolve(hid).f, x = /^\d+$/.test(v) && F && ['rating', 'mood'].includes(F.type) ? +v : v; return setVal(d, hid, val(d, hid) === x ? null : x); }
     case 'inc': return setVal(d, hid, Math.max(0, (+val(d, hid) || 0) + +v) || null);
     case 'multi': { const cur = [...(val(d, hid) || [])], i = cur.indexOf(v); i < 0 ? cur.push(v) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
+    case 'mxv': case 'mxx': { const cur = [...(val(d, hid) || [])], X = [...mxOf(d, hid)], on = a === 'mxv' ? cur : X, off = a === 'mxv' ? X : cur, i = on.indexOf(v); i < 0 ? on.push(v) : on.splice(i, 1); const j = off.indexOf(v); if (j >= 0) off.splice(j, 1); const dy = dayOf(d); if (X.length) dy.v[hid + '~x'] = X; else delete dy.v[hid + '~x']; return setVal(d, hid, cur.length ? cur : null, false, true); }
+    case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
     case 'slip': return setVal(d, hid, val(d, hid) === 'slip' ? null : 'slip');
     case 'timer': {
@@ -1680,7 +1687,7 @@ function goalEditor(d) {
     }
   } else if (d.type === 'tri') rows.push(num('pp', '"חלקית" שווה', g.pp, '%', 5));
   else if (d.type === 'choice') (d.options || []).forEach(o => rows.push(`<div class="cell"><label class="grow" for="w-${esc(o)}">${esc(o)}</label><input id="w-${esc(o)}" class="tin n" type="number" min="0" max="100" step="5" data-act="gweight" data-v="${esc(o)}" value="${g.w[o] ?? 100}"><span class="small" style="min-width:44px">%</span></div>`));
-  else if (d.type === 'multi') { rows.push(num('n', 'כמה בחירות נחשבות הצלחה', g.n, 'בחירות', 1)); rows.push(tog('הצלחה חלקית', g.partial)); }
+  else if (d.type === 'multi') { rows.push(num('n', 'כמה בחירות נחשבות הצלחה', g.n, 'בחירות', 1)); rows.push(tog('הצלחה חלקית', g.partial)); rows.push(`<div class="cell"><span class="grow"><span id="l-mx">וי או איקס לכל אפשרות</span><small>${d.mx ? 'לכל אפשרות מסמנים ✓ (עשיתי) או ✗ (לא עשיתי)' : 'רק מסמנים את מה שעשית'}</small></span><button class="sw" role="switch" aria-labelledby="l-mx" aria-checked="${!!d.mx}" data-act="dmx"></button></div>`); }
   else if (d.type === 'checklist') rows.push(tog('הצלחה חלקית', g.partial, g.partial ? 'כל שלב שווה חלק מהיום' : 'רק כל השלבים ביחד'));
   if (!rows.length) return `<p class="gh">מה נחשב הצלחה</p><div class="group"><div class="cell"><span class="small">${d.type === 'quit' ? 'כל יום בלי מעידה הוא הצלחה מלאה.' : d.type === 'mood' ? 'כל תיעוד הוא הצלחה. הערך עצמו נכנס לניתוחים.' : 'סימון אחד ביום הוא הצלחה מלאה.'}</span></div></div>`;
   const ex = goalExamples({ ...d, target: +d.target || 1 });
@@ -1953,7 +1960,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 9; /* KAV-WEB-VERSION */
+const WEB_V = 10; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
