@@ -121,6 +121,8 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .lpad button{width:76px;height:76px;border-radius:50%;background:var(--c1);color:var(--l1);font-size:28px;font-weight:500;display:grid;place-items:center;border:0;transition:transform .1s,background .1s}.lpad button:active{transform:scale(.92);background:var(--c2)}.lpad button.hid{visibility:hidden}
 .lforgot,.lok{font-size:15px}
 .dmap{margin-top:8px}.dmap .tile{--c:inherit}
+.segs i.no b{background:color-mix(in srgb,#8e8e93 45%,transparent)!important;box-shadow:none!important}.segs i.part b{opacity:.55}
+.xn{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--l3,#636366);background:transparent;border:1.4px solid var(--c3);margin-inline-start:6px}.xn.on{background:#8e8e93;border-color:#8e8e93;color:#000}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
@@ -811,10 +813,15 @@ function expand(h, d) {
 const PARTS = [['morning', 'בוקר'], ['noon', 'צהריים'], ['evening', 'ערב'], ['any', 'במהלך היום']];
 const partIdx = h => Math.max(0, PARTS.findIndex(p => p[0] === (h.part || 'any')));
 const sortDay = hs => hs.slice().sort((a, b) => partIdx(a) - partIdx(b) || (a.order || 0) - (b.order || 0));
+function notBtn(h, d) {
+  if (h.type === 'check' || h.type === 'quit' || d > todayS()) return '';
+  const on = isNot(h, d); if (!on && val(d, h.id) !== undefined) return '';
+  return `<button class="xn${on ? ' on' : ''}" data-act="notdone" data-h="${h.id}" data-d="${d}" aria-pressed="${on}" aria-label="${on ? 'ביטול: ' : ''}לא עשיתי היום את ${esc(pname(h))}">${ICON('M6 6l12 12M18 6L6 18', 13, 2.6)}</button>`;
+}
 function habitRow(h, d, prev, last) {
   const sc = score(h, val(d, h.id), d), ex = expand(h, d), done = sc >= 1;
   const pc = prev ? colorOf(prev) : '', pDone = prev && score(prev, val(d, prev.id), d) >= 1;
-  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(pname(h))}</b><small>${sub(h, d)}</small>${d === todayS() ? pairChip(h) : ''}</button>${trail(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
+  return `<div class="lrow ${done ? 'done' : ''}" data-row="${h.id}" style="--c:${colorOf(h)};--p:${Math.round(sc * 100)}%"><div class="rail">${prev !== undefined ? `<i class="t ${pDone ? 'on' : ''}" style="--lc:${pc}"></i>` : ''}${last ? '' : `<i class="b ${done ? 'on' : ''}" style="--lc:${colorOf(h)}"></i>`}<span class="node"></span></div><div class="lcard"><div class="rmain"><button class="rtext" data-act="edit" data-h="${h.id}" aria-label="${esc(h.name)}, עריכה"><b><i class="hic">${hIconSvg(h, 15, 2.2)}</i>${esc(pname(h))}</b><small>${isNot(h, d) ? 'לא היום' : sub(h, d)}</small>${d === todayS() ? pairChip(h) : ''}</button>${isNot(h, d) ? '' : trail(h, d)}${notBtn(h, d)}</div>${ex ? `<div class="rexp">${ex}</div>` : ''}${fieldsHtml(h, d)}</div></div>`;
 }
 const mxOf = (d, key) => { const x = (d === '__p' ? PV : store.days[d])?.v?.[key + '~x']; return Array.isArray(x) ? x : []; };
 function depIsX(h, dep, d) {
@@ -860,13 +867,13 @@ function vToday() {
   if (r && !ui.showRest) return `<section class="quiet"><p class="small">${subline}</p><h1>${esc(r.name)} שלום</h1><p style="color:var(--l2);font-size:15px">ההרגלים נחים עד צאת ${esc(r.name)}, בערך ב־${tfmt(r.until)}.<br>הרצפים שלך שמורים.</p><button class="link" data-act="showrest" style="margin-top:16px">הצג בכל זאת</button></section>`;
   const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
-  const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, prog = hc.length ? Math.round(hc.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / hc.length * 100) : 0;
+  const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, mk = hc.filter(h => marked(h, t)).length, prog = hc.length ? Math.round(mk / hc.length * 100) : 0;
   let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="plusmenu" aria-label="הוספה: הרגל, משימה, חופשה">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button>${localStorage.getItem('kav-dev') === '1' ? '<button class="btn2" data-act="sample">טעינת נתוני דוגמה</button>' : ''}</div></section>`;
-  const part0 = hc.filter(h => { const x = score(h, val(t, h.id), t); return x > 0 && x < 1; }).length, left = hc.length - done;
-  const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : done === hc.length ? 'יום שלם. כל הקו דולק.' : done === 0 && !part0 ? 'הקו מחכה לתחנה הראשונה' : (left === 1 ? 'עוד הרגל אחד להיום' : `עוד ${left} הרגלים להיום`) + (part0 && done ? ` · ${part0 === 1 ? 'אחד' : part0} בתהליך` : '');
+  const left = hc.length - mk;
+  const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : !left ? (done === hc.length ? 'סימנת הכל, וכל הקו דולק' : `סימנת הכל להיום · ${done === 0 ? 'אף אחד לא הצליח' : done === 1 ? 'אחד הצליח' : done + ' הצליחו'}`) : mk === 0 ? 'הקו מחכה לסימון הראשון' : `${left === 1 ? 'עוד הרגל אחד לסמן' : `עוד ${left} לסמן`} · ${done === 1 ? 'אחד הצליח' : done + ' הצליחו'}`;
   { const pp = periodOf(t); if (pp) { const off = habitsList().filter(h => !h.per && perMode(pp, h) === 'pause').length; out += `<button class="perbar" data-act="peropen" data-v="${pp.id || ''}">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 18, 2)}<span class="grow"><b>${esc(pp.name || 'חופשה')}</b> · עד ${fmtDate(pp.to)}<small>${off ? `${off} הרגלים בהפסקה, הם לא נספרים ולא פוגעים ברצף` : 'כל ההרגלים פעילים בתקופה הזו'}</small></span>${CHEV}</button>`; } }
-  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${done || !part0 ? `${done}<span> מתוך ${hc.length}</span>` : `${part0}<span> מתוך ${hc.length} בתהליך</span>`}</div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t); return `<i class="${s >= 1 ? 'on' : ''}" style="--c:${colorOf(h)}" title="${esc(h.name)}"><b style="width:${Math.round(s * 100)}%"></b></i>`; }).join('')}</div></section>`;
+  out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${mk}<span> מתוך ${hc.length} סומנו</span></div><p class="lbl">${msg}</p></div><div class="pct">${prog}%</div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t), m0 = marked(h, t); return `<i class="${s >= 1 ? 'on' : m0 ? (s > 0 ? 'part' : 'no') : ''}" style="--c:${colorOf(h)}" title="${esc(pname(h))}"><b style="width:${m0 ? 100 : 0}%"></b></i>`; }).join('')}</div></section>`;
   out += debiSlot(t);
   if (S().homeCal !== false) out += calCard(t, 'ev');
   out += vaultRow(hs);
@@ -881,7 +888,7 @@ function vToday() {
 
 function yesterdayCard(t) {
   const y = addDays(t, -1); if ((ui.ydismiss || '') === y) return '';
-  const open = sortDay(dayHabits(y)).filter(h => !isWeekly(h) && val(y, h.id) === undefined && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
+  const open = sortDay(dayHabits(y)).filter(h => !isWeekly(h) && val(y, h.id) === undefined && !isNot(h, y) && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
   if (!open.length) return '';
   return `<div class="group ydc" style="margin-top:18px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#8e8e93">${ICON('M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 17, 2)}</span><button class="grow ytxt" data-act="day" data-d="${y}" data-tab2="perf"><span>${open.length === 1 ? `אתמול: ${esc(open[0].name)} לא סומן` : `אתמול נשארו ${open.length} לא מסומנים`}</span><small>${esc(open.slice(0, 3).map(h => h.name).join(', '))}${open.length > 3 ? '…' : ''} · לחיצה לסימון</small></button><button class="icon tipx" data-act="ydismiss" data-v="${y}" aria-label="להסתיר">${ICON('M6 6l12 12M18 6L6 18', 14, 2.4)}</button></div></div>`;
 }
@@ -931,6 +938,8 @@ function vCalendar() {
 
 /* ---------- analytics engine ---------- */
 const SUCC = (h, d) => score(h, val(d, h.id), d) >= 1;
+const isNot = (h, d) => !!store.days[d]?.v?.[h.id + '~n'];
+const marked = (h, d) => h.type === 'quit' || val(d, h.id) !== undefined || isNot(h, d);
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const sd = a => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)) : 0; };
 function pearson(xs, ys) { const n = xs.length; if (n < 3) return 0; const mx = mean(xs), my = mean(ys); let a = 0, b = 0, c = 0; for (let i = 0; i < n; i++) { a += (xs[i] - mx) * (ys[i] - my); b += (xs[i] - mx) ** 2; c += (ys[i] - my) ** 2; } return b && c ? a / Math.sqrt(b * c) : 0; }
@@ -2753,7 +2762,7 @@ function setVal(d, hid, v, silent) {
   if (d === '__p') { if (v === null || v === undefined || v === '') delete PV.v[hid]; else PV.v[hid] = v; if (String(hid).indexOf('.') < 0 && h.type === 'check' && v === false && h.xoff !== false) (h.fields || []).forEach(f => delete PV.v[hid + '.' + f.id]); (h.fields || []).forEach(f => { if (depOff(h, f, d)) delete PV.v[h.id + '.' + f.id]; }); return renderSheet(); }
   const before = score(h, val(d, h.id), d), allBefore = d === todayS() && dayScore(d) >= 1;
   const prevV = day0(d, hid);
-  const day = dayOf(d); if (v === null || v === undefined || v === '') delete day.v[hid]; else day.v[hid] = v;
+  const day = dayOf(d); if (v === null || v === undefined || v === '') delete day.v[hid]; else { day.v[hid] = v; delete day.v[hid + '~n']; }
   saveDay(d);
   const after = score(h, val(d, h.id), d);
   if (after >= 1 && before < 1 && d === todayS()) { const n = new Date(); day.t = { ...(day.t || {}), [h.id]: pad(n.getHours()) + ':' + pad(n.getMinutes()) }; saveDay(d); }
@@ -2773,7 +2782,7 @@ function setVal(d, hid, v, silent) {
 
 /* ---------- events ---------- */
 let lastScrollAt = 0; addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { passive: true, capture: true });
-const DATA_ACTS = new Set(['toggle', 'xmark', 'inc', 'set', 'multi', 'step', 'slip', 'checkin', 'mxv', 'mxx', 'now', 'timer', 'tdone', 'urge', 'snaprest']);
+const DATA_ACTS = new Set(['notdone', 'toggle', 'xmark', 'inc', 'set', 'multi', 'step', 'slip', 'checkin', 'mxv', 'mxx', 'now', 'timer', 'tdone', 'urge', 'snaprest']);
 document.addEventListener('click', async e => {
   { const el0 = e.target.closest('[data-act]'); if (el0 && DATA_ACTS.has(el0.dataset.act) && Date.now() - lastScrollAt < 300) { e.preventDefault(); return; } }
   const tb = e.target.closest('#tabs button'); if (tb) return go(tb.dataset.tab);
@@ -2815,6 +2824,7 @@ document.addEventListener('click', async e => {
     case 'wiz': try { localStorage.setItem('kav-editmode', 'wiz'); } catch (e) {} PV.v = {}; ui.sheet = { kind: 'wiz', step: store.habits[draft.id] || draft.name ? WSTEPS.length - 1 : 0 }; renderSheet(); $('#panel').scrollTop = 0; return;
     case 'dmx': { const o = edT(); o.mx = !o.mx; return renderSheet(); }
     case 'step': { const cur = [...(val(d, hid) || [])], n = +v, i = cur.indexOf(n); i < 0 ? cur.push(n) : cur.splice(i, 1); return setVal(d, hid, cur.length ? cur : null); }
+    case 'notdone': { const dy = dayOf(d), k = hid + '~n'; if (dy.v[k]) delete dy.v[k]; else { dy.v[k] = true; delete dy.v[hid]; } saveDay(d); buzz(8); return refresh(); }
     case 'slip': { const on = val(d, hid) !== 'slip', h0 = store.habits[hid], prev = on && h0 ? Math.floor(cleanSince(h0) / 864e5) : 0; const dy = dayOf(d); dy.sl = { ...(dy.sl || {}) }; if (on) dy.sl[hid] = { at: d === todayS() ? Date.now() : parse(d).getTime() + 12 * 36e5 }; else delete dy.sl[hid]; setVal(d, hid, on ? 'slip' : null, true); saveDay(d); if (on) openSheet('slip', { hid, d, prev }); return; }
     case 'trigadd': { const x = (document.getElementById('s-trig')?.value || '').trim().slice(0, 24), s0 = ui.sheet, h0 = store.habits[s0.hid]; if (!x || !h0) return; if (!TRIG.includes(x) && !(h0.trig || []).includes(x)) saveHabit({ ...h0, trig: [...(h0.trig || []), x].slice(-8) }); const dy = dayOf(s0.d); dy.sl = { ...(dy.sl || {}) }; const o = { ...(dy.sl[s0.hid] || {}) }; o.tr = [...new Set([...(o.tr || []), x])]; dy.sl[s0.hid] = o; saveDay(s0.d); return renderSheet(); }
     case 'sliptr': { const s0 = ui.sheet; const dy = dayOf(s0.d); dy.sl = { ...(dy.sl || {}) }; const o = { ...(dy.sl[s0.hid] || {}) }, L = new Set(o.tr || []); L.has(v) ? L.delete(v) : L.add(v); o.tr = [...L]; dy.sl[s0.hid] = o; saveDay(s0.d); return renderSheet(); }
@@ -3516,7 +3526,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 41; /* KAV-WEB-VERSION */
+const WEB_V = 42; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
