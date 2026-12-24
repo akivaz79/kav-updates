@@ -126,6 +126,11 @@ html.light .tree-card{--l1:#fff;--l2:rgba(235,235,245,.62);--l3:rgba(235,235,245
 .pct2{display:flex;gap:14px;align-items:flex-end}.pct2>div{display:flex;flex-direction:column;align-items:center;gap:1px}.pct2 b{font-size:22px;font-weight:700;color:var(--l1);direction:ltr}.pct2 div:first-child b{color:var(--acc)}.pct2 small{font-size:11px;color:var(--l2)}
 .perbar{display:flex;align-items:center;gap:10px;width:100%;background:rgba(100,210,255,.12);color:var(--l1);border:0;border-radius:16px;padding:11px 14px;margin-top:6px;text-align:right;font:inherit}
 .perbar b{color:#64D2FF;font-weight:600}.perbar small{color:var(--l2);display:block;font-size:13px}
+.mbar{background:rgba(48,209,88,.12);padding:6px 8px 6px 12px}.mbar b{color:#30D158}.mbar .mtx{display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;text-align:right;padding:5px 0}.mbar .pill{flex:none}
+.pill.mback{background:#30D158;color:#000;font-weight:600}.cell .mtx{display:flex;flex-direction:column;align-items:flex-start;background:none;border:0;color:inherit;font:inherit;text-align:right;padding:0;min-width:0}.cell .mtx small{color:var(--l2);font-size:13px}
+.mchips{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding:2px 0;scrollbar-width:none}.mchips::-webkit-scrollbar{display:none}.mchips .pill{flex:none;display:inline-flex;align-items:center;gap:6px;background:rgba(48,209,88,.14)}.mchips .pill svg{color:#30D158}
+.prow .mtm input{width:112px}.mprev .cell{display:block}.mprev p{margin:0;line-height:1.5}.mprev p.small{margin-top:3px}.mprev b{font-weight:600;color:var(--l1)}
+html.light .perbar.mbar{background:rgba(48,209,88,.14)}html.light .mbar b{color:#1a8f3c}html.light .mchips .pill svg{color:#1a8f3c}
 .prow{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep)}.prow:last-child{border-bottom:0}
 .prow .top{display:flex;align-items:center;gap:10px}.prow .seg{width:100%}.prow .lt{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--l2)}
 .prow .lt input{width:76px;text-align:center}
@@ -630,10 +635,10 @@ const frozen = d => (S().freeze || []).some(f => d >= f.from && d <= f.to);
 const periods = () => S().freeze || [];
 const periodOf = d => periods().find(f => d >= f.from && d <= f.to);
 const perMode = (p, h) => ((p.rules || {})[h.id] || {}).m || 'pause';
-const inPer = (h, d) => { const p = periodOf(d); if (h.per) return !!p && p.id === h.per; return !p || perMode(p, h) !== 'pause'; };
+const inPer = (h, d) => { if (h.md) return true; const p = periodOf(d); if (h.per) return !!p && p.id === h.per; return !p || perMode(p, h) !== 'pause'; };
 const LITE = ['counter', 'number', 'duration', 'percent', 'slider', 'rating', 'timer', 'checkins', 'money'];
-function effH(h, d) { if (!d || h.per) return h; const p = periodOf(d); if (!p) return h; const r = (p.rules || {})[h.id]; return r && r.m === 'lite' && +r.t ? { ...h, target: +r.t } : h; }
-const scheduled = (h, d) => d >= (h.created || '2000-01-01') && inPer(h, d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : wday(d)];
+function effH(h, d) { if (!d || h.per) return h; const p = h.md ? null : periodOf(d); let x = h; if (p) { const r = (p.rules || {})[h.id]; if (r && r.m === 'lite' && +r.t) x = { ...h, target: +r.t }; } return mEff(x, h, d); }
+const scheduled = (h, d) => d >= (h.created || '2000-01-01') && inPer(h, d) && h.days[S().shabbat && holiday(d)?.yt ? 6 : wday(d)] && inMode(h, d);
 const dayHabits = d => habitsList().filter(h => scheduled(h, d));
 const isWeekly = h => h && h.freq === 'week';
 const weekOf = d => addDays(d, -wday(d));
@@ -812,8 +817,8 @@ function expand(h, d) {
 }
 /* ---------- views ---------- */
 const PARTS = [['morning', 'בוקר'], ['noon', 'צהריים'], ['evening', 'ערב'], ['any', 'במהלך היום']];
-const partIdx = h => Math.max(0, PARTS.findIndex(p => p[0] === (h.part || 'any')));
-const sortDay = hs => hs.slice().sort((a, b) => partIdx(a) - partIdx(b) || (a.order || 0) - (b.order || 0));
+const partIdx = (h, d) => Math.max(0, PARTS.findIndex(p => p[0] === hPart(h, d)));
+const sortDay = (hs, d) => { const P = new Map(hs.map(h => [h.id, partIdx(h, d)])); return hs.slice().sort((a, b) => P.get(a.id) - P.get(b.id) || (a.order || 0) - (b.order || 0)); };
 function notBtn(h, d) {
   if (h.type === 'check' || h.type === 'quit' || d > todayS()) return '';
   const on = isNot(h, d); if (!on && val(d, h.id) !== undefined) return '';
@@ -850,12 +855,12 @@ function fieldsHtml(h, d) {
   return `<div class="flds">${h.fields.filter(f => !depOff(h, f, d)).map(f => { const F = { ...f, id: h.id + '.' + f.id, name: f.name || TYPES[f.type].n }, tr = trail(F, d), ex = expand(F, d); return `<div class="frow"><div class="fhead"><span class="flbl">${esc(F.name)}</span><span class="fval n">${fval(F, d)}</span>${tr}</div>${ex ? `<div class="fexp">${ex}</div>` : ''}</div>`; }).join('')}</div>`;
 }
 function lineList(hs, d) {
-  const list = sortDay(hs); let out = '', cur = null, prev;
+  const list = sortDay(hs, d); let out = '', cur = null, prev;
   list.forEach((h, i) => {
-    const p = h.part || 'any';
+    const p = hPart(h, d);
     if (p !== cur) {
-      cur = p; const lit = prev && score(prev, val(d, prev.id), d) >= 1, items = list.filter(x => (x.part || 'any') === p), dn = items.filter(x => score(x, val(d, x.id), d) >= 1).length;
-      out += `<div class="station"><div class="rail">${prev ? `<i class="${lit ? 'on' : ''}" style="--lc:${colorOf(prev)}"></i>` : ''}<span class="dia"></span></div>${PARTS[partIdx(h)][1]}<small class="n">${dn}/${items.length}</small></div>`;
+      cur = p; const lit = prev && score(prev, val(d, prev.id), d) >= 1, items = list.filter(x => hPart(x, d) === p), dn = items.filter(x => score(x, val(d, x.id), d) >= 1).length;
+      out += `<div class="station"><div class="rail">${prev ? `<i class="${lit ? 'on' : ''}" style="--lc:${colorOf(prev)}"></i>` : ''}<span class="dia"></span></div>${PARTS[partIdx(h, d)][1]}<small class="n">${dn}/${items.length}</small></div>`;
     }
     out += habitRow(h, d, prev === undefined ? null : prev, i === list.length - 1);
     prev = h;
@@ -866,14 +871,15 @@ function vToday() {
   const t = todayS(), r = null, hb = heb(t), hol = holiday(t);
   const subline = `יום ${WD[wday(t)]}, ${fmtDate(t)}${S().hebrew && hb.text ? ' · ' + hb.text : ''}${hol ? ' · ' + esc(hol.n) : ''}`;
   if (r && !ui.showRest) return `<section class="quiet"><p class="small">${subline}</p><h1>${esc(r.name)} שלום</h1><p style="color:var(--l2);font-size:15px">ההרגלים נחים עד צאת ${esc(r.name)}, בערך ב־${tfmt(r.until)}.<br>הרצפים שלך שמורים.</p><button class="link" data-act="showrest" style="margin-top:16px">הצג בכל זאת</button></section>`;
-  const hs = sortDay(dayHabits(t)), all = habitsList(), m = dayOf(t).mood;
+  const hs = sortDay(dayHabits(t), t), all = habitsList(), m = dayOf(t).mood;
   const hc = hs.filter(h => !isWeekly(h) || SUCC(h, t) || weekCount(h, t) < (h.perWeek || 3));
   const done = hc.filter(h => score(h, val(t, h.id), t) >= 1).length, mkH = hc.filter(h => marked(h, t)), mk = mkH.length, prog = hc.length ? Math.round(mk / hc.length * 100) : 0, succ = mk ? Math.round(mkH.reduce((a, h) => a + score(h, val(t, h.id), t), 0) / mk * 100) : null;
   let out = `<header class="nav"><div><p class="sub">${subline}</p><h1>היום</h1></div><span style="display:flex;gap:8px">${S().ai ? `<button class="plus flybtn" data-act="ai" aria-label="דבי">${BUD_SVG}</button>` : ''}<button class="plus" data-act="manage" aria-label="סידור הרגלים" style="color:var(--l2)">${ICON('M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3', 17, 2.2)}</button><button class="plus" data-act="plusmenu" aria-label="הוספה: הרגל, משימה, חופשה">${ICON('M12 5v14M5 12h14', 18, 2.6)}</button></span></header>`;
   if (!all.length) return out + `<section class="empty"><div class="segs" style="max-width:220px;margin:0 auto 34px">${COLORS.slice(0, 5).map((c, i) => `<i style="--c:${c}"><b style="width:${i < 2 ? 100 : 0}%"></b></i>`).join('')}</div><h2>הקו מחכה לך</h2><p>כל הרגל הוא תחנה על הקו. כל סימון מדליק אותה.</p><div style="display:flex;flex-direction:column;gap:10px;max-width:340px;margin:0 auto"><button class="btn" data-act="new">הוספת הרגל ראשון</button>${localStorage.getItem('kav-dev') === '1' ? '<button class="btn2" data-act="sample">טעינת נתוני דוגמה</button>' : ''}</div></section>`;
   const left = hc.length - mk;
   const msg = !hc.length ? (S().shabbat && isRest(t) ? 'שבת שלום. אין מה לסמן היום, והרצף נשמר' : 'אין הרגלים מתוכננים להיום') : !left ? (done === hc.length ? 'סימנת הכל, וכל הקו דולק' : `סימנת הכל להיום · ${done === 0 ? 'אף אחד לא הצליח' : done === 1 ? 'אחד הצליח' : done + ' הצליחו'}`) : mk === 0 ? 'הקו מחכה לסימון הראשון' : `${left === 1 ? 'עוד הרגל אחד לסמן' : `עוד ${left} לסמן`} · ${done === 1 ? 'אחד הצליח' : done + ' הצליחו'}`;
-  { const pp = periodOf(t); if (pp) { const off = habitsList().filter(h => !h.per && perMode(pp, h) === 'pause').length; out += `<button class="perbar" data-act="peropen" data-v="${pp.id || ''}">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 18, 2)}<span class="grow"><b>${esc(pp.name || 'חופשה')}</b> · עד ${fmtDate(pp.to)}<small>${off ? `${off} הרגלים בהפסקה, הם לא נספרים ולא פוגעים ברצף` : 'כל ההרגלים פעילים בתקופה הזו'}</small></span>${CHEV}</button>`; } }
+  { const pp = periodOf(t); if (pp) { const off = habitsList().filter(h => !h.per && !h.md && perMode(pp, h) === 'pause').length; out += `<button class="perbar" data-act="peropen" data-v="${pp.id || ''}">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 18, 2)}<span class="grow"><b>${esc(pp.name || 'חופשה')}</b> · עד ${fmtDate(pp.to)}<small>${off ? `${off} הרגלים בהפסקה, הם לא נספרים ולא פוגעים ברצף` : 'כל ההרגלים פעילים בתקופה הזו'}</small></span>${CHEV}</button>`; } }
+  out += modeBar();
   out += `<section class="strip" aria-label="התקדמות היום"><div class="st"><div><div class="big">${mk}<span> מתוך ${hc.length} סומנו</span></div><p class="lbl">${msg}</p></div><div class="pct2"><div><b class="n">${prog}%</b><small>סימנתי</small></div><div><b class="n">${succ == null ? '–' : succ + '%'}</b><small>הצלחתי</small></div></div></div><div class="segs">${hc.map(h => { const s = score(h, val(t, h.id), t), m0 = marked(h, t); return `<i class="${s >= 1 ? 'on' : m0 ? (s > 0 ? 'part' : 'no') : ''}" style="--c:${colorOf(h)}" title="${esc(pname(h))}"><b style="width:${m0 ? 100 : 0}%"></b></i>`; }).join('')}</div></section>`;
   out += debiSlot(t);
   if (S().homeCal !== false) out += calCard(t, 'ev');
@@ -889,7 +895,7 @@ function vToday() {
 
 function yesterdayCard(t) {
   const y = addDays(t, -1); if ((ui.ydismiss || '') === y) return '';
-  const open = sortDay(dayHabits(y)).filter(h => !isWeekly(h) && val(y, h.id) === undefined && !isNot(h, y) && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
+  const open = sortDay(dayHabits(y), y).filter(h => !isWeekly(h) && val(y, h.id) === undefined && !isNot(h, y) && h.type !== 'quit' && score(h, val(y, h.id), y) < 1);
   if (!open.length) return '';
   return `<div class="group ydc" style="margin-top:18px"><div class="cell" style="gap:12px"><span class="tile" style="--c:#8e8e93">${ICON('M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 17, 2)}</span><button class="grow ytxt" data-act="day" data-d="${y}" data-tab2="perf"><span>${open.length === 1 ? `אתמול: ${esc(open[0].name)} לא סומן` : `אתמול נשארו ${open.length} לא מסומנים`}</span><small>${esc(open.slice(0, 3).map(h => h.name).join(', '))}${open.length > 3 ? '…' : ''} · לחיצה לסימון</small></button><button class="icon tipx" data-act="ydismiss" data-v="${y}" aria-label="להסתיר">${ICON('M6 6l12 12M18 6L6 18', 14, 2.4)}</button></div></div>`;
 }
@@ -1203,7 +1209,7 @@ function vSettings() {
   ${snapRows()}<p class="gh">נתונים</p><div class="group"><button class="cell" data-act="report"><span class="tile" style="--c:#FF375F">${ICON('M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 17, 2)}</span><span class="grow"><span>דיווח על בעיה</span><small>שולח את פרטי הגרסה והשגיאות האחרונות, בוואטסאפ או במייל</small></span></button><button class="cell" data-act="backup"><span class="tile" style="--c:#30D158">${ICON('M12 3v12M7 10l5 5 5-5M5 21h14', 17, 2)}</span><span class="grow"><span>שמירת גיבוי</span><small>שליחה לוואטסאפ, למייל או לכל מקום</small></span></button><button class="cell" data-act="restore"><span class="tile" style="--c:#FF9F0A">${ICON('M12 21V9M7 14l5-5 5 5M5 3h14', 17, 2)}</span><span class="grow"><span>שחזור מגיבוי</span><small>הדבקת קובץ גיבוי שנשמר</small></span>${CHEV}</button><button class="cell" data-act="csv"><span class="tile" style="--c:#64D2FF">${ICON('M8 4h8l3 3v13H5V4zM9 13l3 3 3-3M12 9v7', 17, 2)}</span><span class="grow">העתקת כל הנתונים כ־CSV</span></button>${localStorage.getItem('kav-dev') === '1' ? `<button class="cell" data-act="sample"><span class="tile" style="--c:#BF5AF2">${ICON('M12 4v16M4 12h16', 17, 2.2)}</span><span class="grow">הוספת נתוני דוגמה</span></button>` : ''}</div>
   <div class="group" style="margin-top:22px">${ui.confirmReset ? `<div class="confirm"><span>למחוק את כל ההרגלים, הנתונים והיומן? אי אפשר לבטל את זה.</span><button class="btn" style="background:#ff453a;color:#fff" data-act="reset2">מחיקת הכול</button><button class="btn2" style="color:var(--l1)" data-act="reset0">ביטול</button></div>` : `<button class="cell red" style="justify-content:center" data-act="reset">מחיקת כל הנתונים</button>`}</div>`;
   if (ui.setPage === 'home') { const ht = (k, t, n) => `<div class="cell"><span class="grow"><span>${t}</span>${n ? `<small>${n}</small>` : ''}</span><button class="sw" role="switch" aria-checked="${s[k] !== false}" data-act="hometog" data-v="${k}" aria-label="${t}"></button></div>`;
-    return subHead('מסך היום') + `<p class="small" style="margin:6px 6px 12px">בוחרים מה מופיע במסך הראשי. ההרגלים תמיד שם.</p><div class="group">${ht('homeDebi', 'דבי אומרת', 'טיפים, סיכום שבועי, זיכרונות והצעות, בכרטיס אחד שמחליקים')}${ht('homeCal', 'היום ביומן', 'אירועים מהיומן של הטלפון')}${ht('homeTasks', 'משימות')}${ht('homeYday', 'מה נשאר פתוח מאתמול')}${ht('homeMood', 'מצב רוח')}${ht('homeJournal', 'יומן')}${ht('homeTree', 'העץ')}</div>`; }
+    return subHead('מסך היום') + `<p class="small" style="margin:6px 6px 12px">בוחרים מה מופיע במסך הראשי. ההרגלים תמיד שם.</p><div class="group">${ht('homeDebi', 'דבי אומרת', 'טיפים, סיכום שבועי, זיכרונות והצעות, בכרטיס אחד שמחליקים')}${ht('homeCal', 'היום ביומן', 'אירועים מהיומן של הטלפון')}${ht('homeModes', 'כפתורי מצבים', 'למשל "ירידה הביתה", להפעלה בלחיצה')}${ht('homeTasks', 'משימות')}${ht('homeYday', 'מה נשאר פתוח מאתמול')}${ht('homeMood', 'מצב רוח')}${ht('homeJournal', 'יומן')}${ht('homeTree', 'העץ')}</div>`; }
   return `<header class="nav"><div><p class="sub">${authUser ? 'מסונכרן לחשבון שלך' : 'שמור בטלפון הזה'}</p><h1>הגדרות</h1></div></header>
   <div class="group" style="margin-top:8px"><button class="cell" data-act="guide"><span class="tile" style="--c:#BF5AF2">${ICON('M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z', 17, 2)}</span><span class="grow"><span>מה אפשר לעשות ב־Debi ${newB('guide')}</span><small>כל היכולות, עם כפתור "לנסות"</small></span>${CHEV}</button><button class="cell" data-act="newsall"><span class="tile" style="--c:#FF9F0A">${ICON('M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z', 17, 2)}</span><span class="grow"><span>מה חדש</span><small>מה נוסף בעדכונים האחרונים</small></span>${CHEV}</button></div>
   <p class="gh">חשבון</p><div class="group">${authUser ? `<div class="cell"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span dir="ltr" style="text-align:right">${esc(authUser.email || '')}</span><small>הנתונים מסונכרנים בכל מכשיר שתתחבר בו</small></span></div><button class="cell red" style="justify-content:center" data-act="signout">התנתקות</button>` : `<button class="cell" data-act="tologin"><span class="tile" style="--c:#0A84FF">${ICON('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6', 17, 2)}</span><span class="grow"><span>התחברות או יצירת חשבון</span><small>כרגע הנתונים שמורים רק בטלפון הזה</small></span>${CHEV}</button>`}</div>
@@ -1215,8 +1221,9 @@ function vSettings() {
   ${sw('hebrew', 'תאריכים עבריים', '#FF9F0A', 'M5 5h14v14H5zM5 10h14')}</div>
   <p class="gh">ימים ורצפים</p><div class="group"><div class="cell"><span class="tile" style="--c:#FF9F0A">${ICON('M12 3v3M12 18v3M5 12H3M21 12h-2M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 17, 2)}</span><span class="grow"><label for="dstart">היום מתחלף בשעה</label><small>סימון אחרי חצות נספר ליום הקודם</small></span><select id="dstart" class="sel" data-act="dstart">${[0, 2, 3, 4, 5, 6].map(x => `<option value="${x}" ${(s.dayStart ?? 4) === x ? 'selected' : ''}>${pad(x)}:00</option>`).join('')}</select></div>
   ${sw('grace', 'ימי חסד', '#30D158', 'M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z', 'כל 7 ימי הצלחה נותנים יום חסד אחד (עד 3) שמגן על הרצף')}
-  ${periods().map(f => { const hs = habitsList().filter(h => !h.per), k = m => hs.filter(h => perMode(f, h) === m).length, own = habitsList().filter(h => h.per && h.per === f.id).length; return `<button class="cell" data-act="peropen" data-v="${f.id || ''}"><span class="tile" style="--c:#64D2FF">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 17, 2)}</span><span class="grow"><span>${esc(f.name || 'חופשה')} · <span dir="ltr">${fmtDate(f.from)} – ${fmtDate(f.to)}</span></span><small>${[k('keep') && k('keep') + ' ממשיכים', k('lite') && k('lite') + ' בקטן', k('pause') && k('pause') + ' בהפסקה', own && own + ' רק לתקופה'].filter(Boolean).join(' · ') || 'בלי הרגלים'}</small></span>${CHEV}</button>`; }).join('')}
+  ${periods().map(f => { const hs = habitsList().filter(h => !h.per && !h.md), k = m => hs.filter(h => perMode(f, h) === m).length, own = habitsList().filter(h => h.per && h.per === f.id).length; return `<button class="cell" data-act="peropen" data-v="${f.id || ''}"><span class="tile" style="--c:#64D2FF">${ICON('M3 20h18M5 20l7-14 7 14M12 6V3', 17, 2)}</span><span class="grow"><span>${esc(f.name || 'חופשה')} · <span dir="ltr">${fmtDate(f.from)} – ${fmtDate(f.to)}</span></span><small>${[k('keep') && k('keep') + ' ממשיכים', k('lite') && k('lite') + ' בקטן', k('pause') && k('pause') + ' בהפסקה', own && own + ' רק לתקופה'].filter(Boolean).join(' · ') || 'בלי הרגלים'}</small></span>${CHEV}</button>`; }).join('')}
   <button class="cell" data-act="pernew"><span class="tile" style="--c:#64D2FF">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>חופשה או תקופה מיוחדת ${newB('per')}</span><small>טווח תאריכים עם הרגלים משלו. מה שבהפסקה לא פוגע ברצף</small></span>${CHEV}</button>
+  ${modesL().map(mCell).join('')}${mNewCell()}
   <button class="cell" data-act="manage"><span class="tile" style="--c:#BF5AF2">${ICON('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 17, 2.2)}</span><span class="grow"><span>סידור הרגלים וארכיון</span><small>${habitsList().length} פעילים${Object.values(store.habits).filter(h => h.archived).length ? ' · ' + Object.values(store.habits).filter(h => h.archived).length + ' בארכיון' : ''}</small></span>${CHEV}</button></div>
   ${calSettings(sw)}
   ${hcSettings()}
@@ -1297,7 +1304,8 @@ function aiContext() {
   try { const L = allLinks(all, D90); ctx.קשרים_סטטיסטיים_90_יום = [...L.same.slice(0, 6).map(x => `באותו יום: כש"${x.A.name}" מצליח, "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`), ...L.next.slice(0, 5).map(x => `למחרת: אחרי יום עם "${x.A.name}", "${x.B.name}" מצליח ב־${pc(x.p1)} לעומת ${pc(x.p0)}`)]; } catch (e) {}
   try { const box = document.createElement('div'); box.innerHTML = iReport(all, rangeDates()); ctx.מסקנות_המנוע = [...box.querySelectorAll('.cell.find p')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(x => x.length > 20).slice(0, 8); } catch (e) {}
   const arc = Object.values(store.habits).filter(h => h.archived).map(h => h.name); if (arc.length) ctx.הרגלים_בארכיון = arc;
-  if (periods().length) ctx.חופשות_ותקופות = periods().map(p => ({ שם: p.name || 'חופשה', מתאריך: p.from, עד: p.to, ממשיכים: habitsList().filter(h => !h.per && perMode(p, h) === 'keep').map(h => h.name), בקטן: habitsList().filter(h => !h.per && perMode(p, h) === 'lite').map(h => h.name + ' יעד ' + p.rules[h.id].t), בהפסקה: habitsList().filter(h => !h.per && perMode(p, h) === 'pause').map(h => h.name), רק_בתקופה: habitsList().filter(h => h.per === p.id).map(h => h.name) }));
+  if (periods().length) ctx.חופשות_ותקופות = periods().map(p => ({ שם: p.name || 'חופשה', מתאריך: p.from, עד: p.to, ממשיכים: habitsList().filter(h => !h.per && !h.md && perMode(p, h) === 'keep').map(h => h.name), בקטן: habitsList().filter(h => !h.per && !h.md && perMode(p, h) === 'lite').map(h => h.name + ' יעד ' + p.rules[h.id].t), בהפסקה: habitsList().filter(h => !h.per && !h.md && perMode(p, h) === 'pause').map(h => h.name), רק_בתקופה: habitsList().filter(h => h.per === p.id).map(h => h.name) }));
+  modeCtx(ctx);
   ctx.הגדרות = Object.fromEntries(Object.keys(SETK).map(k => [k, S()[k] ?? null]));
   { const T = TK(), o = T.filter(k => !k.done); if (T.length) { ctx.משימות_פתוחות = o.slice(0, 40).map(k => k.t + (taskWhen(k) ? ' (' + (k.due || '') + (k.time ? ' ' + k.time : '') + ')' : '') + (k.due && k.due < t ? ' באיחור' : '')); ctx.משימות_שבוצעו_ב7_ימים = T.filter(k => k.done && k.done > Date.now() - 7 * 864e5).map(k => k.t).slice(0, 20); } }
   if (S().cal && S().calAI !== false && CAL.evs.length) { const out = []; for (let d = addDays(t, -1); d <= addDays(t, 7); d = addDays(d, 1)) evsOn(d).forEach(e => { if (!e.allDay || evDays(e)[0] === d || d === addDays(t, -1)) out.push(`${d.slice(5)} ${evTime(e)} ${e.t}`); }); ctx.יומן_הטלפון_השבוע = out.length ? out.slice(0, 60) : 'אין אירועים'; } else ctx.יומן_הטלפון = S().cal ? 'מחובר אבל לא משותף עם דבי' : 'לא מחובר';
@@ -1359,9 +1367,13 @@ const AG_TOOLS = [
   { name: 'reorder_habits', description: 'סידור מחדש של סדר ההרגלים. order: שמות לפי הסדר החדש (מספיק את אלה שזזים, השאר נשארים אחריהם). מחכה לאישור.', parameters: OBJ({ order: { type: 'ARRAY', items: { type: 'STRING' } } }, ['order']) },
   { name: 'set_period', description: 'יצירה או עדכון של חופשה או תקופה מיוחדת: טווח תאריכים שבו ההגדרות הרגילות לא פעילות. לכל הרגל: keep (ממשיך), lite (יעד קטן יותר, עם target), pause (בהפסקה, לא נספר ולא פוגע ברצף). הרגלים שלא צוינו מקבלים את default_mode. new_habits = הרגלים שיופיעו רק בתקופה הזו. מחכה לאישור.', parameters: OBJ({ period: S_('שם תקופה קיימת לעדכון, ריק ליצירה'), name: S_('שם, למשל חופשה בצפון'), from: S_('YYYY-MM-DD'), to: S_('YYYY-MM-DD'), default_mode: S_('keep|pause, ברירת מחדל pause'), rules: { type: 'ARRAY', items: OBJ({ habit: S_(''), mode: S_('keep|lite|pause'), target: N_('יעד בתקופה, רק ל-lite') }, ['habit', 'mode']) }, new_habits: { type: 'ARRAY', items: SPEC } }) },
   { name: 'delete_period', description: 'מחיקת חופשה או תקופה. מחכה לאישור.', parameters: OBJ({ period: S_('שם התקופה') }, ['period']) },
+  { name: 'set_mode', description: 'יצירה או עדכון של מצב: סדר יום אחר שהוא מפעיל בלחיצה, למשל ירידה הביתה, טיול או משמרת. לכל הרגל: keep (ממשיך), time (בשעה אחרת, עם time HH:MM, גם התזכורת זזה), pause (בהפסקה, לא נספר ולא פוגע ברצף). הרגלים שלא צוינו ממשיכים. new_habits = הרגלים שמופיעים רק כשהמצב פעיל. return_day/return_time = מתי הוא בדרך כלל חוזר. מחכה לאישור.', parameters: OBJ({ mode: S_('שם מצב קיים לעדכון, ריק ליצירה'), name: S_('שם, למשל ירידה הביתה'), rules: { type: 'ARRAY', items: OBJ({ habit: S_(''), mode: S_('keep|time|pause'), time: S_('HH:MM, רק ל-time') }, ['habit', 'mode']) }, new_habits: { type: 'ARRAY', items: SPEC }, return_day: S_('ראשון עד שבת, או none'), return_time: S_('HH:MM') }) },
+  { name: 'start_mode', description: 'הפעלה של מצב קיים, למשל כשהוא אומר שהוא יורד הביתה. start = HH:MM אם הוא יצא או ייצא בשעה אחרת (ריק = עכשיו), start_date אם לא היום. until_date ו-until_time = מתי הוא חוזר, ריק = עד שילחץ חזרתי. מה שכבר סימן באותו יום נשאר, והרגלים שהשעה שלהם לפני ההתחלה נשארים כרגיל. מחכה לאישור.', parameters: OBJ({ mode: S_('שם המצב'), start: S_('HH:MM'), start_date: S_('YYYY-MM-DD'), until_date: S_('YYYY-MM-DD'), until_time: S_('HH:MM') }, ['mode']) },
+  { name: 'end_mode', description: 'סיום המצב הפעיל כשהוא חזר (when = HH:MM אם חזר קודם, ריק = עכשיו), או ביטול של מצב שעוד לא התחיל. מתבצע מיד.', parameters: OBJ({ when: S_('HH:MM, ריק = עכשיו') }) },
+  { name: 'delete_mode', description: 'מחיקת מצב. מחכה לאישור.', parameters: OBJ({ mode: S_('שם המצב') }, ['mode']) },
   { name: 'update_settings', description: 'שינוי הגדרה באפליקציה. key: shabbat (מצב שמירת שבת), hebrew (תאריכים עבריים), grace (ימי חסד), sound (צלילים), haptics (רטט), buddy (דבי מלווה), buddyTalk (quiet|mid|chatty), firefly (דבי ביומן), aiJournal (דבי רואה את היומן), dayStart (שעה 0-6 שבה היום מתחלף), accent (צבע הקו: #FF9F0A #FF375F #30D158 #64D2FF #BF5AF2 #FFD60A #0A84FF #FF6482). מחכה לאישור.', parameters: OBJ({ key: S_(''), value: S_('true/false, מספר או ערך') }, ['key', 'value']) },
   { name: 'remember', description: 'שמירה בזיכרון של דבר קבוע וחשוב שהוא סיפר על עצמו (לא דברים רגישים כמו בריאות או כסף), או forget כדי למחוק משהו שזכרת.', parameters: OBJ({ note: S_('משפט קצר'), forget: B_('') }, ['note']) },
-  { name: 'open_screen', description: 'כפתור בהודעה שפותח מסך: new (הוספת הרגל חדש), today, calendar, insights, settings, tree, tasks (משימות), manage (סידור הרגלים), day (עם date), habit (עריכת הרגל, עם habit), period (עם period).', parameters: OBJ({ screen: S_(''), date: S_(''), habit: S_(''), period: S_(''), label: S_('טקסט הכפתור') }, ['screen']) },
+  { name: 'open_screen', description: 'כפתור בהודעה שפותח מסך: new (הוספת הרגל חדש), today, calendar, insights, settings, tree, tasks (משימות), manage (סידור הרגלים), day (עם date), habit (עריכת הרגל, עם habit), period (עם period), modes (המצבים, כמו ירידה הביתה).', parameters: OBJ({ screen: S_(''), date: S_(''), habit: S_(''), period: S_(''), label: S_('טקסט הכפתור') }, ['screen']) },
   { name: 'get_calendar', description: 'אירועים מהיומן של הטלפון שלו בטווח תאריכים (עד 60 יום קדימה ו־90 אחורה).', parameters: OBJ({ from: S_('YYYY-MM-DD'), to: S_('YYYY-MM-DD') }, ['from', 'to']) },
   { name: 'add_calendar_event', description: 'הוספת אירוע ליומן של הטלפון שלו (מסונכרן עם יומן גוגל). מחכה לאישור.', parameters: OBJ({ title: S_(''), date: S_('YYYY-MM-DD'), start: S_('HH:MM, ריק לאירוע של כל היום'), end: S_('HH:MM'), minutes: N_('משך בדקות אם אין end'), days: N_('לאירוע של כל היום: כמה ימים, ברירת מחדל 1'), note: S_('') }, ['title', 'date']) },
   { name: 'add_task', description: 'הוספת משימה חד פעמית לרשימת המשימות שלו (לא הרגל). עם due ו-time היא תקבל תזכורת עם כפתור "בוצע". מתבצע מיד.', parameters: OBJ({ title: S_('מה צריך לעשות'), due: S_('YYYY-MM-DD, ריק = בלי תאריך'), time: S_('HH:MM'), note: S_('') }, ['title']) },
@@ -1369,7 +1381,7 @@ const AG_TOOLS = [
   { name: 'delete_task', description: 'מחיקת משימה. מחכה לאישור.', parameters: OBJ({ task: S_('שם המשימה') }, ['task']) },
   { name: 'suggest_replies', description: 'עד 3 תשובות המשך קצרות שהוא אולי ירצה ללחוץ. לקרוא פעם אחת בסוף.', parameters: OBJ({ replies: { type: 'ARRAY', items: { type: 'STRING' } } }, ['replies']) }
 ];
-const AG_CONFIRM = ['add_calendar_event', 'delete_task', 'create_habit', 'update_habit', 'archive_habit', 'delete_habit', 'reorder_habits', 'set_period', 'delete_period', 'update_settings'];
+const AG_CONFIRM = ['add_calendar_event', 'delete_task', 'create_habit', 'update_habit', 'archive_habit', 'delete_habit', 'reorder_habits', 'set_period', 'delete_period', 'set_mode', 'start_mode', 'delete_mode', 'update_settings'];
 const nameNorm = s => String(s || '').replace(/["'״׳]/g, '').replace(/\s+/g, ' ').trim();
 function hFind(x, arch) {
   if (!x) return null; const k = nameNorm(x), all = Object.values(store.habits).filter(h => (arch || !h.archived) && (!h.priv || S().aiPriv));
@@ -1440,15 +1452,16 @@ function agPrep(n, a) {
     case 'archive_habit': { const h = hFind(a.habit); if (!h) return { e: 'לא מצאתי' }; return a.restore ? { desc: `להחזיר מהארכיון את "${h.name}"`, run: () => { const c = { ...store.habits[h.id] }; delete c.archived; saveHabit(c); } } : { desc: `להעביר לארכיון את "${h.name}" (ההיסטוריה נשמרת)`, run: () => saveHabit({ ...store.habits[h.id], archived: true }) }; }
     case 'delete_habit': { const h = hFind(a.habit); if (!h) return { e: 'לא מצאתי' }; return { desc: `למחוק לגמרי את "${h.name}" וכל ההיסטוריה שלו`, warn: 1, run: () => { delHabit(h.id); Object.keys(store.days).forEach(k => { const dv = store.days[k].v || {}; let ch = 0; Object.keys(dv).forEach(x => { if (x === h.id || x.startsWith(h.id + '.') || x.startsWith(h.id + '~')) { delete dv[x]; ch = 1; } }); if (ch) saveDay(k); }); } }; }
     case 'reorder_habits': { const L = (a.order || []).map(x => hFind(x)).filter(Boolean); if (!L.length) return { e: 'לא מצאתי את ההרגלים' }; const rest = habitsList().filter(h => !L.includes(h)); return { desc: 'סדר חדש: ' + L.map(h => h.name).join(' ← '), run: () => [...L, ...rest].forEach((h, i) => saveHabit({ ...store.habits[h.id], order: (i + 1) * 10 })) }; }
+    case 'set_mode': case 'start_mode': case 'delete_mode': return modePrep(n, a);
     case 'set_period': {
       const old = a.period ? pFind(a.period) : null; if (a.period && !old) return { e: 'לא מצאתי תקופה כזו. התקופות: ' + periods().map(p => p.name).join(', ') };
       const from = dFix(a.from) || old?.from, to = dFix(a.to) || old?.to; if (!from || !to) return { e: 'צריך from ו-to בפורמט YYYY-MM-DD' };
       const p = old ? JSON.parse(JSON.stringify(old)) : { id: uid(), rules: {} }; p.name = String(a.name || p.name || 'חופשה').slice(0, 40); [p.from, p.to] = from <= to ? [from, to] : [to, from]; p.rules = p.rules || {};
-      const dm = a.default_mode === 'keep' ? 'keep' : 'pause'; if (!old || a.default_mode) habitsList().filter(h => !h.per).forEach(h => { if (!old || !p.rules[h.id] || a.default_mode) p.rules[h.id] = { m: dm }; });
+      const dm = a.default_mode === 'keep' ? 'keep' : 'pause'; if (!old || a.default_mode) habitsList().filter(h => !h.per && !h.md).forEach(h => { if (!old || !p.rules[h.id] || a.default_mode) p.rules[h.id] = { m: dm }; });
       const bad = []; (a.rules || []).forEach(r => { const h = hFind(r.habit); if (!h) return bad.push(r.habit); const m = ['keep', 'lite', 'pause'].includes(r.mode) ? r.mode : 'keep'; p.rules[h.id] = m === 'lite' ? { m, t: +r.target || Math.max(1, Math.round((+h.target || 1) / 2)) } : { m }; });
       if (bad.length) return { e: 'לא מצאתי: ' + bad.join(', ') };
       const nh = (a.new_habits || []).filter(s => s?.name).map(s => ({ ...draftClean(specToDraft(specFix(s))), per: p.id }));
-      const hs = habitsList().filter(h => !h.per), k = m => hs.filter(h => perMode(p, h) === m), lite = k('lite').map(h => `${h.name} ${p.rules[h.id].t}`);
+      const hs = habitsList().filter(h => !h.per && !h.md), k = m => hs.filter(h => perMode(p, h) === m), lite = k('lite').map(h => `${h.name} ${p.rules[h.id].t}`);
       const desc = `${old ? 'עדכון' : 'חופשה חדשה'}: "${p.name}" · ${dLbl(p.from)} עד ${dLbl(p.to)}` + `\nממשיכים: ${k('keep').map(h => h.name).join(', ') || 'אף אחד'}` + (lite.length ? `\nבקטן: ${lite.join(', ')}` : '') + `\nבהפסקה: ${k('pause').map(h => h.name).join(', ') || 'אף אחד'}` + (nh.length ? `\nרק בתקופה: ${nh.map(h => h.name).join(', ')}` : '');
       return { desc, run: () => { S().freeze = old ? periods().map(x => x.id === old.id ? p : x) : [...periods(), p]; nh.forEach(h => saveHabit(h)); saveSettings(); } };
     }
@@ -1487,6 +1500,7 @@ function agNow(n, a, M) {
     case 'timer': { const h = hFind(a.habit); if (!h || h.type !== 'timer') return { error: 'צריך הרגל מסוג טיימר' }; const d = todayS(), run = ui.timer && ui.timer.h === h.id; agSnap(M.id); if (a.action === 'stop') { if (!run) return { error: 'הטיימר לא רץ' }; const add = (Date.now() - ui.timer.start) / 1000; ui.timer = null; try { localStorage.removeItem(KEY + '-timer'); } catch (e) {} setVal(d, h.id, Math.round((+val(d, h.id) || 0) + add), true); M.done.push(`${h.name}: הטיימר נעצר`); return { ok: true, minutes: Math.round((+val(d, h.id)) / 60) }; } if (run) return { ok: true, note: 'כבר רץ' }; ui.timer = { h: h.id, d, start: Date.now() }; try { localStorage.setItem(KEY + '-timer', JSON.stringify(ui.timer)); } catch (e) {} refresh(); M.done.push(`${h.name}: הטיימר רץ`); return { ok: true }; }
     case 'remember': { const x = String(a.note || '').trim().slice(0, 160); if (!x) return { error: 'ריק' }; const N = [...(S().aiNotes || [])]; if (a.forget) { const i = N.findIndex(y => nameNorm(y).includes(nameNorm(x)) || nameNorm(x).includes(nameNorm(y))); if (i >= 0) N.splice(i, 1); } else if (!N.includes(x)) { N.push(x); M.mem++; } S().aiNotes = N.slice(-30); saveSettings(); return { ok: true }; }
     case 'get_calendar': { if (!calPlug() || !S().cal) return { error: 'היומן לא מחובר. אפשר לחבר בהגדרות, תחת יומן' }; if (S().calAI === false) return { error: 'הוא לא שיתף את היומן עם דבי (אפשר להפעיל בהגדרות)' }; const f = dFix(a.from) || todayS(), t = dFix(a.to) || addDays(f, 7), out = []; for (let d = f; d <= t && out.length < 150; d = addDays(d, 1)) evsOn(d).forEach(e => { if (!e.allDay || evDays(e)[0] === d || d === f) out.push(`${d} ${DAYN(d)} ${evTime(e)}: ${e.t}${e.loc ? ' (' + e.loc + ')' : ''}`); }); return { events: out.length ? out : ['אין אירועים בטווח הזה'] }; }
+    case 'end_mode': return modeNow(a, M);
     case 'add_task': { const t = String(a.title || '').trim(); if (!t) return { error: 'חסר title' }; const due = a.due ? dFix(a.due) : null; if (a.due && !due) return { error: 'due: YYYY-MM-DD' }; const time = hhmm2(a.time); agSnap(M.id); const k = taskAdd({ t, due: due || (time ? todayS() : null), time, note: a.note ? String(a.note).slice(0, 200) : '' }); M.done.push(`משימה חדשה: ${k.t}${taskWhen(k) ? ' (' + taskWhen(k) + ')' : ''}`); return { ok: true }; }
     case 'update_task': { const k = kFind(a.task); if (!k) return { error: 'לא מצאתי. המשימות הפתוחות: ' + TK().filter(x => !x.done).map(x => x.t).join(', ') }; agSnap(M.id); const ch = [];
       if (a.done != null) { k.done = a.done ? (k.done || Date.now()) : null; ch.push(a.done ? 'בוצעה' : 'חזרה לפתוחות'); } if (a.title) { k.t = String(a.title).slice(0, 120); ch.push('שם חדש'); }
@@ -1508,12 +1522,13 @@ function agOpen(o) {
   if (o.s === 'day') { const d = dFix(o.d) || todayS(); return openSheet('day', { date: d, tab: d > todayS() ? 'journal' : 'perf' }); }
   if (o.s === 'habit') { const h = hFind(o.h); if (h) return openEditor(h); }
   if (o.s === 'period') { const p = pFind(o.p) || periodOf(todayS()); if (p) return openSheet('period', { pid: p.id }); }
+  if (o.s === 'modes' || o.s === 'mode') { const m = mFind(o.p || o.h); return m ? openSheet('mode', { mid: m.id }) : openSheet('modes'); }
   closeSheet(); go('today');
 }
 function agSystem() {
   const days = [...Array(21)].map((_, i) => { const d = addDays(todayS(), i - 7); return d + ' ' + DAYN(d) + (holiday(d) ? ' (' + holiday(d).n + ')' : '') + (i === 7 ? ' = היום' : ''); }).join('\n');
   return aiSystem().replace(/החזירי JSON בלבד:[\s\S]*$/, '').replace(/זיכרון: אם הוא מספר[^\n]*\n/, '') + `
-את לא רק מייעצת, את יכולה גם לעשות הכל באפליקציה בעזרת הכלים: לסמן ולעדכן ערכים בכל יום, לכתוב ביומן, להפעיל טיימר, לנהל משימות חד פעמיות (add_task: דברים כמו 'להתקשר לרב', 'לקנות מתנה', שלא חוזרים כל יום, הם משימות ולא הרגלים), לקרוא את היומן של הטלפון ולהוסיף אליו אירועים, ליצור ולשנות הרגלים, לסדר, להעביר לארכיון, לקבוע חופשות ותקופות מיוחדות, לשנות הגדרות, לפתוח מסכים, ולחפש בהיסטוריה וביומן.
+את לא רק מייעצת, את יכולה גם לעשות הכל באפליקציה בעזרת הכלים: לסמן ולעדכן ערכים בכל יום, לכתוב ביומן, להפעיל טיימר, לנהל משימות חד פעמיות (add_task: דברים כמו 'להתקשר לרב', 'לקנות מתנה', שלא חוזרים כל יום, הם משימות ולא הרגלים), לקרוא את היומן של הטלפון ולהוסיף אליו אירועים, ליצור ולשנות הרגלים, לסדר, להעביר לארכיון, לקבוע חופשות ותקופות מיוחדות, לבנות ולהפעיל מצבים כמו ירידה הביתה (כשהוא אומר שהוא יוצא, start_mode, וכשהוא חזר, end_mode), לשנות הגדרות, לפתוח מסכים, ולחפש בהיסטוריה וביומן.
 כללים לפעולות:
 - כשהוא מבקש שתעשי משהו, עשי את זה בעצמך עם הכלים, ואל תסבירי לו איך לעשות את זה לבד. כשבקשה כוללת כמה דברים, קראי לכמה כלים.
 - סימונים (log_value, set_day_note, timer, add_task, update_task) מתבצעים מיד ויש לו כפתור ביטול. שינויים בהגדרות, בהרגלים ובתקופות מחכים לאישור שלו בכרטיס. אחרי שהכנת אותם, אמרי במשפט קצר מה הכנת ושצריך רק ללחוץ "לבצע". אל תגידי שזה כבר בוצע.
@@ -1735,6 +1750,7 @@ const NEWS = [
   { v: 29, k: 'ai', c: '#FFD60A', i: FLY, t: 'דבי עושה בשבילך', b: 'אפשר לבקש ממנה לסמן, לבנות ולשנות הרגלים, לקבוע חופשה ולשנות הגדרות. כל שינוי מחכה לאישור שלך.', a: 'ai', l: 'לדבר עם דבי', ai: 1 },
   { v: 30, k: 'cal', c: '#0A84FF', i: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4', t: 'חיבור ליומן של הטלפון', b: 'האירועים של היום במסך הראשי, תזכורות שלא קופצות באמצע פגישה, ודבי שמכירה את הלו"ז.', a: 'calconn', l: 'לחבר את היומן', cal: 1 },
   { v: 30, k: 'tasks', c: '#30D158', i: 'M9 11l3 3 8-8M20 12v7H4V5h11', t: 'משימות', b: 'דברים חד פעמיים, ליד ההרגלים. כותבים "להתקשר לרב מחר 18:30" ומקבלים תזכורת.', a: 'tshow', l: 'להוסיף משימה' },
+  { v: 44, k: 'mode', c: '#30D158', i: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', t: 'מצבים, כמו ירידה הביתה', b: 'סדר יום אחר שמפעילים בלחיצה כשיוצאים. לכל הרגל: ממשיך, בשעה אחרת או בהפסקה, ואפשר הרגלים רק למצב. מה שכבר סימנת באותו יום נשאר, וחוזרים בלחיצה על "חזרתי" או בשעה שקבעת.', a: 'modes', l: 'להגדיר מצב' },
   { v: 41, k: 'hc', c: '#FF375F', i: 'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 11c0 5.5-7 10-7 10zM8 12h2l1.5-2.5L13 14l1.5-2H16', t: 'צעדים ושינה נכנסים לבד', b: 'חיבור ל־Health Connect: הצעדים, שעת הקימה, שעת השינה וכמה ישנת נכנסים לבד להרגלים שבחרת. בהגדרות, תחת בריאות.', a: 'tabset', l: 'לחבר', native: 10 },
   { v: 38, k: 'priv', c: '#0A84FF', i: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', t: 'פרטיות, נעילה והרגלי הימנעות', b: 'נעילת האפליקציה בקוד או בטביעת אצבע. הרגל פרטי עם שם אחר, או מוסתר בכספת. ובהרגלים של להפסיק משהו: זמן נקי, יעדים, כפתור "קשה לי עכשיו" ותיעוד עדין של מעידות.', a: 'tabset', l: 'להגדרות' },
   { v: 37, k: 'pair', c: '#BF5AF2', i: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2 .6 3.3 2.4 3.5 5.2', t: 'עושים הרגל ביחד', b: 'חברותא או חבר: בעריכת הרגל לוחצים "לעשות את זה עם חבר" ושולחים לו קוד. רואים מי סימן היום, רצף משותף, ושולחים עידוד. החבר רואה רק את ההרגל הזה.', a: 'tabset', l: 'הבנתי' },
@@ -1759,7 +1775,7 @@ function maybeNews() {
 }
 /* + menu */
 function sPlus() {
-  const it = [['new', 'הרגל חדש', 'משהו שחוזר: כל יום או כמה פעמים בשבוע', '#FF9F0A', 'M12 5v14M5 12h14'], ['tshow', 'משימה', 'משהו חד פעמי, עם תאריך ותזכורת אם רוצים', '#30D158', 'M9 11l3 3 8-8M20 12v7H4V5h11'], ['pernew', 'חופשה או תקופה', 'ימים שבהם הסדר משתנה, בלי לשבור רצף', '#64D2FF', 'M3 20h18M5 20l7-14 7 14M12 6V3'], ...(S().ai ? [['ai', 'לבקש מדבי', 'לכתוב מה צריך, והיא תעשה', '#FFD60A', FLY]] : []), ['join', 'להצטרף לחבר', 'יש לך קוד הזמנה? עושים הרגל ביחד', '#BF5AF2', HICONS.people[0]]];
+  const it = [['new', 'הרגל חדש', 'משהו שחוזר: כל יום או כמה פעמים בשבוע', '#FF9F0A', 'M12 5v14M5 12h14'], ['tshow', 'משימה', 'משהו חד פעמי, עם תאריך ותזכורת אם רוצים', '#30D158', 'M9 11l3 3 8-8M20 12v7H4V5h11'], ['pernew', 'חופשה או תקופה', 'ימים שבהם הסדר משתנה, בלי לשבור רצף', '#64D2FF', 'M3 20h18M5 20l7-14 7 14M12 6V3'], ['modes', 'מצב, כמו ירידה הביתה', 'סדר יום אחר שמפעילים בלחיצה כשיוצאים', '#30D158', 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6'], ...(S().ai ? [['ai', 'לבקש מדבי', 'לכתוב מה צריך, והיא תעשה', '#FFD60A', FLY]] : []), ['join', 'להצטרף לחבר', 'יש לך קוד הזמנה? עושים הרגל ביחד', '#BF5AF2', HICONS.people[0]]];
   return `<div class="snav"><span></span><h2>מה להוסיף?</h2><button class="link e" data-act="close">ביטול</button></div><div class="group">${it.map(([a, t, s, c, i]) => `<button class="cell" data-act="plusgo" data-v="${a}" style="--c:${c}"><span class="tile${i === FLY ? ' tlogo' : ''}">${i === FLY ? BUD_SVG : ICON(i, 17, 2.2)}</span><span class="grow"><span>${t}</span><small>${s}</small></span>${CHEV}</button>`).join('')}</div>`;
 }
 /* guide */
@@ -1768,7 +1784,7 @@ const GUIDE = [
   ['ביום יום', [['מסמנים ממסך הנעילה', 'בתזכורת יש "✓ עשיתי", "+1" או "▶ להתחיל" לטיימר. לא צריך לפתוח את הטלפון.', null], ['שכחת לסמן אתמול?', 'בלוח השנה לוחצים על כל יום ומסמנים בדיעבד.', 'tabcal', 'ללוח השנה'], ['יומן ומצב רוח', 'משפט קצר בערב ומצב הרוח של היום. דבי לומדת מזה, אם תרצה.', 'journal', 'לכתוב היום'], ['ימי חסד', 'כל 7 ימי הצלחה נותנים יום חסד שמגן על הרצף.', 'tabset', 'להגדרות']]],
   ['פרטיות', [['נעילת האפליקציה', 'קוד של 4 עד 6 ספרות, או טביעת אצבע. אפשר גם להסתיר את התוכן ממסך האפליקציות האחרונות.', 'tabset', 'להגדרות'], ['הרגל פרטי', 'בעריכת הרגל: "הרגל פרטי". מופיע בשם אחר, או רק בכספת. השם האמיתי לא יוצא מהטלפון.', 'manage', 'לבחור הרגל'], ['להפסיק משהו', 'זמן נקי בימים ושעות, היעד הבא, "קשה לי עכשיו" עם נשימה ותזכורת למה זה חשוב לך, ותיעוד של מעידות שעוזר להבין מה מוביל אליהן.', null]]],
   ['ביחד', [['הרגל משותף עם חבר', 'בעריכת הרגל: "לעשות את זה עם חבר". שולחים קוד, ורואים מי סימן היום, רצף משותף ועידודים. צריך חשבון.', 'new', 'לבחור הרגל'], ['להצטרף לחבר', 'קיבלת קוד? בפלוס שבמסך הראשי: "להצטרף לחבר".', 'join', 'להצטרף']]],
-  ['חופשות, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
+  ['חופשות, מצבים, שבת ומשימות', [['חופשה או תקופה מיוחדת', 'לכל הרגל: ממשיך, בקטן או בהפסקה. אפשר גם הרגלים רק לחופשה.', 'pernew', 'להגדיר'], ['מצבים, כמו ירידה הביתה', 'מפעילים בלחיצה כשיוצאים, וחוזרים ב"חזרתי" או בשעה שקבעת. לכל הרגל: ממשיך, בשעה אחרת או בהפסקה. מה שכבר סימנת באותו יום נשאר.', 'modes', 'להגדיר'], ['שבת וחגים', 'במצב שמירת שבת, שבת וחגים לא נספרים והרצף נשמר. אפשר לראות זמני כניסה ויציאה.', 'tabset', 'להגדרות'], ['משימות', 'דברים חד פעמיים ליד ההרגלים. "מחר 17:00" בטקסט נותן תאריך ותזכורת.', 'tshow', 'להוסיף']]],
   ['בריאות', [['צעדים ושינה מ־Health Connect', 'הצעדים, שעת הקימה, שעת השינה ומשך השינה נכנסים לבד להרגלים שבחרת. מה שסימנת בעצמך לא משתנה.', 'tabset', 'להגדרות']]],
   ['יומן הטלפון', [['חיבור ליומן', 'בלי התחברות לגוגל. האירועים נשארים בטלפון.', 'calconn', 'לחבר'], ['תזכורות חכמות', 'תזכורת שנופלת באמצע פגישה זזה לסוף שלה.', null], ['זיהוי חופשות', 'טיול או מילואים ביומן? מופיעה הצעה להפעיל חופשה.', null]]],
   ['דבי', [['לבקש ממנה לעשות דברים', 'לסמן, לבנות ולשנות הרגלים, משימות, חופשות, הגדרות, וגם אירועים ביומן. כל שינוי מחכה לאישור.', 'ai', 'לדבר איתה'], ['ניתוח עומק', 'דבי קוראת את כל הנתונים ומסבירה מה עובד, מה תוקע ומה לנסות השבוע.', 'aian', 'לנתח'], ['דבי מלווה', 'הגחלילית הקטנה בפינה. לחיצה פותחת את דבי, לחיצה ארוכה פותחת תפריט.', 'tabset', 'להגדרות']]],
@@ -1781,12 +1797,12 @@ function sGuide() {
   <button class="btn ghost" style="margin-top:16px" data-act="guidego" data-v="tour">לראות שוב את ההדרכה הראשונה</button>`;
 }
 function goFeature(a) {
-  markUsed('nb-' + ({ pernew: 'per', calconn: 'cal', guide: 'guide', tshow: 'tasks' }[a] || a));
+  markUsed('nb-' + ({ pernew: 'per', calconn: 'cal', guide: 'guide', tshow: 'tasks', modes: 'mode' }[a] || a));
   const C = () => { if (ui.sheet) closeSheet(); };
   switch (a) {
     case 'new': C(); return openEditor();
     case 'tshow': C(); markUsed('tasks'); if (ui.tab !== 'today') go('today'); ui.tshow = true; render(); return setTimeout(() => { let i = document.getElementById('tnew'); if (!i) { openSheet('tasks'); i = document.getElementById('tnew'); } if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 120);
-    case 'pernew': { C(); const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+    case 'pernew': { C(); const t = todayS(), rules = {}; habitsList().filter(h => !h.per && !h.md).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
     case 'ai': C(); markUsed('ai'); openSheet('ai'); return aiScroll();
     case 'aian': C(); ui.itab = 'ai'; go('insights'); return aiAnalyze();
     case 'calconn': C(); go('settings'); return calConnect();
@@ -1800,6 +1816,7 @@ function goFeature(a) {
     case 'tabcal': C(); return go('calendar');
     case 'tabins': C(); return go('insights');
     case 'tabset': C(); return go('settings');
+    case 'modes': C(); return modesL().length ? openSheet('modes') : mNew();
   }
 }
 /* contextual tips, at most one a day */
@@ -2166,7 +2183,7 @@ function dataMap() {
   const box = (c, ic, t, items) => `<div class="group dmap" style="--c:${c}"><div class="cell" style="align-items:flex-start;gap:12px"><span class="tile">${ICON(ic, 17, 2)}</span><span class="grow"><span style="font-weight:600">${t}</span><small style="line-height:1.6;margin-top:3px">${items}</small></span></div></div>`;
   return `<p class="gh">לאן המידע שלך הולך</p>
   ${box('#30D158', 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 'נשאר רק בטלפון', 'השמות האמיתיים של הרגלים פרטיים ו"למה זה חשוב" שלהם · קוד הנעילה · האירועים מהיומן של הטלפון · נתוני Health Connect (חוץ מהערכים שנכנסו להרגלים) · הגיבויים האוטומטיים')}
-  ${box('#0A84FF', 'M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.4 1.6A4 4 0 0 1 17 18z', authUser ? 'נשמר בחשבון שלך (Firebase)' : 'נשמר בחשבון, רק אם תתחבר', `${authUser ? '' : 'כרגע אתה בלי חשבון, אז שום דבר לא יוצא מהטלפון. אם תתחבר: '}ההרגלים, הסימונים (גם אלה שהגיעו מ־Health Connect), מצב הרוח, היומן האישי, המשימות, החופשות וההגדרות. כך זה לא הולך לאיבוד ועובד בכל טלפון. הרגל פרטי נשמר שם רק בשם האחר. מי שמנהל את Firebase של האפליקציה יכול טכנית לראות את המידע הזה.`)}
+  ${box('#0A84FF', 'M7 18a5 5 0 0 1-.6-10 6 6 0 0 1 11.4 1.6A4 4 0 0 1 17 18z', authUser ? 'נשמר בחשבון שלך (Firebase)' : 'נשמר בחשבון, רק אם תתחבר', `${authUser ? '' : 'כרגע אתה בלי חשבון, אז שום דבר לא יוצא מהטלפון. אם תתחבר: '}ההרגלים, הסימונים (גם אלה שהגיעו מ־Health Connect), מצב הרוח, היומן האישי, המשימות, החופשות, המצבים וההגדרות. כך זה לא הולך לאיבוד ועובד בכל טלפון. הרגל פרטי נשמר שם רק בשם האחר. מי שמנהל את Firebase של האפליקציה יכול טכנית לראות את המידע הזה.`)}
   ${S().ai ? box('#FFD60A', 'M12 3v3M12 18v3M3 12h3M18 12h3M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'נשלח לדבי (Gemini של Google)', `רק כשאתה כותב לה או לוחץ על ניתוח: מה שכתבת, ההרגלים הרגילים ו־30 הימים האחרונים שלהם, מצב רוח, משימות וחופשות${S().cal && S().calAI !== false ? ', האירועים של השבוע מהיומן' : ''}${S().aiJournal ? ', היומן האישי' : ''}. ${S().aiJournal ? '' : 'היומן האישי לא נשלח. '}הרגלים פרטיים לא נשלחים${S().aiPriv ? ', חוץ מהשם האחר והמספרים' : ''}. Google יכולה לשמור את השיחות ולהשתמש בהן לשיפור המוצרים שלה.`) : ''}
   ${box('#BF5AF2', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.5 3.3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5', 'החברים רואים', 'רק בהרגל שעשית איתם ביחד: השם שלך, שם ההרגל, אם סימנת ב־3 השבועות האחרונים, והעידודים. שום דבר אחר.')}`;
 }
@@ -2229,6 +2246,184 @@ function hcSettings() {
   ${HCK.map(([k, l, types]) => `<div class="cell"><span class="grow">${l}</span>${opt(k, types)}</div>`).join('')}
   <div class="cell small" style="line-height:1.5;color:var(--l2)">הערכים נכנסים לבד לימים שעוד לא סימנת. מה שסימנת בעצמך לא משתנה. צעדים מגיעים מהטלפון או מאפליקציה כמו Samsung Health, ושינה בדרך כלל רק משעון חכם או מאפליקציית שינה.</div></div>`;
 }
+
+/* ===== Modes: a different routine, like "ירידה הביתה", started with a press ===== */
+var M_HOME = 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', M_PLAY = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+function modesL() { return (S().modes || []).filter(m => !m.del); }
+function mById(id) { return (S().modes || []).find(m => m.id === id); }
+function mFind(x) { if (!x) return null; const k = nameNorm(x), L = modesL(); return L.find(m => m.id === x || nameNorm(m.name) === k) || L.find(m => k && (nameNorm(m.name).includes(k) || k.includes(nameNorm(m.name)))) || null; }
+function mRuns() { return S().mrun || []; }
+function mFin(r) { return r.to != null ? r.to : r.plan != null ? r.plan : 9e15; }
+function mRule(m, h) { return ((m && m.rules) || {})[h.id] || { m: 'keep' }; }
+function mActive() { const n = Date.now(); return mRuns().find(r => r.from <= n && n < mFin(r) && mById(r.mid)) || null; }
+function mUpcoming() { const n = Date.now(); return mRuns().filter(r => r.from > n && mById(r.mid)).sort((a, b) => a.from - b.from)[0] || null; }
+function dayMs(d) { const x = parse(d); x.setHours(S().dayStart ?? 4, 0, 0, 0); return x.getTime(); }
+function atMs(d, t) { const x = parse(d), [a, b] = String(t).split(':').map(Number); x.setHours(a || 0, b || 0, 0, 0); return x.getTime(); }
+var MDC = new Map(), MUT = new Map(), MDK = -1;
+function mdClr() { if (MDK !== runKey) { MDC.clear(); MUT.clear(); MDK = runKey; } }
+function runsOn(d) { mdClr(); let v = MDC.get(d); if (v) return v; const rs = mRuns(); v = []; if (rs.length) { const s = dayMs(d), e = dayMs(addDays(d, 1)); v = rs.filter(r => r.from < e && mFin(r) > s && mById(r.mid)); } MDC.set(d, v); return v; }
+function tMin(t) { const [a, b] = String(t).split(':').map(Number); let m = a * 60 + (b || 0); if (m < (S().dayStart ?? 4) * 60) m += 1440; return m; }
+/* when in the day a habit usually happens: its reminder, else when it is usually marked, else its part of the day */
+function hMinReg(h) { if (h.remind) return tMin(h.remind); mdClr(); if (!MUT.has(h.id)) MUT.set(h.id, usualTime(h)); const u = MUT.get(h.id); return u ? u.m : ({ morning: 480, noon: 780, evening: 1200 }[h.part] ?? 720); }
+function hAt(h, d) { const x = parse(d); x.setHours(0, hMinReg(h), 0, 0); return x.getTime(); }
+/* the run that covers this habit on this day: a whole day, or the habit's own time on a day the mode starts or ends */
+function modeHit(h, d) { const rs = runsOn(d); if (!rs.length) return null; const s = dayMs(d), e = dayMs(addDays(d, 1)), f = rs.find(r => r.from <= s && mFin(r) >= e); if (f) return f; if (h.md && !h.remind && (h.part || 'any') === 'any') { const noon = atMs(d, '12:00'); return rs.find(r => r.from >= s || mFin(r) >= noon) || null; } const T = hAt(h, d); return rs.find(r => r.from <= T && T < mFin(r)) || null; }
+/* what was already marked that day always stays */
+function inMode(h, d) { const r = mRuns().length ? modeHit(h, d) : null; if (h.md) return (!!r && r.mid === h.md) || marked1(h, d); if (!r) return true; return mRule(mById(r.mid), h).m !== 'pause' || marked1(h, d); }
+function partOfMin(m) { return m >= 240 && m < 660 ? 'morning' : m >= 660 && m < 1020 ? 'noon' : 'evening'; }
+function mEff(x, h, d) { if (h.md || !mRuns().length) return x; const r = modeHit(h, d); if (!r) return x; const ru = mRule(mById(r.mid), h); if (ru.m !== 'time' || !hhmm2(ru.t)) return x; return { ...x, remind: (ru.r ?? !!h.remind) ? ru.t : '', part: partOfMin(tMin(ru.t)), _mt: ru.t }; }
+function hPart(h, d) { return (d ? effH(h, d) : h).part || 'any'; }
+function mSum(m) { const hs = habitsList().filter(h => !h.per && !h.md), k = x => hs.filter(h => mRule(m, h).m === x).length, own = habitsList().filter(h => h.md === m.id).length; return [k('pause') && k('pause') + ' בהפסקה', k('time') && k('time') + ' בשעה אחרת', own && own + ' רק במצב'].filter(Boolean).join(' · ') || 'הכל ממשיך כרגיל'; }
+function whenTxt(ms) { const x = new Date(ms), d = ymd(x), dd = Math.round((parse(d) - parse(ymd(new Date()))) / 864e5); return (dd === 0 ? 'היום' : dd === 1 ? 'מחר' : dd === -1 ? 'אתמול' : Math.abs(dd) < 7 ? 'יום ' + WD[x.getDay()] : fmtDate(d)) + ' ב־' + hm(ms); }
+function fromTxt(ms) { return 'מ' + whenTxt(ms).replace(/^(\d)/, '־$1'); }
+function mStart(m, from, plan, rid) {
+  let rs = mRuns().filter(r => r.id !== rid);
+  rs = rs.filter(r => r.from < from).map(r => mFin(r) > from ? { ...r, to: from, plan: null } : r);
+  rs.push({ id: rid || uid(), mid: m.id, from, to: null, plan: plan ?? null });
+  S().mrun = rs.slice(-300); m.lastEn = plan ? 'plan' : 'open'; if (plan) { m.rwd = new Date(plan).getDay(); m.rt = hm(plan); }
+  saveSettings(); scheduleReminders(); scheduleWidget();
+}
+function mStop(rid, at) { const n = Date.now(), t = Math.min(at || n, n); S().mrun = mRuns().map(r => r.id !== rid ? r : r.from > n ? null : { ...r, to: Math.max(r.from, Math.min(t, mFin(r))) }).filter(Boolean); saveSettings(); scheduleReminders(); scheduleWidget(); }
+function mNew() { const m = { id: uid(), name: modesL().length ? 'מצב חדש' : 'ירידה הביתה', rules: {}, rwd: null, rt: '08:00' }; S().modes = [...(S().modes || []), m]; saveSettings(); markUsed('nb-mode'); return openSheet('mode', { mid: m.id }); }
+/* the habits that stay on the regular routine on the day the mode starts */
+function mStays(m, from) {
+  const d0 = ymd(new Date(from - (S().dayStart ?? 4) * 36e5)), reg = h => d0 >= (h.created || '2000-01-01') && inPer(h, d0) && h.days[S().shabbat && holiday(d0)?.yt ? 6 : wday(d0)];
+  return { d0, list: habitsList().filter(h => !h.per && !h.md && mRule(m, h).m !== 'keep' && reg(h) && (marked1(h, d0) || hAt(h, d0) < from)) };
+}
+/* home: active mode with "חזרתי", an upcoming one, or one-tap start buttons */
+function modeBar() {
+  const r = mActive(), u = !r && mUpcoming();
+  if (r) { const m = mById(r.mid); return `<div class="perbar mbar"><button class="mtx" data-act="moderun" data-v="${r.id}">${ICON(M_HOME, 18, 2)}<span class="grow"><b>${esc(m.name)}</b> · ${r.plan ? 'עד ' + whenTxt(r.plan) : fromTxt(r.from)}<small>${mSum(m)}${r.plan ? '' : ' · פעיל עד שלוחצים "חזרתי"'}</small></span></button><button class="pill mback" data-act="modeend" data-v="${r.id}">חזרתי</button></div>`; }
+  if (u) { const m = mById(u.mid); return `<div class="perbar mbar"><button class="mtx" data-act="moderun" data-v="${u.id}">${ICON(M_HOME, 18, 2)}<span class="grow"><b>${esc(m.name)}</b> · מתחיל ${whenTxt(u.from)}<small>${mSum(m)}</small></span></button><button class="pill" data-act="modeend" data-v="${u.id}">ביטול</button></div>`; }
+  const L = modesL(); if (!L.length || S().homeModes === false) return '';
+  return `<div class="mchips" role="group" aria-label="מצבים">${L.map(m => `<button class="pill" data-act="modego" data-v="${m.id}">${M_PLAY}${esc(m.name)}</button>`).join('')}</div>`;
+}
+function mCell(m) { const ar = mActive(), up = mUpcoming(), on = ar?.mid === m.id, soon = !on && up?.mid === m.id; return `<div class="cell"><span class="tile" style="--c:#30D158">${ICON(M_HOME, 17, 2)}</span><button class="grow mtx" data-act="modeopen" data-v="${m.id}"><span>${esc(m.name)}</span><small>${on ? 'פעיל עכשיו · ' : soon ? 'מתחיל ' + whenTxt(up.from) + ' · ' : ''}${mSum(m)}</small></button>${on ? `<button class="pill mback" data-act="modeend" data-v="${ar.id}">חזרתי</button>` : `<button class="pill" data-act="modego" data-v="${m.id}">${M_PLAY}להפעיל</button>`}</div>`; }
+function mNewCell() { return `<button class="cell" data-act="modenew"><span class="tile" style="--c:#30D158">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>${modesL().length ? 'מצב חדש' : 'מצב, כמו ירידה הביתה'} ${newB('mode')}</span><small>סדר יום אחר שמפעילים בלחיצה כשיוצאים, וחוזרים ב"חזרתי"</small></span>${CHEV}</button>`; }
+function sModes() {
+  return `<div class="snav"><span></span><h2>מצבים</h2><button class="link e" data-act="close">סגירה</button></div>
+  <p class="small" style="margin:6px 6px 12px">סדר יום אחר שמפעילים בלחיצה, למשל כשיורדים הביתה. בכל מצב בוחרים מה ממשיך, מה בשעה אחרת ומה בהפסקה.</p>
+  <div class="group">${modesL().map(mCell).join('')}${mNewCell()}</div>`;
+}
+function mCur() { return mById(ui.sheet?.mid); }
+function modeRead() {
+  const m = mCur(); if (!m) return; const g = id => document.getElementById(id);
+  if (g('md-name')) m.name = g('md-name').value.trim().slice(0, 40) || 'מצב';
+  document.querySelectorAll('[data-mdt]').forEach(el => { const r = (m.rules = m.rules || {})[el.dataset.mdt]; if (r && hhmm2(el.value)) r.t = hhmm2(el.value); });
+  if (g('md-rwd')) { const w = g('md-rwd').value; m.rwd = w === '' ? null : +w; }
+  if (g('md-rt') && hhmm2(g('md-rt').value)) m.rt = hhmm2(g('md-rt').value);
+}
+function sMode() {
+  const m = mCur(); if (!m) return '<div class="snav"><span></span><h2>מצב</h2><button class="link e" data-act="close">סגירה</button></div>';
+  const hs = sortDay(habitsList().filter(h => !h.per && !h.md)), own = habitsList().filter(h => h.md === m.id), ar = mActive(), on = ar && ar.mid === m.id;
+  const row = h => { const r = mRule(m, h), u = minTxt(hMinReg(h)), rem = r.r ?? !!h.remind;
+    return `<div class="prow" style="--c:${colorOf(h)}"><div class="top"><i class="mic">${hIconSvg(h, 15, 2.2)}</i><span class="grow">${esc(pname(h))}</span>${h.remind ? `<span class="small n">${esc(h.remind)}</span>` : ''}</div><div class="seg">${[['keep', 'ממשיך'], ['time', 'שעה אחרת'], ['pause', 'בהפסקה']].map(([k, l]) => `<button data-act="mdrule" data-h="${h.id}" data-v="${k}" aria-pressed="${r.m === k}">${l}</button>`).join('')}</div>${r.m === 'time' ? `<div class="lt mtm"><label>בשעה <input type="time" class="tin n" data-mdt="${h.id}" value="${esc(r.t || u)}" aria-label="השעה במצב של ${esc(pname(h))}"></label><span class="grow"></span><span>תזכורת</span><button class="sw" role="switch" aria-checked="${rem}" data-act="mdrem" data-v="${h.id}" aria-label="תזכורת בשעה הזו"></button></div>` : ''}</div>`; };
+  const wds = `<option value="" ${m.rwd == null ? 'selected' : ''}>לא קבוע</option>` + WD.map((w, i) => `<option value="${i}" ${m.rwd === i ? 'selected' : ''}>יום ${w}</option>`).join('');
+  return `<div class="snav"><button class="link red" data-act="mddel">מחיקה</button><h2>${esc(m.name || 'מצב')}</h2><button class="link e" data-act="mddone">סיום</button></div>
+  <p class="small" style="margin:6px 6px 12px">מפעילים בלחיצה כשיוצאים, וחוזרים בלחיצה על "חזרתי" או בשעה שקובעים מראש. מה שכבר סימנת באותו יום נשאר, והרגלים שהשעה שלהם לפני שהמצב התחיל נשארים באותו יום כרגיל. מה שבהפסקה לא נספר ולא פוגע ברצף.</p>
+  <div class="group"><div class="cell"><label class="grow" for="md-name">שם</label><input id="md-name" class="inp" style="max-width:190px" value="${esc(m.name || '')}" placeholder="ירידה הביתה, טיול, משמרת…"></div>
+  <div class="cell" style="flex-direction:column;align-items:stretch;gap:8px"><span><label for="md-rwd">בדרך כלל חוזר</label><small style="display:block;color:var(--l2);font-size:13px">ממלא מראש את החזרה כשמפעילים</small></span><div style="display:flex;gap:8px;align-items:center"><select id="md-rwd" class="sel" style="flex:1" data-mg="1">${wds}</select>${m.rwd != null ? `<input id="md-rt" type="time" class="tin n" style="width:120px" value="${esc(m.rt || '08:00')}" aria-label="שעת החזרה">` : ''}</div></div></div>
+  <p class="gh">ההרגלים הרגילים במצב הזה</p><div class="group">${hs.map(row).join('') || '<div class="cell small">אין הרגלים</div>'}</div>
+  <p class="small" style="margin:6px 16px 0">"שעה אחרת" משנה את השעה של ההרגל ושל התזכורת שלו, רק כשהמצב פעיל.</p>
+  <p class="gh">הרגלים רק למצב הזה</p><div class="group">${own.map(h => `<button class="cell" data-act="mdedith" data-v="${h.id}" style="--c:${colorOf(h)}"><i class="mic">${hIconSvg(h, 15, 2.2)}</i><span class="grow">${esc(pname(h))}</span>${CHEV}</button>`).join('')}<button class="cell" data-act="mdhabit"><span class="tile" style="--c:#30D158">${ICON('M12 5v14M5 12h14', 17, 2.4)}</span><span class="grow"><span>הרגל חדש למצב</span><small>מופיע רק כשהמצב פעיל, למשל לעזור בבית</small></span></button></div>
+  <div style="margin-top:18px"><button class="btn" data-act="${on ? 'modeend' : 'modego'}" data-v="${on ? ar.id : m.id}">${on ? 'חזרתי, לסיים את המצב' : 'להפעיל'}</button></div>`;
+}
+/* start sheet: when it starts, when it ends, and what will change */
+function mgInit(mid, rid) {
+  const m = mById(mid), r = rid ? mRuns().find(x => x.id === rid) : null, n = Date.now(), s = { mid, rid: r ? r.id : null, st: r ? 'at' : 'now', sd: ymd(new Date(r ? r.from : n)), stt: hm(r ? r.from : n) };
+  let plan = r ? r.plan : null;
+  if (!r && m.rwd != null && m.lastEn !== 'open') { const [a, c] = (m.rt || '08:00').split(':').map(Number); for (let k = 0; k <= 7; k++) { const b = new Date(n), x = new Date(b.getFullYear(), b.getMonth(), b.getDate() + k, a, c); if (x.getDay() === m.rwd && x.getTime() > n + 36e5) { plan = x.getTime(); break; } } }
+  const p0 = plan || (() => { const x = new Date(n + 2 * 864e5); x.setHours(8, 0, 0, 0); return x.getTime(); })();
+  return { ...s, en: plan ? 'plan' : 'open', ed: ymd(new Date(p0)), ett: hm(p0) };
+}
+function mgRead() { const s = ui.sheet, g = id => document.getElementById(id)?.value; if (!s || s.kind !== 'modego') return; if (g('mg-sd')) s.sd = g('mg-sd'); if (hhmm2(g('mg-st'))) s.stt = hhmm2(g('mg-st')); if (g('mg-ed')) s.ed = g('mg-ed'); if (hhmm2(g('mg-et'))) s.ett = hhmm2(g('mg-et')); }
+function mgCalc() { const s = ui.sheet, from = s.st === 'now' ? Date.now() : atMs(s.sd, s.stt), plan = s.en === 'plan' ? atMs(s.ed, s.ett) : null; return { from, plan, err: plan != null && plan <= from + 5 * 60e3 ? 'החזרה צריכה להיות אחרי ההתחלה' : '' }; }
+function mgPreview(m, from, plan) {
+  const hs = habitsList().filter(h => !h.per && !h.md), k = x => hs.filter(h => mRule(m, h).m === x), own = habitsList().filter(h => h.md === m.id), st = mStays(m, from), today = st.d0 === todayS(), L = [];
+  if (k('pause').length) L.push(`<b>בהפסקה:</b> ${k('pause').map(h => esc(pname(h))).join(', ')}`);
+  if (k('time').length) L.push(`<b>בשעה אחרת:</b> ${k('time').map(h => esc(pname(h)) + ' <span class="n">' + esc(mRule(m, h).t || minTxt(hMinReg(h))) + '</span>').join(', ')}`);
+  if (own.length) L.push(`<b>רק במצב:</b> ${own.map(h => esc(pname(h))).join(', ')}`);
+  L.push(k('pause').length || k('time').length || own.length ? 'כל השאר ממשיך כרגיל' : 'כל ההרגלים ממשיכים כרגיל');
+  return `<div class="group mprev"><div class="cell"><div><p>${ui.sheet.st === 'now' && !ui.sheet.rid ? 'מעכשיו' : 'החל ' + fromTxt(from)}:</p>${L.map(x => `<p class="small">${x}</p>`).join('')}</div></div>
+  <div class="cell"><p class="small">${st.list.length ? `${today ? 'היום' : 'באותו יום'} נשארים לפי הסדר הרגיל: ${st.list.map(h => esc(pname(h)) + (marked1(h, st.d0) ? ' (כבר סימנת)' : h.remind || usualTime(h) ? ' (' + minTxt(hMinReg(h)) + ')' : '')).join(', ')}. ` : ''}מה שכבר סימנת ${today ? 'היום' : 'באותו יום'} נשאר.</p></div>
+  <div class="cell"><p class="small">${plan ? `${whenTxt(plan)} חוזרים לבד לסדר הרגיל. אפשר גם ללחוץ "חזרתי" קודם.` : 'המצב פעיל עד שלוחצים "חזרתי" במסך הראשי.'}</p></div></div>`;
+}
+function sModeGo() {
+  const s = ui.sheet, m = mById(s.mid); if (!m) return '<div class="snav"><span></span><h2>מצב</h2><button class="link e" data-act="close">סגירה</button></div>';
+  const r = s.rid ? mRuns().find(x => x.id === s.rid) : null, c = mgCalc(), n = Date.now();
+  const seg = (k, o) => `<div class="seg" style="width:100%">${o.map(([v, l]) => `<button data-act="mgset" data-h="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${l}</button>`).join('')}</div>`;
+  const dt = (a, b, l) => `<div class="cell"><div class="dates" style="margin:0;width:100%"><input type="date" id="${a}" data-mg="1" value="${s[a === 'mg-sd' ? 'sd' : 'ed']}" aria-label="${l}: תאריך"><input type="time" id="${b}" data-mg="1" value="${s[b === 'mg-st' ? 'stt' : 'ett']}" aria-label="${l}: שעה"></div></div>`;
+  return `<div class="snav"><button class="link" data-act="close">ביטול</button><h2>${esc(m.name)}</h2><button class="link e" data-act="modeopen" data-v="${m.id}">עריכה</button></div>
+  <p class="gh">${r ? 'מתי התחיל' : 'מתי מתחיל'}</p><div class="group">${r ? '' : `<div class="cell">${seg('st', [['now', 'עכשיו'], ['at', 'בשעה אחרת']])}</div>`}${s.st === 'at' ? dt('mg-sd', 'mg-st', 'התחלה') : ''}</div>
+  ${s.st === 'at' && !r ? '<p class="small" style="margin:6px 16px 0">אפשר גם שעה שכבר עברה, אם שכחת ללחוץ כשיצאת.</p>' : ''}
+  <p class="gh">מתי חוזרים</p><div class="group"><div class="cell">${seg('en', [['open', 'כשאלחץ "חזרתי"'], ['plan', 'ביום ובשעה']])}</div>${s.en === 'plan' ? dt('mg-ed', 'mg-et', 'חזרה') : ''}</div>
+  <p class="gh">מה משתנה</p>${mgPreview(m, c.from, c.plan)}
+  ${c.err ? `<p class="small red" style="margin:8px 6px">${c.err}</p>` : ''}
+  <div style="margin-top:16px"><button class="btn" data-act="mgo">${r ? 'שמירה' : c.from > n + 60e3 ? 'להפעיל ' + whenTxt(c.from) : 'להפעיל'}</button></div>
+  ${r ? `<div class="group" style="margin-top:16px">${r.from <= n ? `<button class="cell" data-act="modeend" data-v="${r.id}"><span class="grow">חזרתי, לסיים עכשיו</span></button>` : ''}<button class="cell" data-act="mgdel" data-v="${r.id}"><span class="grow red">${r.from <= n ? 'ביטול המצב, כאילו לא הופעל' : 'ביטול'}</span></button></div>` : ''}`;
+}
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.mg) return; const k = ui.sheet?.kind; if (k === 'modego') mgRead(); else if (k === 'mode') { modeRead(); saveSettings(); } renderSheet(); });
+async function modeAct(a, v, hid) {
+  switch (a) {
+    case 'modes': return openSheet('modes');
+    case 'modenew': if (ui.sheet?.kind === 'mode') { modeRead(); saveSettings(); } return mNew();
+    case 'modeopen': if (ui.sheet?.kind === 'mode') { modeRead(); saveSettings(); } return openSheet('mode', { mid: v });
+    case 'modego': { if (ui.sheet?.kind === 'mode') { modeRead(); saveSettings(); } if (!mById(v)) return; markUsed('nb-mode'); return openSheet('modego', mgInit(v)); }
+    case 'moderun': { const r = mRuns().find(x => x.id === v); if (!r) return; return openSheet('modego', mgInit(r.mid, r.id)); }
+    case 'mgset': mgRead(); ui.sheet[hid] = v; return renderSheet();
+    case 'mgo': { mgRead(); const s = ui.sheet, m = mById(s.mid); if (!m) return; const c = mgCalc(); if (c.err) return toast(c.err); mStart(m, c.from, c.plan, s.rid); buzz(15); closeSheet(); return toast(s.rid ? 'נשמר' : c.from > Date.now() + 60e3 ? `"${m.name}" יתחיל ${whenTxt(c.from)}` : `"${m.name}" פעיל. ${mSum(m)}`); }
+    case 'modeend': { const r = mRuns().find(x => x.id === v); if (!r) return; const old = JSON.parse(JSON.stringify(mRuns())), soon = r.from > Date.now(); mStop(r.id); buzz(12); if (ui.sheet) closeSheet(); else render(); return toast(soon ? 'בוטל' : 'ברוך שובך. הסדר הרגיל חזר', () => { S().mrun = old; saveSettings(); scheduleReminders(); scheduleWidget(); render(); }); }
+    case 'mgdel': { if (!confirm('לבטל את המצב, כאילו לא הופעל?')) return; S().mrun = mRuns().filter(x => x.id !== v); saveSettings(); scheduleReminders(); scheduleWidget(); closeSheet(); return toast('בוטל'); }
+    case 'mdrule': { modeRead(); const m = mCur(), h0 = store.habits[hid]; if (!m || !h0) return; m.rules = m.rules || {}; const r = { ...(m.rules[hid] || {}), m: v }; if (v === 'time' && !hhmm2(r.t)) r.t = minTxt(hMinReg(h0)); m.rules[hid] = r; saveSettings(); return renderSheet(); }
+    case 'mdrem': { modeRead(); const m = mCur(), h0 = store.habits[v], r = m && m.rules && m.rules[v]; if (!r || !h0) return; r.r = !(r.r ?? !!h0.remind); saveSettings(); if (r.r) askNotify(); return renderSheet(); }
+    case 'mddone': return closeSheet();
+    case 'mddel': { const m = mCur(); if (!m || !confirm(`למחוק את המצב "${m.name}"? ההיסטוריה נשמרת.`)) return; habitsList().filter(h => h.md === m.id).forEach(h => saveHabit({ ...h, archived: true })); const ar = mActive(); if (ar && ar.mid === m.id) mStop(ar.id); S().mrun = mRuns().filter(r => !(r.mid === m.id && r.from > Date.now())); m.del = true; saveSettings(); ui.sheet = { kind: 'x' }; closeSheet(); scheduleReminders(); return toast('המצב נמחק'); }
+    case 'mdhabit': { modeRead(); saveSettings(); const mid = ui.sheet.mid; openEditor(null); draft.md = mid; draft.days = [true, true, true, true, true, true, true]; ui.modeBack = mid; return renderSheet(); }
+    case 'mdedith': { modeRead(); saveSettings(); const mid = ui.sheet.mid; openEditor(store.habits[v]); ui.modeBack = mid; return; }
+  }
+  return false;
+}
+var MODE_ACTS = new Set(['modes', 'modenew', 'modeopen', 'modego', 'moderun', 'mgset', 'mgo', 'modeend', 'mgdel', 'mdrule', 'mdrem', 'mddone', 'mddel', 'mdhabit', 'mdedith']);
+/* Debi */
+function modeCtx(ctx) {
+  const L = modesL(); if (!L.length) return; const hs = habitsList().filter(h => !h.per && !h.md);
+  ctx.מצבים = L.map(m => ({ שם: m.name, בהפסקה: hs.filter(h => mRule(m, h).m === 'pause').map(h => h.name), בשעה_אחרת: hs.filter(h => mRule(m, h).m === 'time').map(h => h.name + ' ' + mRule(m, h).t), רק_במצב: habitsList().filter(h => h.md === m.id).map(h => h.name), בדרך_כלל_חוזר: m.rwd != null ? 'יום ' + WD[m.rwd] + ' ' + (m.rt || '') : 'לא קבוע' }));
+  const r = mActive(), u = mUpcoming(); if (r) ctx.מצב_פעיל_עכשיו = { שם: mById(r.mid).name, התחיל: whenTxt(r.from), חוזר: r.plan ? whenTxt(r.plan) : 'כשילחץ חזרתי' }; else if (u) ctx.מצב_שיתחיל = { שם: mById(u.mid).name, מתחיל: whenTxt(u.from) };
+}
+function modePrep(n, a) {
+  switch (n) {
+    case 'set_mode': {
+      const old = a.mode ? mFind(a.mode) : null; if (a.mode && !old) return { e: 'לא מצאתי מצב כזה. המצבים: ' + (modesL().map(m => m.name).join(', ') || 'אין') };
+      const m = old ? JSON.parse(JSON.stringify(old)) : { id: uid(), name: 'מצב', rules: {}, rwd: null, rt: '08:00' }; if (a.name) m.name = String(a.name).slice(0, 40); m.rules = m.rules || {};
+      const bad = []; (a.rules || []).forEach(r => { const h = hFind(r.habit); if (!h) return bad.push(r.habit); const k = ['keep', 'time', 'pause'].includes(r.mode) ? r.mode : 'keep'; m.rules[h.id] = k === 'time' ? { m: k, t: hhmm2(r.time) || minTxt(hMinReg(h)) } : { m: k }; });
+      if (bad.length) return { e: 'לא מצאתי: ' + bad.join(', ') };
+      if (a.return_day) { const i = WD.findIndex(w => String(a.return_day).includes(w)); if (/none|לא/.test(a.return_day)) m.rwd = null; else if (i >= 0) m.rwd = i; } if (hhmm2(a.return_time)) m.rt = hhmm2(a.return_time);
+      const nh = (a.new_habits || []).filter(s => s?.name).map(s => ({ ...draftClean(specToDraft(specFix(s))), md: m.id, days: [true, true, true, true, true, true, true] }));
+      const hs = habitsList().filter(h => !h.per && !h.md), k = x => hs.filter(h => mRule(m, h).m === x);
+      const desc = `${old ? 'עדכון מצב' : 'מצב חדש'}: "${m.name}"\nבהפסקה: ${k('pause').map(h => h.name).join(', ') || 'אף אחד'}` + (k('time').length ? `\nבשעה אחרת: ${k('time').map(h => h.name + ' ' + m.rules[h.id].t).join(', ')}` : '') + (nh.length ? `\nרק במצב: ${nh.map(h => h.name).join(', ')}` : '') + (m.rwd != null ? `\nבדרך כלל חוזר: יום ${WD[m.rwd]} ${m.rt || ''}` : '') + '\nכל השאר ממשיכים כרגיל';
+      return { desc, run: () => { S().modes = old ? (S().modes || []).map(x => x.id === old.id ? m : x) : [...(S().modes || []), m]; nh.forEach(h => saveHabit(h)); saveSettings(); scheduleReminders(); } };
+    }
+    case 'start_mode': {
+      const m = mFind(a.mode); if (!m) return { e: modesL().length ? 'לא מצאתי מצב כזה. המצבים: ' + modesL().map(x => x.name).join(', ') : 'אין עדיין מצבים. אפשר ליצור אחד עם set_mode' };
+      const n = Date.now(), sd = a.start_date ? dFix(a.start_date) : ymd(new Date()); if (a.start_date && !sd) return { e: 'start_date: YYYY-MM-DD' };
+      const st = hhmm2(a.start), from = st ? atMs(sd, st) : a.start_date ? atMs(sd, pad(S().dayStart ?? 4) + ':00') : n;
+      const ut = hhmm2(a.until_time), ud = a.until_date ? dFix(a.until_date) : null; let plan = null;
+      if (ud || ut) { const t = ut || m.rt || '08:00'; plan = atMs(ud || ymd(new Date(from)), t); if (!ud && plan <= from) plan = atMs(addDays(ymd(new Date(from)), 1), t); }
+      if (plan != null && plan <= from + 5 * 60e3) return { e: 'החזרה צריכה להיות אחרי ההתחלה' };
+      const sy = mStays(m, from).list;
+      const desc = `להפעיל את "${m.name}" ${from <= n + 60e3 ? (from < n - 60e3 ? fromTxt(from) : 'עכשיו') : whenTxt(from)}` + (plan ? `, עד ${whenTxt(plan)}` : ', עד שתלחץ "חזרתי"') + `\n${mSum(m)}` + (sy.length ? `\nנשארים היום כרגיל: ${sy.map(h => h.name).join(', ')}` : '') + '\nמה שכבר סימנת היום נשאר';
+      return { desc, run: () => mStart(m, from, plan) };
+    }
+    case 'delete_mode': { const m = mFind(a.mode); if (!m) return { e: 'לא מצאתי מצב כזה' }; return { desc: `למחוק את המצב "${m.name}" (ההיסטוריה נשמרת)`, run: () => { habitsList().filter(h => h.md === m.id).forEach(h => saveHabit({ ...h, archived: true })); const ar = mActive(); if (ar && ar.mid === m.id) mStop(ar.id); S().mrun = mRuns().filter(r => !(r.mid === m.id && r.from > Date.now())); S().modes = (S().modes || []).map(x => x.id === m.id ? { ...x, del: true } : x); saveSettings(); scheduleReminders(); } }; }
+  }
+  return null;
+}
+function modeNow(a, M) {
+  const r = mActive() || mUpcoming(); if (!r) return { error: 'אין מצב פעיל' }; const m = mById(r.mid); agSnap(M.id);
+  if (r.from > Date.now()) { S().mrun = mRuns().filter(x => x.id !== r.id); saveSettings(); scheduleReminders(); scheduleWidget(); M.done.push(`ביטלתי את "${m.name}"`); return { ok: true }; }
+  const w = hhmm2(a.when); mStop(r.id, w ? atMs(ymd(new Date()), w) : 0); M.done.push(`"${m.name}" הסתיים, הסדר הרגיל חזר`); return { ok: true };
+}
+try { if (localStorage.getItem('kav-dev') === '1') window.__kev = src => eval(src); } catch (e) {}
 
 const aiScroll = () => setTimeout(() => { const P = $('#panel'); if (P) P.scrollTop = P.scrollHeight; }, 30);
 function specToDraft(s) {
@@ -2600,9 +2795,10 @@ function openSheet(kind, opts = {}) { if (bud.el) bud.el.style.display = 'none';
   document.addEventListener('touchmove', e => { if (y0 == null) return; const p = document.getElementById('panel'); dy = e.touches[0].clientY - y0; if (!drag && (dy < 8 || p.scrollTop > 2)) { if (dy < -4 || p.scrollTop > 2) y0 = null; return; } drag = true; p.style.transition = 'none'; p.style.transform = `translateY(${Math.max(0, dy)}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
   document.addEventListener('touchend', () => { if (y0 == null) return; const p = document.getElementById('panel'); y0 = null; if (!drag) return; drag = false; const v = dy / Math.max(1, Date.now() - t0); p.style.transition = ''; p.style.transform = ''; if (dy > 120 || (dy > 50 && v > .55)) closeSheet(); });
 })();
-function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); }
+function closeSheet() { if (ui.sheet?.kind === 'period') { perRead(); saveSettings(); scheduleReminders(); } if (ui.sheet?.kind === 'mode') { modeRead(); saveSettings(); scheduleReminders(); }
+  if (ui.modeBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const mid = ui.modeBack; ui.modeBack = null; draft = null; PVH = null; openSheet('mode', { mid }); return; }
   if (ui.perBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { const pid = ui.perBack; ui.perBack = null; draft = null; PVH = null; openSheet('period', { pid }); return; } if (ui.aiBack && (ui.sheet?.kind === 'edit' || ui.sheet?.kind === 'wiz')) { ui.aiBack = false; draft = null; openSheet('ai'); aiScroll(); return; } $('#sheet').classList.remove('on'); document.body.style.overflow = ''; ui.sheet = null; draft = null; PVH = null; PV.v = {}; render(); setTimeout(() => { if (!ui.sheet) $('#panel').innerHTML = ''; }, 500); }
-function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'slip' ? sSlip() : s.kind === 'urge' ? sUrge() : s.kind === 'pair' ? sPair() : s.kind === 'join' ? sJoin() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
+function renderSheet() { const s = ui.sheet; if (!s) return; const y = $('#panel').scrollTop; $('#panel').innerHTML = '<div class="grab"></div>' + (s.kind === 'edit' ? sEdit() : s.kind === 'tree' ? sTree() : s.kind === 'manage' ? sManage() : s.kind === 'restore' ? sRestore() : s.kind === 'summary' ? sSummary() : s.kind === 'ai' ? sAI() : s.kind === 'wiz' ? sWiz() : s.kind === 'period' ? sPeriod() : s.kind === 'mode' ? sMode() : s.kind === 'modes' ? sModes() : s.kind === 'modego' ? sModeGo() : s.kind === 'tasks' ? sTasks() : s.kind === 'task' ? sTask() : s.kind === 'slip' ? sSlip() : s.kind === 'urge' ? sUrge() : s.kind === 'pair' ? sPair() : s.kind === 'join' ? sJoin() : s.kind === 'news' ? sNews() : s.kind === 'plus' ? sPlus() : s.kind === 'guide' ? sGuide() : sDay()); $('#panel').scrollTop = y; }
 function newDraft(h) {
   if (h) { const d0 = JSON.parse(JSON.stringify({ ...h, color: colorOf(h) })); if (h.priv) { d0.alias = h.name; d0.name = realName(h); d0.why = realWhy(h); } return d0; }
   const n = habitsList().length;
@@ -2645,7 +2841,7 @@ function perRead() { const p = perCur(); if (!p) return; const g = id => documen
   document.querySelectorAll('[data-pert]').forEach(el => { const r = (p.rules = p.rules || {})[el.dataset.pert]; if (r) r.t = Math.max(0, +el.value || 0); }); }
 function sPeriod() {
   const p = perCur(); if (!p) return '<div class="snav"><span></span><h2>תקופה</h2><button class="link e" data-act="close">סגירה</button></div>';
-  const hs = sortDay(habitsList().filter(h => !h.per)), own = habitsList().filter(h => h.per === p.id);
+  const hs = sortDay(habitsList().filter(h => !h.per && !h.md)), own = habitsList().filter(h => h.per === p.id);
   const row = h => { const m = perMode(p, h), r = (p.rules || {})[h.id] || {}, lt = LITE.includes(h.type), u = h.type === 'timer' ? 'דק׳' : h.type === 'checkins' ? 'פעמים' : esc(h.unit || '');
     return `<div class="prow" style="--c:${colorOf(h)}"><div class="top"><i class="mic">${hIconSvg(h, 15, 2.2)}</i><span class="grow">${esc(h.name)}</span></div><div class="seg">${[['keep', 'ממשיך'], ...(lt ? [['lite', 'בקטן']] : []), ['pause', 'בהפסקה']].map(([k, l]) => `<button data-act="permode" data-h="${h.id}" data-v="${k}" aria-pressed="${m === k}">${l}</button>`).join('')}</div>${m === 'lite' ? `<label class="lt">יעד בתקופה: <input type="number" inputmode="decimal" dir="ltr" data-pert="${h.id}" value="${r.t ?? Math.max(1, Math.round((+h.target || 1) / 2))}" aria-label="יעד בתקופה ל${esc(h.name)}"> ${u} <span style="opacity:.7">(רגיל: ${+h.target || 1})</span></label>` : ''}</div>`; };
   return `<div class="snav"><button class="link red" data-act="perdel">מחיקה</button><h2>${esc(p.name || 'חופשה')}</h2><button class="link e" data-act="perdone">סיום</button></div>
@@ -2789,13 +2985,14 @@ function setVal(d, hid, v, silent) {
 
 /* ---------- events ---------- */
 let lastScrollAt = 0; addEventListener('scroll', () => { lastScrollAt = Date.now(); }, { passive: true, capture: true });
-const DATA_ACTS = new Set(['notdone', 'toggle', 'xmark', 'inc', 'set', 'multi', 'step', 'slip', 'checkin', 'mxv', 'mxx', 'now', 'timer', 'tdone', 'urge', 'snaprest']);
+const DATA_ACTS = new Set(['modeend', 'notdone', 'toggle', 'xmark', 'inc', 'set', 'multi', 'step', 'slip', 'checkin', 'mxv', 'mxx', 'now', 'timer', 'tdone', 'urge', 'snaprest']);
 document.addEventListener('click', async e => {
   { const el0 = e.target.closest('[data-act]'); if (el0 && DATA_ACTS.has(el0.dataset.act) && Date.now() - lastScrollAt < 300) { e.preventDefault(); return; } }
   const tb = e.target.closest('#tabs button'); if (tb) return go(tb.dataset.tab);
   if (e.target.id === 'sheet') return closeSheet();
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return;
   const a = el.dataset.act, hid = el.dataset.h, d = el.dataset.d, v = el.dataset.v, h = store.habits[hid];
+  if (MODE_ACTS.has(a)) { await modeAct(a, v, hid); return; }
   switch (a) {
     case 'toggle': return setVal(d, hid, val(d, hid) === true ? null : true);
     case 'xmark': { const h0 = store.habits[hid], nv = val(d, hid) === false ? null : false; if (nv === false && h0 && h0.xoff !== false && (h0.fields || []).length) { const dy = dayOf(d); h0.fields.forEach(f => delete dy.v[hid + '.' + f.id]); } setVal(d, hid, nv); return depClear(hid, d); }
@@ -2868,7 +3065,7 @@ document.addEventListener('click', async e => {
     case 'freeze': { const a = document.getElementById('fz-from')?.value, b = document.getElementById('fz-to')?.value; if (!a || !b) return; S().freeze = [...(S().freeze || []), a <= b ? { from: a, to: b } : { from: b, to: a }]; saveSettings(); toast('החופשה נשמרה. הרצפים מוגנים'); return render(); }
     case 'unfreeze': { S().freeze = (S().freeze || []).filter((_, i) => i !== +v); saveSettings(); return render(); }
     case 'manage': return openSheet('manage');
-    case 'pernew': { markUsed('nb-per'); const t = todayS(), rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+    case 'pernew': { markUsed('nb-per'); const t = todayS(), rules = {}; habitsList().filter(h => !h.per && !h.md).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: 'חופשה', from: t, to: addDays(t, 6), rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
     case 'peropen': { let p = periods().find(f => f.id === v); if (!p && !v) { p = periods().find(f => !f.id); if (p) { p.id = uid(); saveSettings(); } } if (!p) return; return openSheet('period', { pid: p.id }); }
     case 'permode': { perRead(); const p = perCur(); if (!p) return; p.rules = p.rules || {}; habitsList().filter(h => !h.per && !p.rules[h.id]).forEach(h => p.rules[h.id] = { m: 'pause' }); p.rules[el.dataset.h] = { ...(p.rules[el.dataset.h] || {}), m: v }; saveSettings(); return renderSheet(); }
     case 'perdone': return closeSheet();
@@ -2921,7 +3118,7 @@ document.addEventListener('click', async e => {
     case 'calvacno': { S().calSkip = [...(S().calSkip || []), v].slice(-40); saveSettings(); return render(); }
     case 'calvac': case 'calvacai': { const x = calVacation(); if (!x || x.key !== v) return render(); S().calSkip = [...(S().calSkip || []), v].slice(-40); saveSettings();
       if (a === 'calvacai') { openSheet('ai'); aiScroll(); return aiSend(`ראיתי ביומן "${x.e.t}" מ־${x.from} עד ${x.to}. תעזרי לי להגדיר לזה חופשה: תשאלי אותי מה ממשיך ומה בהפסקה, או תציעי בעצמך לפי ההרגלים שלי.`); }
-      const rules = {}; habitsList().filter(h => !h.per).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: x.e.t.slice(0, 40), from: x.from, to: x.to, rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
+      const rules = {}; habitsList().filter(h => !h.per && !h.md).forEach(h => rules[h.id] = { m: 'pause' }); const p = { id: uid(), name: x.e.t.slice(0, 40), from: x.from, to: x.to, rules }; S().freeze = [...periods(), p]; saveSettings(); return openSheet('period', { pid: p.id }); }
     case 'agask': { openSheet('ai'); aiScroll(); return aiSend(v); }
     case 'agno': { const m = ai.msgs[+v]; if (m) { m.st = 'no'; aiKeep(); renderSheet(); } return; }
     case 'agundo': { const m = ai.msgs[+v]; if (m && agUndo(m.id)) { if (m.acts?.length) m.st = 'undo'; else m.done = m.done.map(x => x + ' (בוטל)'); aiKeep(); renderSheet(); toast('בוטל'); } return; }
@@ -3533,7 +3730,7 @@ function sTree() {
 }
 
 /* ---------- updates ---------- */
-const WEB_V = 43; /* KAV-WEB-VERSION */
+const WEB_V = 44; /* KAV-WEB-VERSION */
 const UPD = 'https://raw.githubusercontent.com/akivaz79/kav-updates/main';
 let nativeCode = 0, upd = null, updBusy = false, lastCheck = 0;
 async function checkUpdates(manual) {
@@ -3582,7 +3779,7 @@ async function doSchedule() {
     if (LN) { const p = await LN.checkPermissions(); if (p.display !== 'granted') return; }
     if (LN) { const pend = await LN.getPending(); if (pend.notifications?.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) }); }
     const list = []; let id = 100; const now = Date.now();
-    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h => { if (!h.remind || !scheduled(h, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; const mv = calShift(at); if (mv) at.setTime(mv.t); list.push({ _mv: mv?.title, id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true }, _h: h, _d: d }); }); }
+    for (let k = 0; k < 21 && list.length < 60; k++) { const d = addDays(ymd(new Date()), k); habitsList().forEach(h0 => { const h = effH(h0, d); if (!h.remind || !scheduled(h0, d) || list.length >= 60) return; if (isWeekly(h) && weekCount(h, d) >= (h.perWeek || 3)) return; const [hh, mm] = h.remind.split(':').map(Number), at = parse(d); at.setHours(hh, mm, 0, 0); if (at.getTime() <= now + 30000) return; if (score(h, val(d, h.id), d) >= 1) return; const mv = calShift(at); if (mv) at.setTime(mv.t); list.push({ _mv: mv?.title, id: id++, title: h.name, body: h.type === 'time' ? (nowLabel(h) === 'הולך לישון' ? 'זמן ללכת לישון. לחיצה על "הולך לישון" באפליקציה' : 'לא לשכוח לרשום') : 'עוד תחנה על הקו של היום', schedule: { at, allowWhileIdle: true }, _h: h, _d: d }); }); }
     if (KR) { const items = list.slice(0, 60).map(n => { const h = n._h, kind = h.type === 'check' || h.type === 'quit' ? 'check' : h.type === 'counter' ? 'count' : h.type === 'checkins' ? 'checkin' : h.type === 'timer' ? 'timer' : 'open'; return { id: n.id, at: n.schedule.at.getTime(), hid: h.id, date: n._d, name: h.name, title: 'עכשיו: ' + h.name, body: kind === 'open' ? n.body : kind === 'timer' ? 'אפשר להפעיל את הטיימר ישר ממסך הנעילה' : kind === 'count' ? `לחיצה על +1 מוסיפה ${h.unit || 'פעם'} אחת` : 'אפשר לסמן ישר מכאן, בלי לפתוח את הטלפון', kind, doneLabel: kind === 'count' ? '+1' : kind === 'checkin' ? '✓ עכשיו' : '✓ עשיתי' }; }); items.forEach((it, i) => { const mv = list[i]?._mv; if (mv) it.body = `הזזתי לאחרי "${mv}". ` + it.body; }); items.push(...taskItems()); await KR.schedule({ items }); }
     else { const tl = taskItems().map(x => ({ id: x.id, title: x.title, body: x.body, schedule: { at: new Date(x.at), allowWhileIdle: true } })); const all = [...list.slice(0, 60).map(({ _h, _d, _mv, ...n }) => n), ...tl]; if (all.length) await LN.schedule({ notifications: all }); }
   } catch (e) {}
@@ -3590,7 +3787,7 @@ async function doSchedule() {
 let wT = 0;
 function scheduleWidget() { clearTimeout(wT); wT = setTimeout(pushWidget, 1500); }
 function widgetList() {
-  const wl = d => sortDay(dayHabits(d)).filter(h => !(h.priv && h.privHide)).filter(h => !isWeekly(h) || SUCC(h, d) || weekCount(h, d) < (h.perWeek || 3)).map(h => { const v = val(d, h.id), sc = score(h, v, d), k = h.type === 'check' ? 'check' : h.type === 'counter' ? 'count' : 'open', T = +effH(h, d).target || 1;
+  const wl = d => sortDay(dayHabits(d), d).filter(h => !(h.priv && h.privHide)).filter(h => !isWeekly(h) || SUCC(h, d) || weekCount(h, d) < (h.perWeek || 3)).map(h => { const v = val(d, h.id), sc = score(h, v, d), k = h.type === 'check' ? 'check' : h.type === 'counter' ? 'count' : 'open', T = +effH(h, d).target || 1;
     return { hid: h.id, name: h.name, color: colorOf(h), kind: k, done: sc >= 1, ...(k === 'count' ? { n: +v || 0, target: T, unit: h.unit || '' } : {}), sub: k === 'count' ? `${+v || 0}/${T}${h.unit ? ' ' + h.unit : ''}` : k === 'open' ? (sc > 0 && sc < 1 ? Math.round(sc * 100) + '%' : '') : (d === todayS() && streak(h) > 1 ? `רצף ${streak(h)}` : '') }; });
   const t = todayS(); return { dayStart: S().dayStart ?? 4, days: { [t]: wl(t), [addDays(t, 1)]: wl(addDays(t, 1)) } };
 }
